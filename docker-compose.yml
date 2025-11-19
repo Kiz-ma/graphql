@@ -1,0 +1,35 @@
+version: "3.9"
+
+services:
+  backend:
+    build: ./matchme-backend
+    ports:
+      - "9090:9090"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: matchme
+      DB_USER: postgres
+      DB_PASSWORD: Parool1
+    depends_on:
+      - db
+
+  frontend:
+    build: ./matchme-frontend
+    ports:
+      - "3000:80"
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: matchme
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: Parool1
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
