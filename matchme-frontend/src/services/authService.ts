@@ -17,6 +17,7 @@ export const authService = {
     login: async (credentials: loginCredentials) : Promise<authResponse> => {
         await new Promise((resolve) => setTimeout(resolve, 1000));
 
+
     if (credentials.email && credentials.password) {
 
         return{
@@ -30,6 +31,13 @@ export const authService = {
     }
     throw new Error('Invalid credentials');
 },
+
+    register: async (data: {email: string; password: string; username: string }): Promise<void> => {
+        await new Promise((resolve) => setTimeout(resolve, 30));
+
+        //This is a mock for now, will be replaced with an actual API function once that shit is ready
+        console.log('registered:', data);
+    },
 
     setToken: (token: string) => {
         localStorage.setItem('authToken', token);
