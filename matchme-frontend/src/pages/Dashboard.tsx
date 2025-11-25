@@ -3,33 +3,38 @@ import { authService } from "../services/authService";
 import { useEffect, useState } from "react";
 
 function Dashboard() {
-  const navigate = useNavigate();
-  const [user, setUser] = useState<any>(null);
-
-  useEffect(() => {
-    // Check if user is authenticated
-    if (!authService.isAuthenticated()) {
-      navigate("/login");
-      return;
-    }
-
-    // Get user info
+  
+  //get user from localStorage
     const userStr = localStorage.getItem("user");
-    if (userStr) {
-      setUser(JSON.parse(userStr));
-    }
-  }, [navigate]);
+    const user = userStr ? JSON.parse(userStr) : null;
 
-  const handleLogout = () => {
-    authService.removeToken();
-    localStorage.removeItem("user");
-    navigate("/login");
-  };
+  
+//Protected route now does most of the auth checking, ill keep the code here in in-case tho!
+
+  // useEffect(() => {
+  //   // Check if user is authenticated
+  //   if (!authService.isAuthenticated()) {
+  //     navigate("/login");
+  //     return;
+  //   }
+
+  //   // Get user info
+  //   const userStr = localStorage.getItem("user");
+  //   if (userStr) {
+  //     setUser(JSON.parse(userStr));
+  //   }
+  // }, [navigate]);
+
+  // const handleLogout = () => {
+  //   authService.removeToken();
+  //   localStorage.removeItem("user");
+  //   navigate("/login");
+  // };
 
   if (!user) {
     return (
       <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <p className="text-white">Loading...</p>
+        <p className="text-white">Loading user data...</p>
       </div>
     );
   }
@@ -40,12 +45,7 @@ function Dashboard() {
         <div className="bg-white/10 backdrop-blur-lg rounded-2xl shadow-2xl p-8 border border-white/20">
           <div className="flex justify-between items-center mb-6">
             <h1 className="text-4xl font-bold text-white">🎬 Dashboard</h1>
-            <button
-              onClick={handleLogout}
-              className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition"
-            >
-              Logout
-            </button>
+
           </div>
 
           <div className="text-white">
