@@ -6,6 +6,7 @@ import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
 import io.jsonwebtoken.security.Keys;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Component;
 
 import javax.crypto.SecretKey;
@@ -34,13 +35,14 @@ public class JwtUtil {
                 .signWith(key())
                 .compact();
     }
-    public boolean validateToken(String token) {
-        try {
-            Jwts.parserBuilder().setSigningKey(key()).build().parseClaimsJws(token);
-            return true;
-        } catch (JwtException | IllegalArgumentException ex) {
-            return false;
-        }
+
+    private boolean isTokenExpired(String token) {
+        return extractExpirationMillis(token) < System.currentTimeMillis();
+    }
+
+    public boolean validateToken(String token, UserDetails userDetails) {
+        final String username = extractUsername(token);
+        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
     }
 
     public String extractEmail(String token) {
@@ -53,5 +55,12 @@ public class JwtUtil {
                 .parseClaimsJws(token).getBody();
         Date exp = claims.getExpiration();
         return exp != null ? exp.getTime() : 0L;
+    }
+    public String extractUsername(String token) {
+        byte[] keyBytes = Base64.getDecoder().decode(secret);
+        SecretKey key = Keys.hmacShaKeyFor(keyBytes);
+
+        return Jwts.parserBuilder().setSigningKey(key).build().parseClaimsJws(token).getBody().getSubject();
+
     }
 }
