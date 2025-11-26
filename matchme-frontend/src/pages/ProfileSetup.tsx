@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-interface ProfileSetup {
+interface ProfileData {
     name: String;
     location: String;
     bio: String;
     profilePicture: String;
-    likedMovies: String;
-    dislikeMovies: String;
+    likedMovies: String[];
+    dislikeMovies: String[];
 }
 
 function ProfileSetup() {
@@ -42,32 +42,45 @@ function ProfileSetup() {
     localStorage.setItem("profile", JSON.stringify(profileData));
     navigate("/dashboard");
   };
-}
+
 
  return (
-    <div className="min=h screen bg-white p-8">
-        <div className="max-w-4xl mx-auto">
-            <div className="mb-8"
-            <p style={{fontFamily: "impact"}}>
-                Step {currentStep} of 3: Profile Setup
-            </p>
-    </div>
+   <div className="min=h screen bg-white p-8">
+     <div className="max-w-4xl mx-auto">
+       <div className="mb-8">
+         <p style={{ fontFamily: "impact" }}>
+           Step {currentStep} of 3: Profile Setup
+         </p>
+       </div>
 
-    {currentStep === 1 && (
-        <Step1BasicInfo
-        profileData={profileData}
-        setProfileData={setProfileData}
-        onNext={handleNext}
-        />
-    )}
-    {currentStep === 3 && (
-        <Step3Confirmation
-        profileData={profileData}
-        onSubmit={handleSubmit}
-        onBack={handleBack}
-        />
-    )}
-    </div>
+       {currentStep === 1 && (
+         <Step1BasicInfo
+           profileData={profileData}
+           setProfileData={setProfileData}
+           onNext={handleNext}
+         />
+       )}
+
+       {currentStep === 2 && (
+         <Step2Movies
+           profileData={profileData}
+           setProfileData={setProfileData}
+           onNext={handleNext}
+           onBack={handleBack}
+         />
+       )}
+
+       {currentStep === 3 && (
+         <Step3Confirmation
+           profileData={profileData}
+           onSubmit={handleSubmit}
+           onBack={handleBack}
+         />
+       )}
+     </div>
+   </div>
  );
+}
 
  export default ProfileSetup;
+ 
