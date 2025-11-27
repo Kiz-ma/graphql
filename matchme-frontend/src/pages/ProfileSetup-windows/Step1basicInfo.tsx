@@ -70,7 +70,7 @@ function Step1BasicInfo({ profileData, setProfileData, onNext}: Step1props) {
               onChange={(e) => handleChange("name", e.target.value)}
               className="w-full border-2 border-black p-2"
               style={{ fontFamily: "impact" }}
-              placeholder=
+              placeholder="https://cdn.discordapp.com/attachments/1418693870362820709/1442795803306492007/G6gbmWiaAAAX5QU.png?ex=69295ecd&is=69280d4d&hm=25f41b7213a03a7816001509bf03f28202e7d14a3df0df043ad30202cad613b4"
             />
           </div>
         </div>
