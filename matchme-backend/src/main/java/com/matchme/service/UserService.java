@@ -2,17 +2,20 @@ package com.matchme.service;
 
 import com.matchme.entity.User;
 import com.matchme.repository.UserRepository;
+import com.matchme.security.UserDetailsImpl;
 import jakarta.transaction.Transactional;
 import org.springframework.security.core.userdetails.UserDetails;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
 
 import java.util.List;
 import java.util.Optional;
 
 @Service
-public class UserService {
+public class UserService implements UserDetailsService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -42,8 +45,12 @@ public class UserService {
         return userRepository.findByEmail(email);
     }
 
+    @Override
     public UserDetails loadUserByUsername(String username){
-        return userRepository.findByEmail(username).orElseThrow(() -> new UsernameNotFoundException("Username not found"));
+        User user = userRepository.findByEmail(username)
+                .orElseThrow(() -> new UsernameNotFoundException("Username not found"));
+
+        return new UserDetailsImpl(user);
     }
 
 }

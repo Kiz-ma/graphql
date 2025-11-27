@@ -2,9 +2,13 @@ package com.matchme.controller;
 
 import com.matchme.dto.LoginRequests;
 import com.matchme.entity.User;
+import com.matchme.security.JwtAuthenticator;
+import com.matchme.security.TokenBlacklist;
 import com.matchme.service.UserService;
 import com.matchme.util.JwtUtil;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
@@ -20,6 +24,10 @@ public class AuthController {
 
     @Autowired
     private JwtUtil jwtUtil;
+    @Autowired
+    private JwtAuthenticator jwtAuthenticator;
+    @Autowired
+    private TokenBlacklist tokenBlacklist;
 
     @PostMapping("/login")
     public String login(@RequestBody LoginRequests request) {
@@ -29,7 +37,26 @@ public class AuthController {
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())){
             throw new RuntimeException("Incorrect password");
         }
+        String token = jwtUtil.generateToken(user.getEmail());
+        System.out.println("GENERATED TOKEN = " + token);
+        return token;
 
-        return jwtUtil.generateToken(user.getEmail());
+
+        //return jwtUtil.generateToken(user.getEmail());
+
+
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<String> logout(HttpServletRequest request) {
+        String token = jwtAuthenticator.extractToken(request);
+        if (token == null) {
+            return ResponseEntity.badRequest().body("Invalid token");
+        }
+
+        long expirationMillis = jwtUtil.extractExpirationMillis(token);
+        tokenBlacklist.blacklist(token, expirationMillis);
+
+        return ResponseEntity.ok("Logged out successfully");
     }
 }

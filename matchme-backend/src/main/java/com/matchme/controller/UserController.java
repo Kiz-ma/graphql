@@ -21,7 +21,7 @@ public class UserController {
         this.userRepository = userRepository;
     }
 
-    @PostMapping("/create")
+    @PostMapping("/register")
     public User createUser(@RequestBody User user) {
         return userService.saveUser(user);
     }
