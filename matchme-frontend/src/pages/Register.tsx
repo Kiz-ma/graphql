@@ -20,14 +20,14 @@ function Register() {
     // validate da password
     if (password !== confirmPassword) {
       setError("mf da password dont match!");
-      setError("");
+      return;
     }
 
     if (password.length < 6) {
       setError(
         "Password needs to be at LEAST 6 chars long dawg.. tsk tsk tsk."
       );
-      setError("");
+      return;
     }
 
     setLoading(true);
