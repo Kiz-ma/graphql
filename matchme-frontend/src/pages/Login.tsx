@@ -4,6 +4,7 @@ import { authService } from "../services/authService";
 import AlienBackground from "../components/alien-background";
 import "../styles/crt-effect.css";
 
+
 function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -11,13 +12,14 @@ function Login() {
   const [loading, setLoading] = useState(false);
   const navigate = useNavigate();
 
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
     try {
-      const response = await authService.login({ email, password });
+      const response = await authService.login({ email, password, });
       authService.setToken(response.token);
       localStorage.setItem("user", JSON.stringify(response.userId));
       navigate("/dashboard");
