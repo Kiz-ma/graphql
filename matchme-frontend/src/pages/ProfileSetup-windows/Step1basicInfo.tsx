@@ -52,7 +52,7 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
           <textarea
             value={profileData.bio}
             onChange={(e) => { 
-              (e.target.value.length <= 500){
+             if (e.target.value.length <= 500) {
                 handleChange("bio", e.target.value);
               }
             }}
