@@ -35,14 +35,23 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
               </p>
             )}
           </div>
-          <input
-            type="text"
-            value={profileData.profilePicture}
-            onChange={(e) => handleChange("profilePicture", e.target.value)}
-            className="w-full border-2 border-black p-2"
-            style={{ fontFamily: "impact" }}
-            placeholder="enter image url"
-          />
+ <input
+    type="file"
+    accept="image/*"
+    onChange={(e) => {
+      const file = e.target.files?.[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          handleChange("profilePicture", reader.result as string);
+        };
+        reader.readAsDataURL(file);
+      }
+    }}
+    className="w-full border-2 border-black p-2"
+    style={{ fontFamily: "impact" }}
+  />
+    
         </div>
 
         <div className="flex-1">
