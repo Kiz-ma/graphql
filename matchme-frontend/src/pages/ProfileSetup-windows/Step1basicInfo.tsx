@@ -51,7 +51,11 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
           </label>
           <textarea
             value={profileData.bio}
-            onChange={(e) => handleChange("bio", e.target.value)}
+            onChange={(e) => { 
+              (e.target.value.length <= 500){
+                handleChange("bio", e.target.value);
+              }
+            }}
             required
             className="w-full border-2 border-black p-2"
             style={{ fontFamily: "impact" }}
