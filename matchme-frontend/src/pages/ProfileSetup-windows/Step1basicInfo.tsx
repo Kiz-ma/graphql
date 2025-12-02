@@ -19,39 +19,47 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
 
       <div className="flex gap-6">
         <div className="w-1/3">
-          <div className="border-4 border-black h-80 flex flex-col items-center justify-center">
-            {profileData.profilePicture ? (
-              <img
-                src={profileData.profilePicture}
-                alt="Profile preview"
-                className="w-full h-full object-cover"
-              />
-            ) : (
-              <p
-                style={{ fontFamily: "impact" }}
-                className="text-center text-2xl"
-              >
-                UPLOAD PROFILE PICTURE
-              </p>
-            )}
+          <div>
+            <label
+              className="block mb-2"
+              style={{ fontFamily: "impact" }}
+            ></label>
+            <input
+              type="file"
+              accept="image/*"
+              id="profilePictureUpload"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  const reader = new FileReader();
+                  reader.onloadend = () => {
+                    handleChange("profilePicture", reader.result as string);
+                  };
+                  reader.readAsDataURL(file);
+                }
+              }}
+            />
+            <label
+              htmlFor="profilePictureUpload"
+              className="border-2 border-black h-80 flex flex-col items-center justify-center cursor-pointer hover:bg-gray-100"
+            >
+              {profileData.profilePicture ? (
+                <img
+                  src={profileData.profilePicture}
+                  alt="Profile preview"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <p
+                  style={{ fontFamily: "impact" }}
+                  className="text-center text-2xl"
+                >
+                  UPLOAD PROFILE PICTURE
+                </p>
+              )}
+            </label>
           </div>
- <input
-    type="file"
-    accept="image/*"
-    onChange={(e) => {
-      const file = e.target.files?.[0];
-      if (file) {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          handleChange("profilePicture", reader.result as string);
-        };
-        reader.readAsDataURL(file);
-      }
-    }}
-    className="w-full border-2 border-black p-2"
-    style={{ fontFamily: "impact" }}
-  />
-    
         </div>
 
         <div className="flex-1">
