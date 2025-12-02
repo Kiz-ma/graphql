@@ -8,7 +8,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/users")
@@ -22,7 +21,7 @@ public class UserController {
         this.userRepository = userRepository;
     }
 
-    @PostMapping("/create")
+    @PostMapping("/register")
     public User createUser(@RequestBody User user) {
         return userService.saveUser(user);
     }
