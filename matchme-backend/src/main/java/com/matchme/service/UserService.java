@@ -53,4 +53,8 @@ public class UserService implements UserDetailsService {
         return new UserDetailsImpl(user);
     }
 
+    public boolean existsByEmail(String email) {
+        return userRepository.existsByEmail(email);
+    }
+
 }
