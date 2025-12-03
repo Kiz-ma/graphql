@@ -1,7 +1,9 @@
 package com.matchme.service;
 
+import com.matchme.dto.Role;
 import com.matchme.dto.UserProfileDto;
 import com.matchme.dto.UserProfileUpdateDto;
+import com.matchme.dto.UserRegistrationDto;
 import com.matchme.entity.User;
 import com.matchme.entity.UserProfile;
 import com.matchme.repository.UserRepository;
@@ -37,6 +39,30 @@ public class UserService implements UserDetailsService {
 
         return userRepository.save(user);
     }
+
+    @Transactional
+    public User registerUser(UserRegistrationDto dto) {
+        if (existsByEmail(dto.getEmail())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
+        }
+
+        User user = new User();
+        user.setEmail(dto.getEmail());
+        user.setUsername(dto.getUsername());
+        user.setPassword(passwordEncoder.encode(dto.getPassword()));
+        user.setRole(Role.USER);
+
+        UserProfile profile = new UserProfile();
+        profile.setFirstName(dto.getFirstName());
+        profile.setLastName(dto.getLastName());
+        profile.setDateOfBirth(dto.getDateOfBirth());
+        profile.setUser(user);
+        user.setUserProfile(profile);
+
+        return userRepository.save(user);
+    }
+
+
     public UserProfile getOrCreateUserProfile(User user) {
         if(user.getUserProfile() == null) {
             UserProfile userProfile = new UserProfile();

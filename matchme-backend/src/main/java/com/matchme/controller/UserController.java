@@ -1,7 +1,9 @@
 package com.matchme.controller;
 
+
 import com.matchme.dto.UserProfileDto;
 import com.matchme.dto.UserProfileUpdateDto;
+import com.matchme.dto.UserRegistrationDto;
 import com.matchme.entity.User;
 import com.matchme.repository.UserRepository;
 import com.matchme.security.PermissionChecker;
@@ -9,12 +11,11 @@ import com.matchme.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
-import java.util.Optional;
+
 
 
 @RestController
@@ -32,15 +33,12 @@ public class UserController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> registerUser(@RequestBody  User user) {
-
-        if (userService.existsByEmail(user.getEmail())) {
-            return ResponseEntity
-                    .status(HttpStatus.CONFLICT)
-                    .body("Email is already in use.");
-        }
-        return ResponseEntity.ok(userService.saveUser(user));
+    public ResponseEntity<?> registerUser(@RequestBody UserRegistrationDto dto) {
+        User user = userService.registerUser(dto);
+        return ResponseEntity.ok(new UserProfileDto(user));
     }
+
+
 
     @GetMapping("/{id}")
     public ResponseEntity<?> getUser(@PathVariable Long id, Principal principal) {
@@ -89,5 +87,5 @@ public class UserController {
     User updated = userService.updateUserProfile(id, dto);
     return ResponseEntity.ok(new UserProfileDto(updated));
     }
-    
+
 }
