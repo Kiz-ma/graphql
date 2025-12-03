@@ -74,7 +74,7 @@ public class UserController {
     @PatchMapping("/{id}")
     public ResponseEntity<?> updateUser(
             @PathVariable Long id,
-            @RequestBody UserProfileUpdateDtoDto dto,
+            @RequestBody UserProfileUpdateDto dto,
             Principal principal) {
 
         String email = principal.getName();
@@ -87,10 +87,7 @@ public class UserController {
         }
 
     User updated = userService.updateUserProfile(id, dto);
-    return ResponseEntity.ok(new UserProfileUpdateDto()(updated));
+    return ResponseEntity.ok(new UserProfileDto(updated));
     }
-
-
-
-
+    
 }
