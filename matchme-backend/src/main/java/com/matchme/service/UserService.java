@@ -1,14 +1,19 @@
 package com.matchme.service;
 
+import com.matchme.dto.UserProfileDto;
+import com.matchme.dto.UserProfileUpdateDto;
 import com.matchme.entity.User;
+import com.matchme.entity.UserProfile;
 import com.matchme.repository.UserRepository;
 import com.matchme.security.UserDetailsImpl;
 import jakarta.transaction.Transactional;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 
 import java.util.List;
@@ -31,6 +36,14 @@ public class UserService implements UserDetailsService {
         user.setPassword(hashedPassword);
 
         return userRepository.save(user);
+    }
+    public UserProfile getOrCreateUserProfile(User user) {
+        if(user.getUserProfile() == null) {
+            UserProfile userProfile = new UserProfile();
+            userProfile.setUser(user);
+            user.setUserProfile(userProfile);
+        }
+        return user.getUserProfile();
     }
 
     @Transactional
@@ -55,6 +68,32 @@ public class UserService implements UserDetailsService {
 
     public boolean existsByEmail(String email) {
         return userRepository.existsByEmail(email);
+    }
+    @Transactional
+    public User updateUserProfile(Long id, UserProfileUpdateDto dto){
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "user not found"));
+
+        UserProfile profile = getOrCreateUserProfile(user);
+
+        //update profile fields
+        if(dto.getFirstName() != null) profile.setFirstName(dto.getFirstName());
+        if(dto.getLastName() !=  null) profile.setLastName(dto.getLastName());
+        if (dto.getDateOfBirth() != null) profile.setDateOfBirth(dto.getDateOfBirth());
+
+        //update user fields
+        if (dto.getUsername()  != null) user.setUsername(dto.getUsername());
+        if(dto.getPassword() != null) user.setPassword(passwordEncoder.encode(dto.getPassword()));
+
+        //check if email is a duplicate
+        if (dto.getEmail() != null && !dto.getEmail().equals(user.getEmail())){
+            if(existsByEmail(dto.getEmail())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email is already in use");
+            }
+            user.setEmail(dto.getEmail());
+        }
+
+        return userRepository.save(user);
     }
 
 }

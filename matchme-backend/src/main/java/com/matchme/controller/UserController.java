@@ -1,6 +1,7 @@
 package com.matchme.controller;
 
 import com.matchme.dto.UserProfileDto;
+import com.matchme.dto.UserProfileUpdateDto;
 import com.matchme.entity.User;
 import com.matchme.repository.UserRepository;
 import com.matchme.security.PermissionChecker;
@@ -68,6 +69,25 @@ public class UserController {
 
         // return profile DTO
         return ResponseEntity.ok(new UserProfileDto(target));
+    }
+
+    @PatchMapping("/{id}")
+    public ResponseEntity<?> updateUser(
+            @PathVariable Long id,
+            @RequestBody UserProfileUpdateDtoDto dto,
+            Principal principal) {
+
+        String email = principal.getName();
+
+        User currentUser = userService.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+
+        if(!permissionChecker.canAccessUser(currentUser, id)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Permission denied.");
+        }
+
+    User updated = userService.updateUserProfile(id, dto);
+    return ResponseEntity.ok(new UserProfileUpdateDto()(updated));
     }
 
 
