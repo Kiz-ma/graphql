@@ -35,7 +35,7 @@ public class UserController {
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@RequestBody UserRegistrationDto dto) {
         User user = userService.registerUser(dto);
-        return ResponseEntity.ok(new UserProfileDto(user));
+        return ResponseEntity.ok(new UserProfileDto(user.getUserProfile()));
     }
 
 
@@ -66,7 +66,7 @@ public class UserController {
                         HttpStatus.NOT_FOUND, "User not found."));
 
         // return profile DTO
-        return ResponseEntity.ok(new UserProfileDto(target));
+        return ResponseEntity.ok(new UserProfileDto(target.getUserProfile()));
     }
 
     @PatchMapping("/{id}")
@@ -85,7 +85,7 @@ public class UserController {
         }
 
     User updated = userService.updateUserProfile(id, dto);
-    return ResponseEntity.ok(new UserProfileDto(updated));
+    return ResponseEntity.ok(new UserProfileDto(updated.getUserProfile()));
     }
 
     @DeleteMapping("/{id}")

@@ -1,39 +1,46 @@
 package com.matchme.dto;
 
-import com.matchme.entity.User;
 import com.matchme.entity.UserProfile;
-import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.Date;
 import java.util.List;
 
 @Getter
 @Setter
-@NoArgsConstructor
-@AllArgsConstructor
 public class UserProfileDto {
 
+    private Long id; // profile id
+    private Long userId; // linked user's id
+
+    // genres
     private List<String> favoriteGenres;
     private List<String> dislikedGenres;
 
-    private List<Long> favoriteMovies; // tmdb ids
+    // movies
+    private List<Long> favoriteMovies;
     private List<Long> dislikedMovies;
 
-    private List<Long> favoriteActors; // tmdb ids
+    // actors
+    private List<Long> favoriteActors;
     private List<Long> dislikedActors;
 
+    // directors
     private List<Long> favoriteDirectors;
     private List<Long> dislikedDirectors;
 
+    // decades / eras
     private List<String> favoriteDecades;
-    private List<String> dislikedDecades;
+    private List<String> dislikedDecades;  // decades the user dislikes
 
-    private List<Long> watchlist; // tmdb ids
+    // watchlist
+    private List<Long> watchlist;
 
+    // constructor builds the DTO from the entity
     public UserProfileDto(UserProfile profile) {
+        this.id = profile.getId();
+        this.userId = profile.getUser().getId();
+
         this.favoriteGenres = profile.getFavoriteGenres();
         this.dislikedGenres = profile.getDislikedGenres();
 
@@ -52,4 +59,3 @@ public class UserProfileDto {
         this.watchlist = profile.getWatchlist();
     }
 }
-

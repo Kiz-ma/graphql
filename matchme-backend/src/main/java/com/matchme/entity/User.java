@@ -7,8 +7,6 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 
-
-
 @Entity
 @Getter @Setter @NoArgsConstructor
 @Table(name = "users")
@@ -28,6 +26,8 @@ public class User  {
 
     @Column(unique = true, nullable = false)
     private String username;
+
+
 
     @OneToOne(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     private UserProfile userProfile;

@@ -21,6 +21,17 @@ public class UserProfile {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false)
+    private String firstName;
+
+    @Column(nullable = false)
+    private String lastName;
+
+    @Column(nullable = false)
+    @Temporal(TemporalType.DATE)
+    private Date dateOfBirth;
+
+
     @OneToOne
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
