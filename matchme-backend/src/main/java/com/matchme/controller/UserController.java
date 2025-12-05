@@ -88,4 +88,24 @@ public class UserController {
     return ResponseEntity.ok(new UserProfileDto(updated));
     }
 
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteUser(
+            @PathVariable Long id,
+            Principal principal) {
+
+        if (principal == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not logged in.");
+        }
+
+        String email = principal.getName();
+        User currentUser = userService.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
+
+        if (!permissionChecker.canAccessUser(currentUser, id)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Permission denied.");
+        }
+        userService.deleteUser(id);
+        return ResponseEntity.noContent().build();
+    }
+
 }
