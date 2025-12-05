@@ -8,6 +8,7 @@ import com.matchme.entity.User;
 import com.matchme.repository.UserRepository;
 import com.matchme.security.PermissionChecker;
 import com.matchme.service.UserService;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -33,7 +34,7 @@ public class UserController {
     }
 
     @PostMapping("/register")
-    public ResponseEntity<?> registerUser(@RequestBody UserRegistrationDto dto) {
+    public ResponseEntity<?> registerUser(@Valid @RequestBody UserRegistrationDto dto) {
         User user = userService.registerUser(dto);
         return ResponseEntity.ok(new UserProfileDto(user.getUserProfile()));
     }

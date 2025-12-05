@@ -2,6 +2,9 @@ package com.matchme.entity;
 
 import com.matchme.dto.Role;
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
@@ -18,12 +21,15 @@ public class User  {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
 
+    @Email
     @Column(unique = true, nullable = false)
     private String email;
 
+    @Size(min = 8, message = "Password must be at least 8 characters")
     @Column(nullable = false)
     private String password;
 
+    @Pattern(regexp = ".*\\S.*", message = "Username cannot be blank or whitespace")
     @Column(unique = true, nullable = false)
     private String username;
 
