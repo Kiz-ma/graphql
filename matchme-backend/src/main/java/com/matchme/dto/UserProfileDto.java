@@ -12,6 +12,7 @@ public class UserProfileDto {
 
     private Long id; // profile id
     private Long userId; // linked user's id
+    private String bio; // user bio can be empty
 
     // genres
     private List<String> favoriteGenres;
@@ -40,6 +41,7 @@ public class UserProfileDto {
     public UserProfileDto(UserProfile profile) {
         this.id = profile.getId();
         this.userId = profile.getUser().getId();
+        this.bio = profile.getBio();
 
         this.favoriteGenres = profile.getFavoriteGenres();
         this.dislikedGenres = profile.getDislikedGenres();

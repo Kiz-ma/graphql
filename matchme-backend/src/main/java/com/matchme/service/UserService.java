@@ -117,6 +117,7 @@ public class UserService implements UserDetailsService {
         if (dto.getFirstName() != null) profile.setFirstName(dto.getFirstName());
         if (dto.getLastName() != null) profile.setLastName(dto.getLastName());
         if (dto.getDateOfBirth() != null) profile.setDateOfBirth(dto.getDateOfBirth());
+        if(dto.getBio() != null) profile.setBio(dto.getBio());
 
 
         // --- account info ---

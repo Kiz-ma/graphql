@@ -70,6 +70,19 @@ public class UserController {
         return ResponseEntity.ok(new UserProfileDto(target.getUserProfile()));
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<?> getUserProfile(Principal principal) {
+        if (principal == null)
+            return ResponseEntity.status(401).body("Not logged in.");
+
+        User user = userService.findByEmail(principal.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+
+        return ResponseEntity.ok(new UserProfileDto(user.getUserProfile()));
+
+
+    }
+
     @PatchMapping("/{id}")
     public ResponseEntity<?> updateUser(
             @PathVariable Long id,

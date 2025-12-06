@@ -31,6 +31,9 @@ public class UserProfile {
     @Temporal(TemporalType.DATE)
     private LocalDate dateOfBirth;
 
+    @Column(columnDefinition = "TEXT")
+    private String bio;
+
 
     @OneToOne
     @JoinColumn(name = "user_id", nullable = false)
