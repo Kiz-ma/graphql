@@ -5,11 +5,8 @@ import com.matchme.dto.UserProfileDto;
 import com.matchme.dto.UserProfileUpdateDto;
 import com.matchme.dto.UserRegistrationDto;
 import com.matchme.entity.User;
-import com.matchme.repository.UserRepository;
-import com.matchme.security.PermissionChecker;
 import com.matchme.service.UserService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -24,13 +21,9 @@ import java.security.Principal;
 public class UserController {
 
     private final UserService userService;
-    private final UserRepository userRepository;
-    @Autowired
-    private PermissionChecker permissionChecker;
 
-    public UserController(UserService userService, UserRepository userRepository) {
+    public UserController(UserService userService) {
         this.userService = userService;
-        this.userRepository = userRepository;
     }
 
     @PostMapping("/register")
@@ -39,87 +32,42 @@ public class UserController {
         return ResponseEntity.ok(new UserProfileDto(user.getUserProfile()));
     }
 
-
-
-    @GetMapping("/{id}")
-    public ResponseEntity<?> getUser(@PathVariable Long id, Principal principal) {
-        // check if user is logged in
-        if (principal == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                    .body("Current user does not exist.");
-        }
-
-        // load the full User entity from email
-        String email = principal.getName();
-        User currentUser = userService.findByEmail(email)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Current user does not exist."));
-
-        // permission check
-        if (!permissionChecker.canAccessUser(currentUser, id)) {
-            return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                    .body("Permission denied.");
-        }
-
-        // get the target user
-        User target = userService.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "User not found."));
-
-        // return profile DTO
-        return ResponseEntity.ok(new UserProfileDto(target.getUserProfile()));
-    }
-
     @GetMapping("/me")
-    public ResponseEntity<?> getUserProfile(Principal principal) {
+    public ResponseEntity<?> getMyProfile(Principal principal) {
         if (principal == null)
-            return ResponseEntity.status(401).body("Not logged in.");
+            return ResponseEntity.status(401).body("not logged in.");
 
         User user = userService.findByEmail(principal.getName())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "user not found."));
 
         return ResponseEntity.ok(new UserProfileDto(user.getUserProfile()));
-
-
     }
 
-    @PatchMapping("/{id}")
-    public ResponseEntity<?> updateUser(
-            @PathVariable Long id,
+    @PatchMapping("/me")
+    public ResponseEntity<?> updateMyProfile(
             @RequestBody UserProfileUpdateDto dto,
             Principal principal) {
 
-        String email = principal.getName();
+        if (principal == null)
+            return ResponseEntity.status(401).body("not logged in.");
 
-        User currentUser = userService.findByEmail(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found."));
+        User currentUser = userService.findByEmail(principal.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "user not found."));
 
-        if(!permissionChecker.canAccessUser(currentUser, id)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Permission denied.");
-        }
-
-    User updated = userService.updateUserProfile(id, dto);
-    return ResponseEntity.ok(new UserProfileDto(updated.getUserProfile()));
+        User updated = userService.updateUserProfile(currentUser.getId(), dto);
+        return ResponseEntity.ok(new UserProfileDto(updated.getUserProfile()));
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<?> deleteUser(
-            @PathVariable Long id,
-            Principal principal) {
+    @DeleteMapping("/me")
+    public ResponseEntity<?> deleteMyAccount(Principal principal) {
+        if (principal == null)
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "not logged in.");
 
-        if (principal == null) {
-            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Not logged in.");
-        }
+        User currentUser = userService.findByEmail(principal.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "user not found"));
 
-        String email = principal.getName();
-        User currentUser = userService.findByEmail(email)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
-
-        if (!permissionChecker.canAccessUser(currentUser, id)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Permission denied.");
-        }
-        userService.deleteUser(id);
+        userService.deleteUser(currentUser.getId());
         return ResponseEntity.noContent().build();
     }
-
 }
+
