@@ -110,7 +110,6 @@ class MatchignSerivce {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ targetUserId }),
       });
 
       if (!response.ok) {
@@ -120,7 +119,7 @@ class MatchignSerivce {
         const data = await response.json();
       return data;
     } catch (error) {
-      console.error("error sending dislike:", error);
+      console.error("error fetching matches:", error);
       throw error;
   }
 }
