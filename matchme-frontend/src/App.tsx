@@ -4,6 +4,7 @@ import Register from "./pages/Register";
 import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./components/ProtectedRoute";
 import ProfileSetup from "./pages/ProfileSetup";
+import MainPage from "./pages/MainPage";
 
 function App() {
   return (
@@ -16,6 +17,7 @@ function App() {
         <Route element={<ProtectedRoute />}>
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/ProfileSetup" element={<ProfileSetup />} />
+          <Route path="/MainPage" element={<MainPage />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/login" replace />} />

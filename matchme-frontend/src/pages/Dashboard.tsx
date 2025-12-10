@@ -61,6 +61,13 @@ function Dashboard() {
             >
               Setup Profile
             </button>
+
+            <button
+              onClick={() => navigate("/MainPage")}
+              className="bg-pink-600 hover:bg-pink-700 text-white font-bold py-3 px-6 rounded-lg transition duration-200"
+            >
+              Start Matching
+            </button>
           </div>
         </div>
       </div>
