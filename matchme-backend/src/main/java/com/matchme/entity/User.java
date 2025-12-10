@@ -41,6 +41,7 @@ public class User  {
     @JsonManagedReference
     private UserProfile userProfile;
 
+    // REVERT to LAZY.
     @OneToOne(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JsonManagedReference
     private UserPreferences userPreferences;

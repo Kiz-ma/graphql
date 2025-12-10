@@ -2,20 +2,19 @@ package com.matchme.service;
 
 import com.matchme.entity.User;
 import com.matchme.entity.UserPreferences;
-import com.matchme.entity.UserProfile;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class MatchService {
 
-    public static class MatchResult {
+    public static class ScoredMatch {
         private final User user;
         private final int score;
 
-        public MatchResult(User user, int score) {
+        public ScoredMatch(User user, int score) {
             this.user = user;
             this.score = score;
         }
@@ -24,82 +23,89 @@ public class MatchService {
         public int getScore() { return score; }
     }
 
-    /**
-     * compare currentUser against a list of other users and return scored matches
-     */
-    public List<MatchResult> findMatches(User currentUser, List<User> otherUsers) {
-        List<MatchResult> results = new ArrayList<>();
-        UserPreferences currentProfile = currentUser.getUserPreferences();
+    public List<ScoredMatch> findMatches(User currentUser, List<User> candidates, int limit) {
+        if (currentUser.getUserPreferences() == null) return Collections.emptyList();
 
-        for (User other : otherUsers) {
-            UserPreferences otherProfile = other.getUserPreferences();
-            int score = computeScore(currentProfile, otherProfile);
-            results.add(new MatchResult(other, score));
-        }
+        UserPreferences myPrefs = currentUser.getUserPreferences();
 
-        // optional: sort descending by score
-        results.sort((r1, r2) -> Integer.compare(r2.getScore(), r1.getScore()));
+        // optimization: hash sets for O(1) lookups
+        Set<Long> myMovies = new HashSet<>(myPrefs.getFavoriteMovies());
+        Set<String> myGenres = new HashSet<>(myPrefs.getFavoriteGenres());
+        Set<String> myDecades = new HashSet<>(myPrefs.getFavoriteDecades());
+        Set<Long> myActors = new HashSet<>(myPrefs.getFavoriteActors());
+        Set<Long> myDirectors = new HashSet<>(myPrefs.getFavoriteDirectors());
 
-        return results;
+        // penalties optimization
+        Set<Long> myDislikedMovies = new HashSet<>(myPrefs.getDislikedMovies());
+        Set<String> myDislikedGenres = new HashSet<>(myPrefs.getDislikedGenres());
+        Set<String> myDislikedDecades = new HashSet<>(myPrefs.getDislikedDecades());
+        Set<Long> myDislikedActors = new HashSet<>(myPrefs.getDislikedActors());
+        Set<Long> myDislikedDirectors = new HashSet<>(myPrefs.getDislikedDirectors());
+
+        return candidates.stream()
+                .filter(other -> other.getUserPreferences() != null)
+                .map(other -> {
+                    int score = computeScore(myPrefs, other.getUserPreferences(),
+                            myMovies, myGenres, myDecades, myActors, myDirectors,
+                            myDislikedMovies, myDislikedGenres, myDislikedDecades,
+                            myDislikedActors, myDislikedDirectors);
+                    return new ScoredMatch(other, score);
+                })
+                .sorted((a, b) -> Integer.compare(b.score, a.score))
+                .limit(limit)
+                .collect(Collectors.toList());
     }
 
-
-    /**
-     * compute the match score between two user profiles
-     */
-    public int computeScore(UserPreferences a, UserPreferences b) {
-        if (a == null || b == null) return 0;
+    private int computeScore(UserPreferences me, UserPreferences other,
+                             Set<Long> myMovies, Set<String> myGenres, Set<String> myDecades,
+                             Set<Long> myActors, Set<Long> myDirectors,
+                             Set<Long> myBadMovies, Set<String> myBadGenres, Set<String> myBadDecades,
+                             Set<Long> myBadActors, Set<Long> myBadDirectors) {
         int score = 0;
 
-        // --- positive matches ---
-        score += overlapCount(a.getFavoriteMovies(), b.getFavoriteMovies()) * 10;
-        score += overlapCount(a.getFavoriteGenres(), b.getFavoriteGenres()) * 10;
-        score += overlapCount(a.getFavoriteDecades(), b.getFavoriteDecades()) * 1;
+        // positive matches
+        score += count(myMovies, other.getFavoriteMovies()) * 10;   // movies
+        score += count(myGenres, other.getFavoriteGenres()) * 8;    // genres
+        score += count(myDecades, other.getFavoriteDecades()) * 2;  // decades
+        score += count(myActors, other.getFavoriteActors()) * 6;    // actors
+        score += count(myDirectors, other.getFavoriteDirectors()) * 6; // directors
 
-        // --- negative effects ---
-        score -= overlapCount(a.getDislikedMovies(), b.getFavoriteMovies()) * 10;
-        score -= overlapCount(a.getDislikedGenres(), b.getFavoriteGenres()) * 15;
+        // location bonus
+        if (me.getLocation() != null && me.getLocation().equalsIgnoreCase(other.getLocation())) {
+            score += 5;
+        }
+
+        // negative interactions (my dislikes vs their favorites)
+        score -= count(myBadMovies, other.getFavoriteMovies()) * 10;
+        score -= count(myBadGenres, other.getFavoriteGenres()) * 12;
+        score -= count(myBadDecades, other.getFavoriteDecades()) * 2;
+        score -= count(myBadActors, other.getFavoriteActors()) * 7;
+        score -= count(myBadDirectors, other.getFavoriteDirectors()) * 7;
+
+        // negative interactions (their dislikes vs my favorites)
+        // note: requires on-the-fly sets or standard iteration. keeping it fast with direct check.
+        score -= countReverse(other.getDislikedMovies(), myMovies) * 10;
+        score -= countReverse(other.getDislikedGenres(), myGenres) * 12;
+        score -= countReverse(other.getDislikedDecades(), myDecades) * 2;
+        score -= countReverse(other.getDislikedActors(), myActors) * 7;
+        score -= countReverse(other.getDislikedDirectors(), myDirectors) * 7;
 
         return score;
     }
 
-    /** helper: counts number of overlapping elements between two lists safely */
-    private <T> int overlapCount(List<T> list1, List<T> list2) {
-        if (list1 == null || list2 == null) return 0;
-        int count = 0;
-        for (T item : list1) {
-            if (list2.contains(item)) count++;
-        }
-        return count;
+    // O(M) - fast lookup in pre-hashed set
+    private <T> int count(Set<T> mySet, List<T> theirList) {
+        if (mySet.isEmpty() || theirList == null) return 0;
+        int c = 0;
+        for (T t : theirList) if (mySet.contains(t)) c++;
+        return c;
     }
 
-
-    // --- helper stubs ---
-    private int matchFavoriteMovies(UserProfile a, UserProfile b) {
-        // count how many favorite movie IDs overlap
-        if (a == null || b == null) return 0;
-        return 0;
-    }
-
-    private int matchFavoriteGenres(UserProfile a, UserProfile b) {
-        if (a == null || b == null) return 0;
-        return 0;
-    }
-
-    private int matchFavoriteMovieGenres(UserProfile a, UserProfile b) {
-        if (a == null || b == null) return 0;
-        return 0;
-    }
-
-    private int matchFavoriteDecades(UserProfile a, UserProfile b) {
-        if (a == null || b == null) return 0;
-        return 0;
-    }
-
-    private int penalizeDislikes(UserProfile a, UserProfile b) {
-        if (a == null || b == null) return 0;
-        // check if a dislikes something that b has in favorites, subtract points
-        return 0;
+    // O(M) - check their dislikes against my pre-hashed favorites
+    private <T> int countReverse(List<T> theirDislikes, Set<T> myFavorites) {
+        if (theirDislikes == null || myFavorites.isEmpty()) return 0;
+        int c = 0;
+        for (T t : theirDislikes) if (myFavorites.contains(t)) c++;
+        return c;
     }
 }
-

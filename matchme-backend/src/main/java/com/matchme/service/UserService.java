@@ -5,6 +5,8 @@ import com.matchme.dto.UserProfileUpdateDto;
 import com.matchme.dto.UserRegistrationDto;
 import com.matchme.entity.User;
 import com.matchme.entity.UserProfile;
+import com.matchme.exception.NotFoundException;
+import com.matchme.repository.ConnectionStatusRepository;
 import com.matchme.repository.UserRepository;
 import com.matchme.security.UserDetailsImpl;
 import jakarta.transaction.Transactional;
@@ -26,17 +28,34 @@ public class UserService implements UserDetailsService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ConnectionStatusRepository connectionStatusRepository;
 
-    public UserService(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public UserService(
+            UserRepository userRepository,
+            PasswordEncoder passwordEncoder,
+            ConnectionStatusRepository connectionStatusRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.connectionStatusRepository = connectionStatusRepository;
     }
 
-    public List<User> findAllExcept(Long id) {
-        return userRepository.findAllExcept(id);
-    }
+    public List<User> findMatchCandidates(Long currentUserId) {
 
+        // 1. fetch all IDs that should NOT be recommended
+        List<Long> excludedIds = connectionStatusRepository.findExcludedUserIds(currentUserId);
+
+        // 2. add the current user's ID (redundant but safe)
+        excludedIds.add(currentUserId);
+
+        // 3. fetch the filtered candidates from the database
+        return userRepository.findCandidatesForMatching(currentUserId, excludedIds);
+    }
     @Transactional
+    public User findUserForMatching(Long currentUserId) {
+        return userRepository.findByIdEagerly(currentUserId)
+                .orElseThrow(() -> new NotFoundException("User not found for matching."));
+    }
+
     public User saveUser(User user) {
         String rawPassword = user.getPassword();
         String hashedPassword = passwordEncoder.encode(rawPassword);

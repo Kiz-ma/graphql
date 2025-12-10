@@ -29,6 +29,9 @@ public class UserDetailsImpl implements UserDetails {
     public String getUsername() {
         return user.getEmail(); // or whatever field you use to login
     }
+    public Long getUserId() {
+        return user.getId();
+    }
 
     @Override
     public boolean isAccountNonExpired() { return true; }
