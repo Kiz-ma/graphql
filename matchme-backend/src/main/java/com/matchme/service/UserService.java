@@ -31,6 +31,11 @@ public class UserService implements UserDetailsService {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
     }
+
+    public List<User> findAllExcept(Long id) {
+        return userRepository.findAllExcept(id);
+    }
+
     @Transactional
     public User saveUser(User user) {
         String rawPassword = user.getPassword();
@@ -131,16 +136,6 @@ public class UserService implements UserDetailsService {
             user.setEmail(dto.getEmail());
         }
 
-        // --- movie preferences ---
-        if (dto.getFavoriteGenres() != null) profile.setFavoriteGenres(dto.getFavoriteGenres());
-        if (dto.getDislikedGenres() != null) profile.setDislikedGenres(dto.getDislikedGenres());
-
-        if (dto.getFavoriteActors() != null) profile.setFavoriteActors(dto.getFavoriteActors());
-        if (dto.getDislikedActors() != null) profile.setDislikedActors(dto.getDislikedActors());
-
-        if (dto.getFavoriteDirectors() != null) profile.setFavoriteDirectors(dto.getFavoriteDirectors());
-
-        if (dto.getWatchlist() != null) profile.setWatchlist(dto.getWatchlist());
 
         return userRepository.save(user);
     }

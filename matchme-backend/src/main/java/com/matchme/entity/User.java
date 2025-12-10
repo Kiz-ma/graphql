@@ -1,5 +1,6 @@
 package com.matchme.entity;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.matchme.dto.Role;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
@@ -8,6 +9,7 @@ import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+
 
 
 @Entity
@@ -36,10 +38,13 @@ public class User  {
 
 
     @OneToOne(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JsonManagedReference
     private UserProfile userProfile;
 
     @OneToOne(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
-    private UserBio userBio;
+    @JsonManagedReference
+    private UserPreferences userPreferences;
+
 
     public boolean isAdmin() {
         return this.role == Role.ADMIN;
