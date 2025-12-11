@@ -1,22 +1,58 @@
 package com.matchme.entity;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
+import com.matchme.dto.Role;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import lombok.*;
 
 @Entity
-@Getter @Setter @NoArgsConstructor
 @Table(name = "users")
+@Getter
+@Setter
+@Builder(toBuilder = true)
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@EqualsAndHashCode
+@ToString
 public class User  {
+   @Enumerated(EnumType.STRING)
+   private Role role = Role.USER;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private long id;
 
+    @Email
     @Column(unique = true, nullable = false)
     private String email;
 
+    @Size(min = 8, message = "Password must be at least 8 characters")
     @Column(nullable = false)
     private String password;
+
+    @Pattern(regexp = ".*\\S.*", message = "Username cannot be blank or whitespace")
+    @Column(unique = true, nullable = false)
+    private String username;
+
+
+
+    @OneToOne(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @JsonManagedReference
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private UserProfile userProfile;
+
+    @OneToOne(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonManagedReference
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
+    private UserPreferences userPreferences;
+
+
+    public boolean isAdmin() {
+     return this.role == Role.ADMIN;
+    }
 }

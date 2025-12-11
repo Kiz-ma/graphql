@@ -1,30 +1,73 @@
 package com.matchme.controller;
 
+
+import com.matchme.dto.UserProfileDto;
+import com.matchme.dto.UserProfileUpdateDto;
+import com.matchme.dto.UserRegistrationDto;
 import com.matchme.entity.User;
-import com.matchme.repository.UserRepository;
 import com.matchme.service.UserService;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.security.Principal;
+
 
 
 @RestController
-@RequestMapping("/users")
+@RequestMapping("/api/users")
 public class UserController {
 
     private final UserService userService;
-    private final UserRepository userRepository;
 
-    public UserController(UserService userService, UserRepository userRepository) {
+    public UserController(UserService userService) {
         this.userService = userService;
-        this.userRepository = userRepository;
     }
 
     @PostMapping("/register")
-    public User createUser(@RequestBody User user) {
-        return userService.saveUser(user);
+    public ResponseEntity<?> registerUser(@Valid @RequestBody UserRegistrationDto dto) {
+        User user = userService.registerUser(dto);
+        return ResponseEntity.ok(new UserProfileDto(user.getUserProfile()));
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<?> getMyProfile(Principal principal) {
+        if (principal == null)
+            return ResponseEntity.status(401).body("not logged in.");
 
+        User user = userService.findByEmail(principal.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "user not found."));
+
+        return ResponseEntity.ok(new UserProfileDto(user.getUserProfile()));
+    }
+
+    @PatchMapping("/me")
+    public ResponseEntity<?> updateMyProfile(
+            @RequestBody UserProfileUpdateDto dto,
+            Principal principal) {
+
+        if (principal == null)
+            return ResponseEntity.status(401).body("not logged in.");
+
+        User currentUser = userService.findByEmail(principal.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "user not found."));
+
+        User updated = userService.updateUserProfile(currentUser.getId(), dto);
+        return ResponseEntity.ok(new UserProfileDto(updated.getUserProfile()));
+    }
+
+    @DeleteMapping("/me")
+    public ResponseEntity<?> deleteMyAccount(Principal principal) {
+        if (principal == null)
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "not logged in.");
+
+        User currentUser = userService.findByEmail(principal.getName())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "user not found"));
+
+        userService.deleteUser(currentUser.getId());
+        return ResponseEntity.noContent().build();
+    }
 }
+
