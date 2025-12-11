@@ -1,28 +1,25 @@
 package com.matchme.controller;
 
+import com.matchme.dto.CandidateProfileDto;
 import com.matchme.dto.MatchResultDto;
 import com.matchme.dto.MatchUserDto;
 import com.matchme.entity.User;
-import com.matchme.exception.NotFoundException;
-import com.matchme.repository.ConnectionStatusRepository; // NEW IMPORT
-import com.matchme.repository.UserRepository; // ASSUMED REPO FOR FINDING CANDIDATES
+import com.matchme.repository.ConnectionStatusRepository;
+import com.matchme.repository.UserRepository;
 import com.matchme.security.UserDetailsImpl;
+import com.matchme.service.ConnectionStatusService;
 import com.matchme.service.MatchService;
 import com.matchme.service.UserService;
-import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
-import java.security.Principal;
 import java.util.List;
 import java.util.stream.Collectors;
 
-// ... other imports ...
+
 
 @RestController
 @RequestMapping("/api/match")
@@ -33,9 +30,10 @@ public class MatchController {
     private final MatchService matchService;
     private final UserRepository userRepository; // ASSUMING THIS IS INJECTED
     private final ConnectionStatusRepository connectionStatusRepository; // NEW INJECTION
+    private final ConnectionStatusService connectionStatusService;
 
     @GetMapping("/me")
-    public ResponseEntity<List<MatchResultDto>> getMatches(
+    public ResponseEntity<List<CandidateProfileDto>> getMatches(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
             @RequestParam(defaultValue = "10") int limit) {
 
@@ -61,10 +59,67 @@ public class MatchController {
 
         // ... (mapping to DTO and returning response remains the same) ...
 
-        List<MatchResultDto> response = scoredMatches.stream()
-                .map(match -> new MatchResultDto(match.getUser(), match.getScore()))
+        List<CandidateProfileDto> response = scoredMatches.stream()
+                .map(match -> new CandidateProfileDto(match.getUser(), match.getScore()))
                 .collect(Collectors.toList());
 
         return ResponseEntity.ok(response);
     }
+    @PostMapping("/like/{targetUserId}")
+    public ResponseEntity<MatchResultDto> likeUser(
+            // Assuming your UserDetailsImpl contains the User entity or can return the ID
+            @AuthenticationPrincipal UserDetailsImpl userDetails,
+            @PathVariable Long targetUserId) {
+
+        Long sourceUserId = userDetails.getUserId();
+
+        // The service handles the core logic (saving the like, checking for mutual match)
+        MatchResultDto result = matchService.processLike(sourceUserId, targetUserId);
+
+        if (result.isMutualMatch()) {
+            // Return 200 OK for a successful match (new resource created is optional)
+            return ResponseEntity.ok(result);
+        } else {
+            // Return 201 Created to signify a new interaction record was created
+            return ResponseEntity.status(HttpStatus.CREATED).body(result);
+        }
+    }
+
+    /**
+     * Endpoint for a user to DECLINE/swipe left another user.
+     * Maps to POST /api/match/decline/{targetUserId}
+     */
+    @PostMapping("/decline/{targetUserId}")
+    public ResponseEntity<MatchResultDto> declineUser(
+            // <-- Change return type
+            @AuthenticationPrincipal UserDetailsImpl userDetails,
+            @PathVariable Long targetUserId) {
+
+        Long sourceUserId = userDetails.getUserId();
+
+        MatchResultDto result = matchService.processDecline(
+                sourceUserId,
+                targetUserId); // <-- Capture result
+
+        // Return 201 Created to signify a new interaction record was created/updated
+        return ResponseEntity.status(HttpStatus.CREATED).body(result);
+    }
+
+    @GetMapping("/connected")
+    public ResponseEntity<List<CandidateProfileDto>> getMutualMatches(
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+
+        Long currentUserId = userDetails.getUserId();
+
+        // The service handles querying the ConnectionStatus table for 'CONNECTED' records
+        List<User> connectedUsers = connectionStatusService.findMutualMatches(currentUserId);
+
+        // Map the users to the DTO (score is irrelevant here, so use 0)
+        List<CandidateProfileDto> response = connectedUsers.stream()
+                .map(user -> new CandidateProfileDto(user, 0)) // Use 0 for score
+                .collect(Collectors.toList());
+
+        return ResponseEntity.ok(response);
+    }
+
 }

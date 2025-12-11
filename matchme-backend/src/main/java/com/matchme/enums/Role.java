@@ -1,4 +1,4 @@
-package com.matchme.dto;
+package com.matchme.enums;
 
 public enum Role {
     USER,

@@ -1,7 +1,7 @@
 package com.matchme.service;
 
 import com.matchme.dto.MatchUserDto;
-import com.matchme.dto.Role;
+import com.matchme.enums.Role;
 import com.matchme.dto.UserProfileUpdateDto;
 import com.matchme.dto.UserRegistrationDto;
 import com.matchme.entity.User;
@@ -9,6 +9,8 @@ import com.matchme.entity.UserPreferences;
 import com.matchme.entity.UserProfile;
 import com.matchme.exception.NotFoundException;
 import com.matchme.repository.ConnectionStatusRepository;
+import com.matchme.repository.UserInteractionRepository;
+import com.matchme.repository.UserPreferencesRepository;
 import com.matchme.repository.UserRepository;
 import com.matchme.security.UserDetailsImpl;
 import jakarta.transaction.Transactional;
@@ -22,8 +24,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class UserService implements UserDetailsService {
@@ -31,26 +35,36 @@ public class UserService implements UserDetailsService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final ConnectionStatusRepository connectionStatusRepository;
+    private final UserInteractionRepository userInteractionRepository;
 
     public UserService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            ConnectionStatusRepository connectionStatusRepository) {
+            ConnectionStatusRepository connectionStatusRepository
+            , UserInteractionRepository userInteractionRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.connectionStatusRepository = connectionStatusRepository;
+        this.userInteractionRepository = userInteractionRepository;
     }
 
     public List<User> findMatchCandidates(Long currentUserId) {
 
-        // 1. fetch all IDs that should NOT be recommended
-        List<Long> excludedIds = connectionStatusRepository.findExcludedUserIds(currentUserId);
+// 1. fetch all IDs that should NOT be recommended from ConnectionStatus table
+        List<Long> excludedFromStatus = connectionStatusRepository.findExcludedUserIds(currentUserId);
 
-        // 2. add the current user's ID (redundant but safe)
+        // 2. fetch all IDs that the user has acted upon (Liked or Declined) from UserInteraction table
+        List<Long> excludedFromInteraction = userInteractionRepository.findTargetIdsBySourceId(currentUserId);
+
+        // 3. Combine and ensure uniqueness
+        Set<Long> excludedIds = new HashSet<>(excludedFromStatus);
+        excludedIds.addAll(excludedFromInteraction);
+
+        // 4. add the current user's ID
         excludedIds.add(currentUserId);
 
-        // 3. fetch the filtered candidates from the database
-        return userRepository.findCandidatesForMatching(currentUserId, excludedIds);
+        // 5. fetch the filtered candidates from the database
+        return userRepository.findCandidatesForMatching(currentUserId, excludedIds.stream().toList());
     }
     @Transactional
     public MatchUserDto findUserForMatching(Long currentUserId) {

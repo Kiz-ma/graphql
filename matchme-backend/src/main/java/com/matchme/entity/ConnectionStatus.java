@@ -1,15 +1,16 @@
 package com.matchme.entity;
 
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
+
 import java.time.LocalDateTime;
 
 @Entity
 @Getter
 @Setter
 @NoArgsConstructor
+@Builder
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 @Table(name = "connection_status", uniqueConstraints = {
         @UniqueConstraint(columnNames = {"user_a_id", "user_b_id"})
 })
@@ -37,7 +38,10 @@ public class ConnectionStatus {
     @Column(nullable = false)
     private Status status;
 
+    @Builder.Default
     private LocalDateTime createdAt = LocalDateTime.now();
+
+    @Builder.Default
     private LocalDateTime updatedAt = LocalDateTime.now();
 
     // Helper to ensure A < B for deterministic lookups and constraint enforcement
