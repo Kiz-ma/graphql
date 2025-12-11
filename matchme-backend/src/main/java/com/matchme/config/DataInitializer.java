@@ -1,11 +1,13 @@
-//package com.matchme.config; // Adjust package as needed
+//package com.matchme.config;
 //
 //import com.matchme.dto.Role;
 //import com.matchme.entity.User;
-//import com.matchme.entity.UserProfile; // Assuming you have this entity
+//import com.matchme.entity.UserProfile;
 //import com.matchme.entity.UserPreferences;
 //import com.matchme.service.UserPreferencesService;
 //import com.matchme.service.UserService;
+//import jakarta.transaction.Transactional;
+//// import jdk.jfr.StackTrace; // CRITICAL: Removed unnecessary/deprecated import
 //import org.springframework.boot.CommandLineRunner;
 //import org.springframework.stereotype.Component;
 //
@@ -44,7 +46,10 @@
 //    private static final int NUM_RANDOM_USERS = 150;
 //
 //    @Override
+//    @Transactional
 //    public void run(String... args) {
+//        // Optional: Add a check to prevent running if data already exists
+//        // if (userService.countUsers() > 0) return;
 //
 //        // --- 1. Load 4 Essential Functional Test Users (IDs 1-4) ---
 //        // Alice (ID 1)
@@ -72,81 +77,102 @@
 //        System.out.println(String.format("Data Load Complete: %d functional and %d random users created.", 4, NUM_RANDOM_USERS));
 //    }
 //
-//    // --- Helper to create functional test users ---
+//    /**
+//     * Helper to create functional test users.
+//     * @return The final saved User entity.
+//     */
 //    private User createFunctionalUser(String email, String firstName, String location, String dob,
 //                                      List<String> favGenres, List<String> disGenres, List<Long> favMovies,
 //                                      List<Long> disMovies, List<String> favDecades) {
 //
-//        User user = new User();
-//        user.setEmail(email);
-//        user.setUsername(firstName.toLowerCase());
-//        user.setPassword("password");
-//        user.setRole(Role.USER);
+//        User user = User.builder()
+//                .email(email)
+//                .username(firstName.toLowerCase())
+//                .password("password")
+//                .role(Role.USER)
+//                .build();
 //
-//        UserProfile profile = new UserProfile();
-//        profile.setFirstName(firstName);
-//        profile.setLastName("TestUser");
-//        profile.setDateOfBirth(LocalDate.parse(dob));
-//        profile.setUser(user);
+//        // 🛑 FIX 1: Use UserProfile.builder() instead of new UserProfile()
+//        UserProfile profile = UserProfile.builder()
+//                .firstName(firstName)
+//                .lastName("TestUser")
+//                .dateOfBirth(LocalDate.parse(dob))
+//                .user(user) // CRITICAL: Link back to User
+//                .build();
 //        user.setUserProfile(profile);
 //
+//        // Save the User (which also saves the UserProfile via cascade)
 //        user = userService.saveUser(user);
 //
-//        UserPreferences prefs = new UserPreferences();
-//        prefs.setUser(user);
-//        prefs.setLocation(location);
-//        prefs.setFavoriteGenres(favGenres);
-//        prefs.setDislikedGenres(disGenres);
-//        prefs.setFavoriteMovies(favMovies);
-//        prefs.setDislikedMovies(disMovies);
+//        // 🛑 FIX 2: Use UserPreferences.builder() instead of new UserPreferences()
+//        UserPreferences prefs = UserPreferences.builder()
+//                .user(user) // CRITICAL: Link back to the saved User
+//                .location(location)
+//                .favoriteGenres(favGenres)
+//                .dislikedGenres(disGenres)
+//                .favoriteMovies(favMovies)
+//                .dislikedMovies(disMovies)
+//                // Add default values for the collections not passed in:
+//                .favoriteActors(getRandomSubset(ACTOR_IDS, 2))
+//                .dislikedActors(getRandomSubset(ACTOR_IDS, 1))
+//                .favoriteDirectors(getRandomSubset(DIRECTOR_IDS, 2))
+//                .dislikedDirectors(getRandomSubset(DIRECTOR_IDS, 1))
+//                .favoriteDecades(favDecades)
+//                .dislikedDecades(getRandomSubset(DECADES, 1))
+//                .build();
 //
-//        prefs.setFavoriteActors(getRandomSubset(ACTOR_IDS, 2));
-//        prefs.setDislikedActors(getRandomSubset(ACTOR_IDS, 1));
-//        prefs.setFavoriteDirectors(getRandomSubset(DIRECTOR_IDS, 2));
-//        prefs.setDislikedDirectors(getRandomSubset(DIRECTOR_IDS, 1));
-//
-//        prefs.setFavoriteDecades(favDecades);
-//        prefs.setDislikedDecades(getRandomSubset(DECADES, 1));
+//        // CRITICAL: Link User back to Preferences (for bidirectional consistency)
+//        user.setUserPreferences(prefs);
 //
 //        userPreferencesService.savePreferences(prefs);
 //        return user;
 //    }
 //
-//    // --- Helper to create random users for stress test ---
+//    /**
+//     * Helper to create random users for stress test.
+//     */
 //    private void createRandomUser() {
 //        String uuid = UUID.randomUUID().toString().substring(0, 8);
-//        String email = "random_" + uuid + "@example.com"; // GUARANTEED UNIQUE
+//        String email = "random_" + uuid + "@example.com";
 //        String username = "user_" + uuid;
 //
-//        User user = new User();
-//        user.setEmail(email);
-//        user.setUsername(username);
-//        user.setPassword("password");
-//        user.setRole(Role.USER);
+//        User user = User.builder()
+//                .email(email)
+//                .username(username)
+//                .password("password")
+//                .role(Role.USER)
+//                .build();
 //
-//        UserProfile profile = new UserProfile();
-//        profile.setFirstName("Random");
-//        profile.setLastName(uuid);
-//        profile.setDateOfBirth(generateRandomDOB());
-//        profile.setUser(user);
+//        // 🛑 FIX 1: Use UserProfile.builder()
+//        UserProfile profile = UserProfile.builder()
+//                .firstName("Random")
+//                .lastName(uuid)
+//                .dateOfBirth(generateRandomDOB())
+//                .user(user) // CRITICAL: Link back to User
+//                .build();
 //        user.setUserProfile(profile);
 //
+//        // Save the User
 //        user = userService.saveUser(user);
 //
-//        UserPreferences prefs = new UserPreferences();
-//        prefs.setUser(user);
-//        prefs.setLocation(CITIES.get(RANDOM.nextInt(CITIES.size())));
+//        // 🛑 FIX 2: Use UserPreferences.builder() and COMPLETE the setup
+//        UserPreferences prefs = UserPreferences.builder()
+//                .user(user) // CRITICAL: Link back to the saved User
+//                .location(CITIES.get(RANDOM.nextInt(CITIES.size())))
+//                .favoriteGenres(getRandomSubset(GENRES, 2 + RANDOM.nextInt(4)))
+//                .dislikedGenres(getRandomSubset(GENRES, 1 + RANDOM.nextInt(3)))
+//                .favoriteMovies(getRandomSubset(MOVIE_IDS, 3 + RANDOM.nextInt(5)))
+//                .dislikedMovies(getRandomSubset(MOVIE_IDS, 1 + RANDOM.nextInt(2)))
+//                .favoriteActors(getRandomSubset(ACTOR_IDS, 2 + RANDOM.nextInt(3)))
+//                .dislikedActors(getRandomSubset(ACTOR_IDS, 1))
+//                .favoriteDirectors(getRandomSubset(DIRECTOR_IDS, 2))
+//                .dislikedDirectors(getRandomSubset(DIRECTOR_IDS, 1))
+//                .favoriteDecades(getRandomSubset(DECADES, 1 + RANDOM.nextInt(3)))
+//                .dislikedDecades(getRandomSubset(DECADES, 1))
+//                .build();
 //
-//        prefs.setFavoriteGenres(getRandomSubset(GENRES, 2 + RANDOM.nextInt(4)));
-//        prefs.setDislikedGenres(getRandomSubset(GENRES, RANDOM.nextInt(2)));
-//        prefs.setFavoriteMovies(getRandomSubset(MOVIE_IDS, 3 + RANDOM.nextInt(8)));
-//        prefs.setDislikedMovies(getRandomSubset(MOVIE_IDS, 1 + RANDOM.nextInt(3)));
-//        prefs.setFavoriteActors(getRandomSubset(ACTOR_IDS, 2 + RANDOM.nextInt(3)));
-//        prefs.setDislikedActors(getRandomSubset(ACTOR_IDS, RANDOM.nextInt(2)));
-//        prefs.setFavoriteDirectors(getRandomSubset(DIRECTOR_IDS, 2 + RANDOM.nextInt(3)));
-//        prefs.setDislikedDirectors(getRandomSubset(DIRECTOR_IDS, RANDOM.nextInt(2)));
-//        prefs.setFavoriteDecades(getRandomSubset(DECADES, 1 + RANDOM.nextInt(2)));
-//        prefs.setDislikedDecades(getRandomSubset(DECADES, RANDOM.nextInt(2)));
+//        // CRITICAL: Link User back to Preferences (for bidirectional consistency)
+//        user.setUserPreferences(prefs);
 //
 //        userPreferencesService.savePreferences(prefs);
 //    }

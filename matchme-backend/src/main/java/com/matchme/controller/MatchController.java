@@ -1,6 +1,7 @@
 package com.matchme.controller;
 
 import com.matchme.dto.MatchResultDto;
+import com.matchme.dto.MatchUserDto;
 import com.matchme.entity.User;
 import com.matchme.exception.NotFoundException;
 import com.matchme.repository.ConnectionStatusRepository; // NEW IMPORT
@@ -34,7 +35,6 @@ public class MatchController {
     private final ConnectionStatusRepository connectionStatusRepository; // NEW INJECTION
 
     @GetMapping("/me")
-    @Transactional
     public ResponseEntity<List<MatchResultDto>> getMatches(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
             @RequestParam(defaultValue = "10") int limit) {
@@ -43,7 +43,7 @@ public class MatchController {
 
 
         Long currentUserId = userDetails.getUserId(); // for brevity
-        User current = userService.findUserForMatching(currentUserId);
+        MatchUserDto currentUserDto = userService.findUserForMatching(currentUserId);
 
         // 1. FILTER STEP: Get all IDs to exclude (connected, dismissed, pending).
         List<Long> excludedIds = connectionStatusRepository.findExcludedUserIds(currentUserId);
@@ -57,7 +57,7 @@ public class MatchController {
 
         // 3. COMPUTE SCORES: Only calculate scores for the filtered candidates.
         List<MatchService.ScoredMatch> scoredMatches =
-                matchService.findMatches(current, candidates, limit);
+                matchService.findMatches(currentUserDto, candidates, limit);
 
         // ... (mapping to DTO and returning response remains the same) ...
 

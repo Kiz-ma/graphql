@@ -2,19 +2,21 @@ package com.matchme.entity;
 
 import com.fasterxml.jackson.annotation.JsonBackReference;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.Setter;
+import lombok.*;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Entity
 @Table(name = "user_preferences")
 @Getter
 @Setter
+@Builder(toBuilder = true)
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+@AllArgsConstructor(access = AccessLevel.PRIVATE)
 public class UserPreferences {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     // free-text interest hints
@@ -23,38 +25,51 @@ public class UserPreferences {
     // preferences stored as text? change to element collections later if needed
     private String location;
 
-    @OneToOne
-    @JoinColumn(name = "user_id", nullable = false)
+    @OneToOne(fetch = FetchType.LAZY)
+    @MapsId
+    @JoinColumn(name = "user_id")
     @JsonBackReference
+    @ToString.Exclude
+    @EqualsAndHashCode.Exclude
     private User user;
 
-    @ElementCollection
-    private List<String> favoriteGenres;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Builder.Default // Lombok annotation for default values with Builder
+    private List<String> favoriteGenres = new ArrayList<>();
 
-    @ElementCollection
-    private List<String> dislikedGenres;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Builder.Default
+    private List<String> dislikedGenres = new ArrayList<>();
 
-    @ElementCollection
-    private List<Long> favoriteMovies;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Builder.Default
+    private List<Long> favoriteMovies = new ArrayList<>();
 
-    @ElementCollection
-    private List<Long> dislikedMovies;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Builder.Default
+    private List<Long> dislikedMovies = new ArrayList<>();
 
-    @ElementCollection
-    private List<Long> favoriteActors;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Builder.Default
+    private List<Long> favoriteActors = new ArrayList<>();
 
-    @ElementCollection
-    private List<Long> dislikedActors;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Builder.Default
+    private List<Long> dislikedActors = new ArrayList<>();
 
-    @ElementCollection
-    private List<Long> favoriteDirectors;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Builder.Default
+    private List<Long> favoriteDirectors = new ArrayList<>();
 
-    @ElementCollection
-    private List<Long> dislikedDirectors;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Builder.Default
+    private List<Long> dislikedDirectors = new ArrayList<>();
 
-    @ElementCollection
-    private List<String> favoriteDecades;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Builder.Default
+    private List<String> favoriteDecades = new ArrayList<>();
 
-    @ElementCollection
-    private List<String> dislikedDecades;
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Builder.Default
+    private List<String> dislikedDecades = new ArrayList<>();
 }

@@ -1,9 +1,11 @@
 package com.matchme.service;
 
+import com.matchme.dto.MatchUserDto;
 import com.matchme.dto.Role;
 import com.matchme.dto.UserProfileUpdateDto;
 import com.matchme.dto.UserRegistrationDto;
 import com.matchme.entity.User;
+import com.matchme.entity.UserPreferences;
 import com.matchme.entity.UserProfile;
 import com.matchme.exception.NotFoundException;
 import com.matchme.repository.ConnectionStatusRepository;
@@ -51,9 +53,41 @@ public class UserService implements UserDetailsService {
         return userRepository.findCandidatesForMatching(currentUserId, excludedIds);
     }
     @Transactional
-    public User findUserForMatching(Long currentUserId) {
-        return userRepository.findByIdEagerly(currentUserId)
+    public MatchUserDto findUserForMatching(Long currentUserId) {
+        // This is where the entity is loaded (assuming findByIdEagerly exists)
+        User user = userRepository.findByIdEagerly(currentUserId)
                 .orElseThrow(() -> new NotFoundException("User not found for matching."));
+
+        // Critical Step: Access UserPreferences inside the transaction
+        UserPreferences prefs = user.getUserPreferences();
+
+        if (prefs == null) {
+            // Return a blank DTO if preferences don't exist
+            return new MatchUserDto(user.getId(), null, null, null, null, null,
+                    null, null, null, null, null, null);
+        }
+
+        // Map all fields from the initialized UserPreferences entity to the safe DTO
+        return new MatchUserDto(
+                user.getId(),
+
+                // --- Favorite Lists ---
+                prefs.getFavoriteMovies(),
+                prefs.getFavoriteGenres(),
+                prefs.getFavoriteDecades(),
+                prefs.getFavoriteActors(),
+                prefs.getFavoriteDirectors(),
+
+                // --- Disliked Lists ---
+                prefs.getDislikedMovies(),
+                prefs.getDislikedGenres(),
+                prefs.getDislikedDecades(),
+                prefs.getDislikedActors(),
+                prefs.getDislikedDirectors(),
+
+                // --- Location ---
+                prefs.getLocation()
+        );
     }
 
     public User saveUser(User user) {
@@ -70,29 +104,32 @@ public class UserService implements UserDetailsService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
         }
 
-        User user = new User();
-        user.setEmail(dto.getEmail());
-        user.setUsername(dto.getUsername());
-        user.setPassword(passwordEncoder.encode(dto.getPassword()));
-        user.setRole(Role.USER);
+        User user = User.builder()
+                .email(dto.getEmail())
+                .username(dto.getUsername())
+                .password(passwordEncoder.encode(dto.getPassword()))
+                .role(Role.USER)
+                .build();
 
-        UserProfile profile = new UserProfile();
-        profile.setFirstName(dto.getFirstName());
-        profile.setLastName(dto.getLastName());
-        profile.setDateOfBirth(dto.getDateOfBirth());
-        profile.setUser(user);
+        UserProfile profile = UserProfile.builder()
+                .firstName(dto.getFirstName())
+                .lastName(dto.getLastName())
+                .dateOfBirth(dto.getDateOfBirth())
+                .user(user)
+                .build();
+
         user.setUserProfile(profile);
 
         return userRepository.save(user);
     }
 
 
-
-
     public UserProfile getOrCreateUserProfile(User user) {
         if(user.getUserProfile() == null) {
-            UserProfile userProfile = new UserProfile();
-            userProfile.setUser(user);
+            UserProfile userProfile = UserProfile.builder()
+                    .user(user)
+                    .build();
+
             user.setUserProfile(userProfile);
         }
         return user.getUserProfile();
