@@ -1,148 +1,121 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-
-interface UserProfile {
-  id: string;
-  name: string;
-  location: string;
-  bio: string;
-  profilePicture: string;
-  likedMovies: string[];
-  dislikedMovies: string[];
-}
-
-interface Match {
-  id: string;
-  name: string;
-  profilePicture: string;
-  lastMessage?: string;
-}
+import { matchingService } from "../services/matchingService";
+import type {
+  ProfileResponse,
+  MatchListItem,
+} from "../services/matchingService";
 
 function MainPage() {
   const navigate = useNavigate();
 
-  // TODO: Replace with actual API calls to backend
-  const [currentProfile, setCurrentProfile] = useState<UserProfile | null>(
+  const [currentProfile, setCurrentProfile] = useState<ProfileResponse | null>(
     null
   );
-  const [matches, setMatches] = useState<Match[]>([]);
+  const [matches, setMatches] = useState<MatchListItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [isFading, setIsFading] = useState(false);
 
-  // Mock data - will be replaced with API calls
+  //const userProfile = localStorage.getItem("profile");
+  //const currentUserPicture = userProfile
+    // ? JSON.parse(userProfile).profilePicture
+    // : "";
+
+  // Load initial data
   useEffect(() => {
-    //===============================================
-    //      EVERYTHING HERE IS GONNA BE REPLACED
-    //===============================================
-    setTimeout(() => {
-      setCurrentProfile({
-        id: "1",
-        name: "John Doe",
-        location: "New York, NY",
-        bio: "Movie enthusiast and coffee lover. Looking for someone to binge-watch classics with! I love discussing plot twists and character development.",
-        profilePicture: "https://via.placeholder.com/300",
-        likedMovies: [
-          "The Godfather",
-          "Pulp Fiction",
-          "The Shawshank Redemption",
-          "Inception",
-          "The Dark Knight",
-        ],
-        dislikedMovies: [
-          "Cats",
-          "The Emoji Movie",
-          "Dragonball Evolution",
-          "The Last Airbender",
-          "Movie 43",
-        ],
-      });
+    loadInitialData();
+  }, []);
 
-      setMatches([
-        {
-          id: "1",
-          name: "Alice Smith",
-          profilePicture: "https://via.placeholder.com/50",
-          lastMessage: "Hey! Love your movie taste!",
-        },
-        {
-          id: "2",
-          name: "Bob Johnson",
-          profilePicture: "https://via.placeholder.com/50",
-          lastMessage: "Wanna watch something together?",
-        },
-        {
-          id: "3",
-          name: "Charlie Brown",
-          profilePicture: "https://via.placeholder.com/50",
-          lastMessage: "Have you seen the new Marvel movie?",
-        },
-        {
-          id: "4",
-          name: "Diana Prince",
-          profilePicture: "https://via.placeholder.com/50",
-          lastMessage: "Thanks for the match!",
-        },
+  const loadInitialData = async () => {
+    try {
+      setLoading(true);
+      setError(null);
+
+      const [profile, matchesList] = await Promise.all([
+        matchingService.getNextProfile(),
+        matchingService.getMatches(),
       ]);
 
+      setCurrentProfile(profile);
+      setMatches(matchesList);
+    } catch (err) {
+      console.error("error loading data:", err);
+      setError("failed to load profile, try again");
+    } finally {
       setLoading(false);
-    }, 500);
+    }
+  };
 
-    // TODO: Replace above with actual API calls:
-    // fetchCurrentProfile();
-    // fetchMatches();
-  }, []);
+  const loadNextProfile = async () => {
+    try {
+      const nextProfile = await matchingService.getNextProfile();
+      setCurrentProfile(nextProfile);
+      setIsFading(false);
+    } catch (err) {
+      console.error("error loading next profile", err);
+      setError("failed to load next profile");
+      setIsFading(false);
+    }
+  };
 
   const handleLike = async () => {
     if (!currentProfile) return;
 
-    console.log("Liked:", currentProfile.name);
+    try {
+      setIsFading(true);
+      const result = await matchingService.likeProfile(currentProfile.id); // Fixed: was "likedProfiles"
 
-    // TODO: Send like to backend
-    // await fetch('/api/swipe/like', {
-    //   method: 'POST',
-    //   body: JSON.stringify({ targetUserId: currentProfile.id })
-    // });
+      if (result.isMatch && result.matchedUser) {
+        console.log("It's a match!", result.matchedUser); // Fixed: was "matchedUserid"
+        // TODO: Add match notification later
 
-    // Load next profile
-    loadNextProfile();
+        // Reload matches list
+        const updatedMatches = await matchingService.getMatches(); // Fixed: was "updateMatches"
+        setMatches(updatedMatches);
+      }
+
+      setTimeout(() => {
+        loadNextProfile();
+      }, 300);
+    } catch (err) {
+      console.error("error liking profile", err);
+      setError("failed to send like. try again");
+      setIsFading(false);
+    }
   };
 
   const handleDislike = async () => {
     if (!currentProfile) return;
 
-    console.log("Disliked:", currentProfile.name);
+    try {
+      setIsFading(true);
+      await matchingService.dislikeProfile(currentProfile.id);
 
-    // TODO: Send dislike to backend
-    // await fetch('/api/swipe/dislike', {
-    //   method: 'POST',
-    //   body: JSON.stringify({ targetUserId: currentProfile.id })
-    // });
-
-    // Load next profile
-    loadNextProfile();
-  };
-
-  const loadNextProfile = () => {
-    // TODO: Fetch next profile from backend
-    alert("Next profile will load here (backend integration needed)");
+      setTimeout(() => {
+        loadNextProfile();
+      }, 300);
+    } catch (err) {
+      console.error("error disliking profile", err);
+      setError("failed to send dislike. try again");
+      setIsFading(false);
+    }
   };
 
   const handleMatchClick = (matchId: string) => {
-    console.log("Opening chat with match:", matchId);
-    // TODO: Navigate to chat or open chat modal
-    alert(`Chat with match ${matchId} (to be implemented)`);
+    // TODO: Navigate to chat when ready
+    console.log("Opening chat with:", matchId);
+    navigate(`/chat/${matchId}`);
   };
 
   const handleLogout = () => {
-    // TODO: Add proper logout logic
     localStorage.removeItem("user");
     localStorage.removeItem("token");
+    localStorage.removeItem("profile");
     navigate("/login");
   };
 
-  //===============================================
-  //      EVERYTHING HERE IS GONNA BE REPLACED
-  //===============================================
-
+  // Loading state
   if (loading) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
@@ -153,12 +126,42 @@ function MainPage() {
     );
   }
 
+  // Error state
+  if (error) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <p
+            className="text-3xl mb-4 text-red-600"
+            style={{ fontFamily: "impact" }}
+          >
+            {error}
+          </p>
+          <button
+            onClick={loadInitialData}
+            className="border-4 border-black px-6 py-3 hover:bg-black hover:text-white"
+            style={{ fontFamily: "impact" }}
+          >
+            Try Again
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // No more profiles state
   if (!currentProfile) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center">
           <p className="text-3xl mb-4" style={{ fontFamily: "impact" }}>
             No more profiles available
+          </p>
+          <p
+            className="text-xl mb-6 text-gray-600"
+            style={{ fontFamily: "impact" }}
+          >
+            Check back later for new matches!
           </p>
           <button
             onClick={() => navigate("/dashboard")}
@@ -174,6 +177,29 @@ function MainPage() {
 
   return (
     <div className="min-h-screen bg-white">
+      {/* Header */}
+      <header className="bg-black text-white py-4 px-8 flex justify-between items-center">
+        <h1 className="text-3xl" style={{ fontFamily: "impact" }}>
+          MATCH-ME
+        </h1>
+        <div className="flex gap-6">
+          <button
+            onClick={() => navigate("/dashboard")}
+            className="hover:underline"
+            style={{ fontFamily: "impact" }}
+          >
+            dashboard Profile
+          </button>
+          <button
+            onClick={handleLogout}
+            className="hover:underline"
+            style={{ fontFamily: "impact" }}
+          >
+            LOGOUT
+          </button>
+        </div>
+      </header>
+
       <div className="flex h-[calc(100vh-64px)]">
         {/* Left Sidebar - New Matches */}
         <div className="w-1/4 border-r-4 border-black p-4 overflow-y-auto">
@@ -200,42 +226,55 @@ function MainPage() {
 
           {/* Match list */}
           <div className="space-y-3">
-            {matches.map((match) => (
-              <div
-                key={match.id}
-                className="border-4 border-black p-3 flex items-center gap-3 cursor-pointer hover:bg-gray-100 transition"
-                onClick={() => handleMatchClick(match.id)}
+            {matches.length === 0 ? (
+              <p
+                className="text-gray-500 text-center py-8"
+                style={{ fontFamily: "impact" }}
               >
-                <div className="w-12 h-12 rounded-full border-2 border-black overflow-hidden flex-shrink-0">
-                  <img
-                    src={match.profilePicture}
-                    alt={match.name}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p
-                    className="font-bold text-lg"
-                    style={{ fontFamily: "impact" }}
-                  >
-                    {match.name}
-                  </p>
-                  {match.lastMessage && (
+                No matches yet. Keep swiping!
+              </p>
+            ) : (
+              matches.map((match) => (
+                <div
+                  key={match.id}
+                  className="border-4 border-black p-3 flex items-center gap-3 cursor-pointer hover:bg-gray-100 transition"
+                  onClick={() => handleMatchClick(match.id)}
+                >
+                  <div className="w-12 h-12 rounded-full border-2 border-black overflow-hidden flex-shrink-0">
+                    <img
+                      src={match.profilePicture}
+                      alt={match.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="flex-1 min-w-0">
                     <p
-                      className="text-sm truncate text-gray-600"
+                      className="font-bold text-lg"
                       style={{ fontFamily: "impact" }}
                     >
-                      {match.lastMessage}
+                      {match.name}
                     </p>
-                  )}
+                    {match.lastMessage && (
+                      <p
+                        className="text-sm truncate text-gray-600"
+                        style={{ fontFamily: "impact" }}
+                      >
+                        {match.lastMessage}
+                      </p>
+                    )}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
 
         {/* Middle - Current Profile */}
-        <div className="flex-1 border-r-4 border-black p-8 overflow-y-auto">
+        <div
+          className={`flex-1 border-r-4 border-black p-8 overflow-y-auto transition-opacity duration-300 ${
+            isFading ? "opacity-0" : "opacity-100"
+          }`}
+        >
           <div className="max-w-3xl mx-auto">
             <div className="flex gap-8 mb-6">
               {/* Profile Picture */}
@@ -300,14 +339,16 @@ function MainPage() {
             <div className="flex gap-8 justify-center">
               <button
                 onClick={handleLike}
-                className="bg-lime-400 border-4 border-black px-20 py-8 text-5xl hover:bg-lime-500 transition shadow-lg"
+                disabled={isFading}
+                className="bg-lime-400 border-4 border-black px-20 py-8 text-5xl hover:bg-lime-500 transition shadow-lg disabled:opacity-50"
                 style={{ fontFamily: "impact" }}
               >
                 LIKE
               </button>
               <button
                 onClick={handleDislike}
-                className="bg-red-500 border-4 border-black px-20 py-8 text-5xl hover:bg-red-600 transition shadow-lg"
+                disabled={isFading}
+                className="bg-red-500 border-4 border-black px-20 py-8 text-5xl hover:bg-red-600 transition shadow-lg disabled:opacity-50"
                 style={{ fontFamily: "impact" }}
               >
                 NAH

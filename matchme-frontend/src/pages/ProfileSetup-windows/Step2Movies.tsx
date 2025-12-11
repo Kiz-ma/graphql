@@ -8,53 +8,12 @@ interface Step2Movies {
   onBack: () => void;
 }
 
-// TODO: Update this interface when backend is ready
 interface Movie {
   id: string | number;
   title: string;
   posterUrl: string;
   year?: number;
 }
-
-// Mock data - move this OUTSIDE the component
-const MOCK_MOVIES: Movie[] = [
-  {
-    id: 1,
-    title: "The Shawshank Redemption",
-    posterUrl: "https://via.placeholder.com/200x300?text=Movie1",
-    year: 1994,
-  },
-  {
-    id: 2,
-    title: "The Godfather",
-    posterUrl: "https://via.placeholder.com/200x300?text=Movie2",
-    year: 1972,
-  },
-  {
-    id: 3,
-    title: "The Dark Knight",
-    posterUrl: "https://via.placeholder.com/200x300?text=Movie3",
-    year: 2008,
-  },
-  {
-    id: 4,
-    title: "Pulp Fiction",
-    posterUrl: "https://via.placeholder.com/200x300?text=Movie4",
-    year: 1994,
-  },
-  {
-    id: 5,
-    title: "Forrest Gump",
-    posterUrl: "https://via.placeholder.com/200x300?text=Movie5",
-    year: 1994,
-  },
-  {
-    id: 6,
-    title: "Inception",
-    posterUrl: "https://via.placeholder.com/200x300?text=Movie6",
-    year: 2010,
-  },
-];
 
 function Step2Movies({
   profileData,
@@ -64,19 +23,49 @@ function Step2Movies({
 }: Step2Movies) {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<Movie[]>([]);
+  const [searching, setSearching] = useState(false);
 
-  // TODO: Replace with real API call when backend is ready
   const handleSearch = async () => {
-    // For now, just load mock movies
-    setSearchResults(MOCK_MOVIES);
+    if (!searchQuery.trim()) return;
 
-    // LATER: Replace above line with this:
-    // const response = await fetch(`/api/movies/search?q=${searchQuery}`);
-    // const results = await response.json();
-    // setSearchResults(results);
+    try {
+      setSearching(true);
+      const response = await fetch(
+        `http://localhost:9090/api/movies/search?query=${encodeURIComponent(
+          searchQuery
+        )}`
+      );
+
+      if (!response.ok) {
+        throw new Error("Failed to search movies");
+      }
+
+      const data = await response.json();
+
+      // Extract the results array from the response
+      const movies = data.results || [];
+
+      // Transform the API response to match your Movie interface
+      const transformedMovies = movies.map((movie: any) => ({
+        id: movie.id,
+        title: movie.title || movie.original_title,
+        posterUrl: movie.poster_path
+          ? `https://image.tmdb.org/t/p/w200${movie.poster_path}`
+          : "https://via.placeholder.com/200x300?text=No+Poster",
+        year: movie.release_date
+          ? new Date(movie.release_date).getFullYear()
+          : undefined,
+      }));
+
+      setSearchResults(transformedMovies);
+    } catch (error) {
+      console.error("Error searching movies:", error);
+      alert("Failed to search movies. Please try again.");
+    } finally {
+      setSearching(false);
+    }
   };
 
-  // TODO: Update to handle Movie objects instead of strings when backend is ready
   const addToLiked = (movieTitle: string) => {
     if (profileData.likedMovies.length < 5) {
       setProfileData({
@@ -126,10 +115,11 @@ function Step2Movies({
         />
         <button
           onClick={handleSearch}
-          className="border-4 border-black px-8 py-4 hover:bg-black hover:text-white"
+          disabled={searching || !searchQuery.trim()}
+          className="border-4 border-black px-8 py-4 hover:bg-black hover:text-white disabled:opacity-50"
           style={{ fontFamily: "impact" }}
         >
-          SEARCH
+          {searching ? "SEARCHING..." : "SEARCH"}
         </button>
       </div>
 
@@ -142,7 +132,7 @@ function Step2Movies({
                 style={{ fontFamily: "impact" }}
                 className="text-2xl text-gray-400"
               >
-                Search results will appear here
+                {searching ? "Searching..." : "Search results will appear here"}
               </p>
             </div>
           ) : (
@@ -163,14 +153,16 @@ function Step2Movies({
                   <div className="flex gap-2 mt-2">
                     <button
                       onClick={() => addToLiked(movie.title)}
-                      className="flex-1 border border-black px-2 py-1 text-xs hover:bg-green-200"
+                      disabled={profileData.likedMovies.length >= 5}
+                      className="flex-1 border border-black px-2 py-1 text-xs hover:bg-green-200 disabled:opacity-50"
                       style={{ fontFamily: "impact" }}
                     >
                       LIKE
                     </button>
                     <button
                       onClick={() => addToDisliked(movie.title)}
-                      className="flex-1 border border-black px-2 py-1 text-xs hover:bg-red-200"
+                      disabled={profileData.dislikedMovies.length >= 5}
+                      className="flex-1 border border-black px-2 py-1 text-xs hover:bg-red-200 disabled:opacity-50"
                       style={{ fontFamily: "impact" }}
                     >
                       DISLIKE
