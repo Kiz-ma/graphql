@@ -45,16 +45,27 @@ function Step2Movies({
       // Extract the results array from the response
       const movies = data.results || [];
 
+      //filter movies by date so unreleased movies dont show up
+      const today = new Date();
+
       // Transform the API response to match your Movie interface
-      const transformedMovies = movies.map((movie: any) => ({
+    const transformedMovies = movies
+      .filter((movie: any) => {
+        
+        // Filter out movies without a release date
+        if (!movie.release_date) return false;
+
+        // Filter out movies that haven't been released yet
+        const releaseDate = new Date(movie.release_date);
+        return releaseDate <= today;
+      })
+      .map((movie: any) => ({
         id: movie.id,
         title: movie.title || movie.original_title,
         posterUrl: movie.poster_path
           ? `https://image.tmdb.org/t/p/w200${movie.poster_path}`
           : "https://via.placeholder.com/200x300?text=No+Poster",
-        year: movie.release_date
-          ? new Date(movie.release_date).getFullYear()
-          : undefined,
+        year: new Date(movie.release_date).getFullYear(),
       }));
 
       setSearchResults(transformedMovies);
