@@ -72,24 +72,27 @@ function Step2Movies({
     if (profileData.likedMovies.length >= 5) {
       return;
     }
+    // Check if movie is already in liked list
 
     if (profileData.likedMovies.includes(movieTitle)) {
       alert("You've already liked this movie!");
       return;
     }
 
-    if (profileData.dislikedMovies.includes(movieTitle)) {
-      alert(
-        "You've already disliked this movie! Remove it from dislikes first."
-      );
-      return;
-    }
+      if (profileData.dislikedMovies.includes(movieTitle)) {
+        alert(
+          "You've already disliked this movie! Remove it from dislikes first."
+        );
+        return;
+      }
 
-    setProfileData({
-      ...profileData,
-      likedMovies: [...profileData.likedMovies, movieTitle],
-    });
-  };
+        setProfileData({
+    ...profileData,
+    likedMovies: [...profileData.likedMovies, movieTitle],
+  });
+};
+
+
 
   const addToDisliked = (movieTitle: string) => {
     if (profileData.dislikedMovies.length >= 5) {
@@ -101,6 +104,7 @@ function Step2Movies({
       return;
     }
 
+
     if (profileData.likedMovies.includes(movieTitle)) {
       alert("You've already liked this movie! Remove it from likes first.");
       return;
@@ -110,6 +114,7 @@ function Step2Movies({
       ...profileData,
       dislikedMovies: [...profileData.dislikedMovies, movieTitle],
     });
+
   };
 
   const removeFromLiked = (index: number) => {
