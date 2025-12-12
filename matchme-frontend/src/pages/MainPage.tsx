@@ -16,13 +16,8 @@ function MainPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isFading, setIsFading] = useState(false);
+  const [showingLikedMovies, setShowingLikedMovies] = useState(true);
 
-  //const userProfile = localStorage.getItem("profile");
-  //const currentUserPicture = userProfile
-    // ? JSON.parse(userProfile).profilePicture
-    // : "";
-
-  // Load initial data
   useEffect(() => {
     loadInitialData();
   }, []);
@@ -52,6 +47,7 @@ function MainPage() {
       const nextProfile = await matchingService.getNextProfile();
       setCurrentProfile(nextProfile);
       setIsFading(false);
+      setShowingLikedMovies(true);
     } catch (err) {
       console.error("error loading next profile", err);
       setError("failed to load next profile");
@@ -64,14 +60,11 @@ function MainPage() {
 
     try {
       setIsFading(true);
-      const result = await matchingService.likeProfile(currentProfile.id); // Fixed: was "likedProfiles"
+      const result = await matchingService.likeProfile(currentProfile.id);
 
       if (result.isMatch && result.matchedUser) {
-        console.log("It's a match!", result.matchedUser); // Fixed: was "matchedUserid"
-        // TODO: Add match notification later
-
-        // Reload matches list
-        const updatedMatches = await matchingService.getMatches(); // Fixed: was "updateMatches"
+        console.log("It's a match!", result.matchedUser);
+        const updatedMatches = await matchingService.getMatches();
         setMatches(updatedMatches);
       }
 
@@ -103,19 +96,17 @@ function MainPage() {
   };
 
   const handleMatchClick = (matchId: string) => {
-    // TODO: Navigate to chat when ready
     console.log("Opening chat with:", matchId);
     navigate(`/chat/${matchId}`);
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem("user");
-    localStorage.removeItem("token");
-    localStorage.removeItem("profile");
-    navigate("/login");
-  };
+//   const handleLogout = () => {
+//     localStorage.removeItem("user");
+//     localStorage.removeItem("token");
+//     localStorage.removeItem("profile");
+//     navigate("/login");
+//   };
 
-  // Loading state
   if (loading) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
@@ -126,7 +117,6 @@ function MainPage() {
     );
   }
 
-  // Error state
   if (error) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
@@ -149,7 +139,6 @@ function MainPage() {
     );
   }
 
-  // No more profiles state
   if (!currentProfile) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
@@ -177,37 +166,13 @@ function MainPage() {
 
   return (
     <div className="min-h-screen bg-white">
-      {/* Header */}
-      <header className="bg-black text-white py-4 px-8 flex justify-between items-center">
-        <h1 className="text-3xl" style={{ fontFamily: "impact" }}>
-          MATCH-ME
-        </h1>
-        <div className="flex gap-6">
-          <button
-            onClick={() => navigate("/dashboard")}
-            className="hover:underline"
-            style={{ fontFamily: "impact" }}
-          >
-            dashboard Profile
-          </button>
-          <button
-            onClick={handleLogout}
-            className="hover:underline"
-            style={{ fontFamily: "impact" }}
-          >
-            LOGOUT
-          </button>
-        </div>
-      </header>
-
-      <div className="flex h-[calc(100vh-64px)]">
+      <div className="flex h-screen">
         {/* Left Sidebar - New Matches */}
         <div className="w-1/4 border-r-4 border-black p-4 overflow-y-auto">
           <h2 className="text-2xl mb-4" style={{ fontFamily: "impact" }}>
             New matches
           </h2>
 
-          {/* Match avatars row */}
           <div className="flex gap-4 mb-6 overflow-x-auto pb-2">
             {matches.slice(0, 4).map((match) => (
               <div
@@ -224,7 +189,6 @@ function MainPage() {
             ))}
           </div>
 
-          {/* Match list */}
           <div className="space-y-3">
             {matches.length === 0 ? (
               <p
@@ -277,7 +241,6 @@ function MainPage() {
         >
           <div className="max-w-3xl mx-auto">
             <div className="flex gap-8 mb-6">
-              {/* Profile Picture */}
               <div className="w-64 h-64 border-4 border-black overflow-hidden flex-shrink-0">
                 <img
                   src={currentProfile.profilePicture}
@@ -286,7 +249,6 @@ function MainPage() {
                 />
               </div>
 
-              {/* Name and Location */}
               <div className="flex-1 space-y-4">
                 <div className="border-4 border-black p-4">
                   <p
@@ -319,7 +281,6 @@ function MainPage() {
               </div>
             </div>
 
-            {/* Bio */}
             <div className="border-4 border-black p-6 mb-8">
               <p
                 className="text-sm text-gray-600 mb-2"
@@ -335,7 +296,6 @@ function MainPage() {
               </p>
             </div>
 
-            {/* Like/Dislike Buttons */}
             <div className="flex gap-8 justify-center">
               <button
                 onClick={handleLike}
@@ -357,57 +317,83 @@ function MainPage() {
           </div>
         </div>
 
-        {/* Right Sidebar - Movies */}
+        {/* Right Sidebar - Movies with Toggle */}
         <div className="w-1/4 p-4 overflow-y-auto bg-gray-50">
-          {/* Liked Movies */}
-          <div className="mb-8">
-            <h3
-              className="text-2xl mb-4 text-lime-600 font-bold"
+          <div className="flex gap-2 mb-4">
+            <button
+              onClick={() => setShowingLikedMovies(true)}
+              className={`flex-1 border-4 border-black px-4 py-3 transition ${
+                showingLikedMovies
+                  ? "bg-lime-400 font-bold"
+                  : "bg-white hover:bg-gray-100"
+              }`}
               style={{ fontFamily: "impact" }}
             >
-              MOVIES THEY LIKE
-            </h3>
-            <div className="grid grid-cols-2 gap-3">
-              {currentProfile.likedMovies.map((movie, index) => (
-                <div
-                  key={index}
-                  className="aspect-[2/3] border-4 border-black bg-white flex items-center justify-center p-3 hover:bg-lime-50 transition"
-                >
-                  <p
-                    className="text-xs text-center break-words font-bold"
-                    style={{ fontFamily: "impact" }}
-                  >
-                    {movie}
-                  </p>
-                </div>
-              ))}
-            </div>
+              LIKES
+            </button>
+
+            <button
+              onClick={() => setShowingLikedMovies(false)}
+              className={`flex-1 border-4 border-black px-4 py-3 transition ${
+                !showingLikedMovies
+                  ? "bg-red-500 text-white font-bold"
+                  : "bg-white hover:bg-gray-100"
+              }`}
+              style={{ fontFamily: "impact" }}
+            >
+              DISLIKES
+            </button>
           </div>
 
-          {/* Disliked Movies */}
-          <div>
-            <h3
-              className="text-2xl mb-4 text-red-600 font-bold"
-              style={{ fontFamily: "impact" }}
-            >
-              MOVIES THEY DISLIKE
-            </h3>
-            <div className="grid grid-cols-2 gap-3">
-              {currentProfile.dislikedMovies.map((movie, index) => (
-                <div
-                  key={index}
-                  className="aspect-[2/3] border-4 border-black bg-white flex items-center justify-center p-3 hover:bg-red-50 transition"
-                >
-                  <p
-                    className="text-xs text-center break-words font-bold"
-                    style={{ fontFamily: "impact" }}
+          {showingLikedMovies ? (
+            <div>
+              <h3
+                className="text-2xl mb-4 text-lime-600 font-bold"
+                style={{ fontFamily: "impact" }}
+              >
+                MOVIES THEY LIKE
+              </h3>
+              <div className="grid grid-cols-2 gap-3">
+                {currentProfile.likedMovies.map((movie, index) => (
+                  <div
+                    key={index}
+                    className="aspect-[2/3] border-4 border-black bg-white flex items-center justify-center p-3 hover:bg-lime-50 transition"
                   >
-                    {movie}
-                  </p>
-                </div>
-              ))}
+                    <p
+                      className="text-l text-center break-words"
+                      style={{ fontFamily: "impact" }}
+                    >
+                      {movie}
+                    </p>
+                  </div>
+                ))}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div>
+              <h3
+                className="text-2xl mb-4 text-red-600 font-bold"
+                style={{ fontFamily: "impact" }}
+              >
+                MOVIES THEY DISLIKE
+              </h3>
+              <div className="grid grid-cols-2 gap-3">
+                {currentProfile.dislikedMovies.map((movie, index) => (
+                  <div
+                    key={index}
+                    className="aspect-[2/3] border-4 border-black bg-white flex items-center justify-center p-3 hover:bg-red-50 transition"
+                  >
+                    <p
+                      className="text-l text-center break-words "
+                      style={{ fontFamily: "impact" }}
+                    >
+                      {movie}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

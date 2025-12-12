@@ -41,32 +41,23 @@ function Step2Movies({
       }
 
       const data = await response.json();
-
-      // Extract the results array from the response
       const movies = data.results || [];
-
-      //filter movies by date so unreleased movies dont show up
       const today = new Date();
 
-      // Transform the API response to match your Movie interface
-    const transformedMovies = movies
-      .filter((movie: any) => {
-        
-        // Filter out movies without a release date
-        if (!movie.release_date) return false;
-
-        // Filter out movies that haven't been released yet
-        const releaseDate = new Date(movie.release_date);
-        return releaseDate <= today;
-      })
-      .map((movie: any) => ({
-        id: movie.id,
-        title: movie.title || movie.original_title,
-        posterUrl: movie.poster_path
-          ? `https://image.tmdb.org/t/p/w200${movie.poster_path}`
-          : "https://via.placeholder.com/200x300?text=No+Poster",
-        year: new Date(movie.release_date).getFullYear(),
-      }));
+      const transformedMovies = movies
+        .filter((movie: any) => {
+          if (!movie.release_date) return false;
+          const releaseDate = new Date(movie.release_date);
+          return releaseDate <= today;
+        })
+        .map((movie: any) => ({
+          id: movie.id,
+          title: movie.title || movie.original_title,
+          posterUrl: movie.poster_path
+            ? `https://image.tmdb.org/t/p/w200${movie.poster_path}`
+            : "https://via.placeholder.com/200x300?text=No+Poster",
+          year: new Date(movie.release_date).getFullYear(),
+        }));
 
       setSearchResults(transformedMovies);
     } catch (error) {
@@ -78,21 +69,47 @@ function Step2Movies({
   };
 
   const addToLiked = (movieTitle: string) => {
-    if (profileData.likedMovies.length < 5) {
-      setProfileData({
-        ...profileData,
-        likedMovies: [...profileData.likedMovies, movieTitle],
-      });
+    if (profileData.likedMovies.length >= 5) {
+      return;
     }
+
+    if (profileData.likedMovies.includes(movieTitle)) {
+      alert("You've already liked this movie!");
+      return;
+    }
+
+    if (profileData.dislikedMovies.includes(movieTitle)) {
+      alert(
+        "You've already disliked this movie! Remove it from dislikes first."
+      );
+      return;
+    }
+
+    setProfileData({
+      ...profileData,
+      likedMovies: [...profileData.likedMovies, movieTitle],
+    });
   };
 
   const addToDisliked = (movieTitle: string) => {
-    if (profileData.dislikedMovies.length < 5) {
-      setProfileData({
-        ...profileData,
-        dislikedMovies: [...profileData.dislikedMovies, movieTitle],
-      });
+    if (profileData.dislikedMovies.length >= 5) {
+      return;
     }
+
+    if (profileData.dislikedMovies.includes(movieTitle)) {
+      alert("You've already disliked this movie!");
+      return;
+    }
+
+    if (profileData.likedMovies.includes(movieTitle)) {
+      alert("You've already liked this movie! Remove it from likes first.");
+      return;
+    }
+
+    setProfileData({
+      ...profileData,
+      dislikedMovies: [...profileData.dislikedMovies, movieTitle],
+    });
   };
 
   const removeFromLiked = (index: number) => {
@@ -164,19 +181,31 @@ function Step2Movies({
                   <div className="flex gap-2 mt-2">
                     <button
                       onClick={() => addToLiked(movie.title)}
-                      disabled={profileData.likedMovies.length >= 5}
-                      className="flex-1 border border-black px-2 py-1 text-xs hover:bg-green-200 disabled:opacity-50"
+                      disabled={
+                        profileData.likedMovies.length >= 5 ||
+                        profileData.likedMovies.includes(movie.title) ||
+                        profileData.dislikedMovies.includes(movie.title)
+                      }
+                      className="flex-1 border border-black px-2 py-1 text-xs hover:bg-green-200 disabled:opacity-50 disabled:cursor-not-allowed"
                       style={{ fontFamily: "impact" }}
                     >
-                      LIKE
+                      {profileData.likedMovies.includes(movie.title)
+                        ? "✓ LIKED"
+                        : "LIKE"}
                     </button>
                     <button
                       onClick={() => addToDisliked(movie.title)}
-                      disabled={profileData.dislikedMovies.length >= 5}
-                      className="flex-1 border border-black px-2 py-1 text-xs hover:bg-red-200 disabled:opacity-50"
+                      disabled={
+                        profileData.dislikedMovies.length >= 5 ||
+                        profileData.dislikedMovies.includes(movie.title) ||
+                        profileData.likedMovies.includes(movie.title)
+                      }
+                      className="flex-1 border border-black px-2 py-1 text-xs hover:bg-red-200 disabled:opacity-50 disabled:cursor-not-allowed"
                       style={{ fontFamily: "impact" }}
                     >
-                      DISLIKE
+                      {profileData.dislikedMovies.includes(movie.title)
+                        ? "✓ DISLIKED"
+                        : "DISLIKE"}
                     </button>
                   </div>
                 </div>
