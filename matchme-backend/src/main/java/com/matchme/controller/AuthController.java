@@ -29,6 +29,7 @@ public class AuthController {
     @Autowired
     private TokenBlacklist tokenBlacklist;
 
+    @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/login")
     public String login(@RequestBody LoginRequests request) {
         User user = userService.findByEmail(request.getEmail())
@@ -47,6 +48,7 @@ public class AuthController {
 
     }
 
+    @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/logout")
     public ResponseEntity<String> logout(HttpServletRequest request) {
         String token = jwtAuthenticator.extractToken(request);

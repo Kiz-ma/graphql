@@ -42,6 +42,7 @@ public class AdminController {
     }
 
     // ADMIN - GET ANY USER PROFILE
+    @CrossOrigin(origins = "http://localhost:3000")
     @GetMapping("/{id}")
     public ResponseEntity<?> getUserAsAdmin(@PathVariable Long id, Principal principal) {
         requireAdmin(principal);
@@ -53,6 +54,7 @@ public class AdminController {
     }
 
     // ADMIN - UPDATE ANY USER
+    @CrossOrigin(origins = "http://localhost:3000")
     @PatchMapping("/{id}")
     public ResponseEntity<?> updateUserAsAdmin(
             @PathVariable Long id,
@@ -67,6 +69,7 @@ public class AdminController {
     }
 
     // ADMIN - DELETE ANY USER
+    @CrossOrigin(origins = "http://localhost:3000")
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteUserAsAdmin(
             @PathVariable Long id,
