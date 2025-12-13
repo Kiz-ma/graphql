@@ -11,15 +11,14 @@ import java.time.LocalDate;
 @Setter
 public class UserProfileDto {
 
-    private Long id; // profile id
+    private Long id;
     private String firstName;
     private String lastName;
-    private String bio; // user bio can be empty
+    private String bio;
     private LocalDate dateOfBirth;
     private String profilePictureUrl;
 
 
-    // constructor builds the DTO from the entity
     public UserProfileDto(UserProfile profile) {
         this.id = profile.getId();
         this.firstName = profile.getFirstName();

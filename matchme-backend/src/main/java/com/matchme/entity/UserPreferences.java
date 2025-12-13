@@ -19,10 +19,7 @@ public class UserPreferences {
     @Id
     private Long id;
 
-    // free-text interest hints
     private String favoriteOfAllTime;
-
-    // preferences stored as text? change to element collections later if needed
     private String location;
 
     @OneToOne(fetch = FetchType.LAZY)
@@ -34,7 +31,7 @@ public class UserPreferences {
     private User user;
 
     @ElementCollection(fetch = FetchType.EAGER)
-    @Builder.Default // Lombok annotation for default values with Builder
+    @Builder.Default
     private List<String> favoriteGenres = new ArrayList<>();
 
     @ElementCollection(fetch = FetchType.EAGER)

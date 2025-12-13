@@ -50,38 +50,31 @@ public class UserService implements UserDetailsService {
 
     public List<User> findMatchCandidates(Long currentUserId) {
 
-// 1. fetch all IDs that should NOT be recommended from ConnectionStatus table
         List<Long> excludedFromStatus = connectionStatusRepository.findExcludedUserIds(currentUserId);
 
-        // 2. fetch all IDs that the user has acted upon (Liked or Declined) from UserInteraction table
         List<Long> excludedFromInteraction = userInteractionRepository.findTargetIdsBySourceId(currentUserId);
 
-        // 3. Combine and ensure uniqueness
-        Set<Long> excludedIds = new HashSet<>(excludedFromStatus);
-        excludedIds.addAll(excludedFromInteraction);
+        Set<Long> excludedIdsSet = new HashSet<>(excludedFromStatus);
+        excludedIdsSet.addAll(excludedFromInteraction);
 
-        // 4. add the current user's ID
-        excludedIds.add(currentUserId);
+        excludedIdsSet.add(currentUserId);
+        List<Long> finalExcludedIds = excludedIdsSet.stream().toList();
 
-        // 5. fetch the filtered candidates from the database
-        return userRepository.findCandidatesForMatching(currentUserId, excludedIds.stream().toList());
+        return userRepository.findCandidatesForMatching(currentUserId, finalExcludedIds);
     }
+
     @Transactional
     public MatchUserDto findUserForMatching(Long currentUserId) {
-        // This is where the entity is loaded (assuming findByIdEagerly exists)
         User user = userRepository.findByIdEagerly(currentUserId)
                 .orElseThrow(() -> new NotFoundException("User not found for matching."));
 
-        // Critical Step: Access UserPreferences inside the transaction
         UserPreferences prefs = user.getUserPreferences();
 
         if (prefs == null) {
-            // Return a blank DTO if preferences don't exist
             return new MatchUserDto(user.getId(), null, null, null, null, null,
                     null, null, null, null, null, null);
         }
 
-        // Map all fields from the initialized UserPreferences entity to the safe DTO
         return new MatchUserDto(
                 user.getId(),
 

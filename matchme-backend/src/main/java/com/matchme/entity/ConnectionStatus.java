@@ -24,7 +24,7 @@ public class ConnectionStatus {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    // The user who initiated the action (e.g., requested connection, dismissed)
+    // The user who initiated the action (requested connection, dismissed)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_a_id", nullable = false)
     private User userA;

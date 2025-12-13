@@ -33,6 +33,8 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findCandidatesForMatching(
             @Param("currentUserId") Long currentUserId,
             @Param("excludedIds") List<Long> excludedIds);
+
+
     // This custom query ensures the related UserProfile is loaded in the same transaction
     @Query("SELECT u FROM User u LEFT JOIN FETCH u.userProfile WHERE u.id IN :ids")
     List<User> findAllByIdsEagerly(@Param("ids") List<Long> ids);

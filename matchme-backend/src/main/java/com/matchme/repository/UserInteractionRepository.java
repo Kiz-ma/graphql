@@ -13,12 +13,12 @@ import java.util.Optional;
 @Repository
 public interface UserInteractionRepository extends JpaRepository<UserInteraction, Long> {
 
-
     /**
-     * Finds the IDs of all users that the source user has already swiped on (Liked or Declined).
+     * Finds the IDs of all target users that the source user has already swiped on (Liked or Declined).
      */
     @Query("SELECT ui.targetUser.id FROM UserInteraction ui WHERE ui.sourceUser.id = :sourceId")
     List<Long> findTargetIdsBySourceId(@Param("sourceId") Long sourceId);
+
     /**
      * Checks if a specific interaction exists (e.g., Target liked Source).
      * @param sourceUserId The ID of the user who performed the interaction (Target User in the "match back" check).
