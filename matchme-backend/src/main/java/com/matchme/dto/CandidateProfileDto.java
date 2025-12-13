@@ -3,9 +3,6 @@ package com.matchme.dto;
 
 import com.matchme.entity.User;
 
-import jakarta.persistence.ElementCollection;
-import jakarta.persistence.FetchType;
-import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -46,3 +43,5 @@ public class CandidateProfileDto {
 
 
 }
+
+
