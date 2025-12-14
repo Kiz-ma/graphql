@@ -101,19 +101,15 @@ public class MatchService {
             Set<Long> myDislikedMovies, Set<String> myDislikedGenres, Set<String> myDislikedDecades,
             Set<Long> myDislikedActors, Set<Long> myDislikedDirectors) {
 
-        // This is the implementation needed for your algorithm
         int score = 0;
 
-        // 1. Mutual Likes (Interests) - Add points
         score += calculateIntersectionScore(myMovies, candidatePrefs.getFavoriteMovies(), 5);
         score += calculateIntersectionScore(myGenres, candidatePrefs.getFavoriteGenres(), 3);
 
-        // 2. Location Match - Add a big chunk of points
         if (currentUserDto.location() != null && currentUserDto.location().equals(candidatePrefs.getLocation())) {
             score += 15;
         }
 
-        // 3. Penalty (Dislikes) - Subtract points
         score -= calculatePenalty(myDislikedMovies, candidatePrefs.getFavoriteMovies(), 10);
         score -= calculatePenalty(myDislikedGenres, candidatePrefs.getFavoriteGenres(), 5);
 
@@ -129,13 +125,9 @@ public class MatchService {
      */
     @Transactional
     public MatchResultDto processLike(Long sourceUserId, Long targetUserId) {
-        // 1. Fetch User Entities
         User sourceUser = findUserById(sourceUserId);
         User targetUser = findUserById(targetUserId);
 
-        // 2. Check for an existing interaction from source to target
-        // If an interaction (like or decline) already exists, we might update it
-        // or prevent a duplicate save (depending on your business rules).
         userInteractionRepository.findBySourceUserIdAndTargetUserId(sourceUserId, targetUserId)
                 .ifPresent(interaction -> {
                     // Example rule: If user previously declined, change it to a like
@@ -156,21 +148,16 @@ public class MatchService {
             userInteractionRepository.save(likeInteraction);
         }
 
-        // 4. Check for mutual match (Target liked Source)
         boolean targetLikedBack = userInteractionRepository
                 .existsBySourceUserIdAndTargetUserIdAndType(
-                        targetUserId, // Target is the source of the potential return LIKE
-                        sourceUserId, // Source is the target of the potential return LIKE
+                        targetUserId,
+                        sourceUserId,
                         InteractionType.LIKE);
 
-        // 5. Construct the result DTO
         MatchResultDto.MatchResultDtoBuilder resultBuilder = MatchResultDto.builder()
                 .targetUserId(targetUserId);
 
         if (targetLikedBack) {
-            // 6. Action for a mutual match (e.g., create a Match entity, send notification)
-            // If you had a Match entity, you would save it here and get the matchId:
-            // Match newMatch = matchRepository.save(new Match(sourceUser, targetUser));
             ConnectionStatus newMatch = connectionStatusService.createMutualMatch(sourceUser, targetUser);
             return resultBuilder
                     .isMutualMatch(true)
@@ -178,6 +165,7 @@ public class MatchService {
                     .matchId(newMatch.getId())
                     .build();
         } else {
+            connectionStatusService.createOrUpdatePendingStatus(sourceUser, targetUser);
             return resultBuilder
                     .isMutualMatch(false)
                     .message("Like recorded.")
@@ -192,21 +180,18 @@ public class MatchService {
      */
     @Transactional
     public MatchResultDto processDecline(Long sourceUserId, Long targetUserId) {
-        // 1. Fetch User Entities
+
         User sourceUser = findUserById(sourceUserId);
         User targetUser = findUserById(targetUserId);
 
         Optional<UserInteraction> existingInteraction =
                 userInteractionRepository.findBySourceUserIdAndTargetUserId(sourceUserId, targetUserId);
 
-        // 2. Decide if we are creating a new record or updating an existing one
         if (existingInteraction.isPresent()) {
             UserInteraction interaction = existingInteraction.get();
-            // If interaction exists, update it to DECLINE
             interaction.setType(InteractionType.DECLINE);
             userInteractionRepository.save(interaction);
         } else {
-            // If interaction does not exist, create a new DECLINE interaction
             UserInteraction declineInteraction = UserInteraction.builder()
                     .sourceUser(sourceUser)
                     .targetUser(targetUser)
@@ -215,13 +200,15 @@ public class MatchService {
             userInteractionRepository.save(declineInteraction);
         }
 
-        // 3. Return the structured response
+        connectionStatusService.createOrUpdateDismissStatus(sourceUser, targetUser); // <--- ADDED CALL
+
         return MatchResultDto.builder()
-                .isMutualMatch(false) // Always false for a decline
+                .isMutualMatch(false)
                 .targetUserId(targetUserId)
-                .message("Decline action recorded.") // Custom message for decline
+                .message("Decline action recorded.")
                 .build();
     }
+
     private <T> int calculateIntersectionScore(Set<T> set1, List<T> list2, int pointsPerMatch) {
         if (set1.isEmpty() || list2 == null || list2.isEmpty()) return 0;
 
@@ -247,7 +234,6 @@ public class MatchService {
         return penalties * penaltyPerMatch;
     }
 
-    // O(M) - fast lookup in pre-hashed set
     private <T> int count(Set<T> mySet, List<T> theirList) {
         if (mySet.isEmpty() || theirList == null) return 0;
         int c = 0;

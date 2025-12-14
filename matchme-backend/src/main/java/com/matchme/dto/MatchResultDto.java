@@ -8,7 +8,7 @@ import lombok.Setter;
 
 @Getter
 @Setter
-@Builder // Add @Builder for easy creation in the service layer
+@Builder
 public class MatchResultDto {
 
     /**

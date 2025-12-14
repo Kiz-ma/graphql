@@ -14,18 +14,17 @@ import java.util.List;
 @Setter
 public class CandidateProfileDto {
 
-    private Long id; // profile id
+    private Long id;
     private String username;
-    private String bio; // user bio can be empty
+    private String bio;
     private String profilePictureUrl;
     private int score;
-    private Double distanceKm;// prepared for bonus, null for now
+    private Double distanceKm;
     private List<Long> favoriteMovies = new ArrayList<>();
     private List<Long> dislikedMovies = new ArrayList<>();
 
     public CandidateProfileDto(User user, int score) {
         this.id = user.getId();
-        // safety check: handle potential null profile
         if (user.getUserProfile() != null) {
             this.bio = user.getUserProfile().getBio();
             this.username = user.getUsername();

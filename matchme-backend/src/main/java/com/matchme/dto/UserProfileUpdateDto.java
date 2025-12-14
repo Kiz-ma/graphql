@@ -29,5 +29,5 @@ public class UserProfileUpdateDto {
     private List<Long> dislikedDirectors;
     private List<Long> favoriteMovies;
     private List<Long> dislikedMovies;
-    private List<Long> watchlist; // movie titles or IDs
+    private List<Long> watchlist;
 }

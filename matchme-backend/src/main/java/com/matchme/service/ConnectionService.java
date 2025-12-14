@@ -24,13 +24,11 @@ public class ConnectionService {
 
     // --- Helper to fetch the canonicalized status ---
     private Optional<ConnectionStatus> findCanonicalStatus(User u1, User u2) {
-        // Since we canonicalize users (uA < uB), we check both potential column orders
         if (u1.getId() > u2.getId()) {
             User temp = u1;
             u1 = u2;
             u2 = temp;
         }
-        // Query logic to find the status between two users based on their canonical ID order
         return connectionStatusRepository.findByUserAAndUserB(u1, u2);
     }
 
@@ -46,27 +44,21 @@ public class ConnectionService {
 
         if (existingStatusOpt.isPresent()) {
             ConnectionStatus status = existingStatusOpt.get();
-            // If the target already sent a PENDING request to the initiator, accepting it means CONNECTED
-            if (status.getStatus() == Status.PENDING && status.getUserB().getId() == initiatorId) {
-                // If the initiator is the one with the higher ID and they were userB in the canonical status,
-                // this is complex, but generally: if the other party is pending, this action accepts it.
+           if (status.getStatus() == Status.PENDING && status.getUserB().getId() == initiatorId) {
                 status.setStatus(Status.CONNECTED);
                 status.setUpdatedAt(LocalDateTime.now());
                 return connectionStatusRepository.save(status);
             }
-            // If already CONNECTED or PENDING from the initiator, do nothing.
             return status;
         }
 
-        // No status exists, create a new PENDING request
         ConnectionStatus newStatus = new ConnectionStatus();
         newStatus.canonicalizeUsers(initiator, target);
         newStatus.setStatus(Status.PENDING);
         return connectionStatusRepository.save(newStatus);
     }
 
-    // --- 2. DELETE: Dismiss/Reject a connection or Disconnect ---
-    @Transactional
+   @Transactional
     public void dismissConnection(Long initiatorId, Long targetId) {
         User initiator = userRepository.findById(initiatorId)
                 .orElseThrow(() -> new NotFoundException("Initiator not found"));
@@ -76,10 +68,8 @@ public class ConnectionService {
         Optional<ConnectionStatus> statusOpt = findCanonicalStatus(initiator, target);
 
         if (statusOpt.isEmpty()) {
-            // If no status exists, we need to create a DISMISSED record to prevent future recommendations
             ConnectionStatus dismissedStatus = new ConnectionStatus();
             dismissedStatus.canonicalizeUsers(initiator, target);
-            // We use DISMISSED_BY_A/B based on the initiator's role in the canonical status
             if (dismissedStatus.getUserA().getId() == initiatorId) {
                 dismissedStatus.setStatus(Status.DISMISSED_BY_A);
             } else {
@@ -92,8 +82,6 @@ public class ConnectionService {
         ConnectionStatus status = statusOpt.get();
 
         if (status.getStatus() == Status.CONNECTED) {
-            // If already connected, disconnecting simply marks the record as dismissed by the initiator.
-            // This is complex: for simplicity, we treat disconnection as a permanent dismissal.
             status.setStatus(status.getUserA().getId() == initiatorId ? Status.DISMISSED_BY_A : Status.DISMISSED_BY_B);
             status.setUpdatedAt(LocalDateTime.now());
             connectionStatusRepository.save(status);
@@ -101,7 +89,6 @@ public class ConnectionService {
         }
 
         if (status.getStatus() == Status.PENDING) {
-            // If a pending request exists, mark it as REJECTED by the initiator.
             status.setStatus(Status.REJECTED);
             connectionStatusRepository.save(status);
         }
