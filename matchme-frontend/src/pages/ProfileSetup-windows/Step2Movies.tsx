@@ -72,7 +72,7 @@ function Step2Movies({
     if (profileData.likedMovies.length >= 5) {
       return;
     }
-    // Check if movie is already in liked list
+    // Check if movie is already in liked list :3
 
     if (profileData.likedMovies.includes(movieTitle)) {
       alert("You've already liked this movie!");
