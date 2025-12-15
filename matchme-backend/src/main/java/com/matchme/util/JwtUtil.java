@@ -13,7 +13,7 @@ import javax.crypto.SecretKey;
 import java.util.Base64;
 import java.util.Date;
 
-@Component // testing
+@Component
 public class JwtUtil {
 
     @Value("${jwt.secret}")
