@@ -1,4 +1,12 @@
 /* CRT Monitor Effect */
+@font-face {
+  font-family: 'Sevastopol Interface';
+  src: url('/fonts/Sevastopol-Interface.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+
 .aesthetic-effect-crt {
   position: relative;
   overflow: hidden;
