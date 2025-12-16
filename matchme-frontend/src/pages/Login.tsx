@@ -61,7 +61,6 @@ function Login() {
   };
 
   return (
-    
     <>
       <AlienBackground />
 
@@ -72,7 +71,7 @@ function Login() {
               className="text-5xl font-bold text-white mb-1 alien-glow vhs-distortion"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
-              {isLogin ? "Match Me Login" : "Initialize Account"}
+              {isLogin ? "Match Me Login" : "Sign Up"}
             </h2>
 
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -195,7 +194,7 @@ function Login() {
                   className="text-2xl text-green-300 hover:text-green-200 font-semibold alien-glow underline"
                   style={{ fontFamily: "Sevastopol Interface" }}
                 >
-                  {isLogin ? "Initialize Account" : "Access System"}
+                  {isLogin ? "Sign Up" : "Access System"}
                 </button>
               </p>
             </div>
