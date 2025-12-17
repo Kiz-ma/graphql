@@ -5,24 +5,29 @@ import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./components/protectedRoute";
 import ProfileSetup from "./pages/ProfileSetup";
 import MainPage from "./pages/MainPage";
+import { SocketProvider } from "./contexts/SocketContext";
+import SocketDebug from "./components/SocketDeubug";
 
 function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route path="/" element={<Navigate to="/login" replace />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Navigate to="/login" replace />} />
+    <SocketProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/" element={<Navigate to="/login" replace />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Navigate to="/login" replace />} />
 
-        <Route element={<ProtectedRoute />}>
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/ProfileSetup" element={<ProfileSetup />} />
-          <Route path="/MainPage" element={<MainPage />} />
-        </Route>
+          <Route element={<ProtectedRoute />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/ProfileSetup" element={<ProfileSetup />} />
+            <Route path="/MainPage" element={<MainPage />} />
+          </Route>
 
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
-    </BrowserRouter>
+          <Route path="*" element={<Navigate to="/login" replace />} />
+        </Routes>
+      </BrowserRouter>
+      <SocketDebug />
+    </SocketProvider>
   );
 }
 
