@@ -34,7 +34,7 @@ export const SocketProvider = ({ children }: { children: ReactNode}) => {
         console.log("token: ", token);
 
         //Socket connect (url needs to be changed later!)
-        const newSocket = io("http://localhost:3000", {
+        const newSocket = io("http://localhost:3001", {
           auth: { token },
           autoConnect: true,
           reconnection: true, 
@@ -51,15 +51,16 @@ export const SocketProvider = ({ children }: { children: ReactNode}) => {
         });
 
         //listen for disconnection
-        newSocket.on('disconnected', () => {
+        newSocket.on('disconnect', () => {
             console.log("!X! Socket DISCONNECTED !X!", newSocket.id);
             setIsConnected(false);
         });
 
         //listen for connnection error 
-        newSocket.on("connect_error", (error) => {
+        newSocket.on("connect_error", (error: Error ) => {
             console.log("🚨 Socket connection error:", error.message);
         });
+        
         
         //save socket state
         setSocket(newSocket);
