@@ -3,5 +3,9 @@
     "autoprefixer": "^10.4.22",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.1.17"
+  },
+  "dependencies": {
+    "date-fns": "^4.1.0",
+    "socket.io-client": "^4.8.1"
   }
 }
