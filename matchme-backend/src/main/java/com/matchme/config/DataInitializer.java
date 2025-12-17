@@ -1,6 +1,6 @@
 //package com.matchme.config;
 //
-//import com.matchme.dto.Role;
+//import com.matchme.enums.Role;
 //import com.matchme.entity.User;
 //import com.matchme.entity.UserProfile;
 //import com.matchme.entity.UserPreferences;

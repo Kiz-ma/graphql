@@ -1,7 +1,7 @@
 package com.matchme.entity;
 
 import com.fasterxml.jackson.annotation.JsonManagedReference;
-import com.matchme.dto.Role;
+import com.matchme.enums.Role;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Pattern;

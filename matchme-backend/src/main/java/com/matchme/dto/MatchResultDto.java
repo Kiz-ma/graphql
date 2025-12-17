@@ -1,36 +1,38 @@
+// src/main/java/com/matchme/dto/MatchResultDto.java
+
 package com.matchme.dto;
 
-
-import com.matchme.entity.User;
-import com.matchme.entity.UserProfile;
+import lombok.Builder;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.time.LocalDate;
-
-
 @Getter
 @Setter
+@Builder
 public class MatchResultDto {
 
-    private Long id; // profile id
-    private String username;
-    private String bio; // user bio can be empty
-    private String profilePictureUrl;
-    private int score;
-    private Double distanceKm;// prepared for bonus, null for now
+    /**
+     * Flag indicating whether the current 'like' action resulted in a mutual match.
+     */
+    private boolean isMutualMatch;
 
-    public MatchResultDto(User user, int score) {
-        this.id = user.getId();
-        // safety check: handle potential null profile
-        if (user.getUserProfile() != null) {
-            this.bio = user.getUserProfile().getBio();
-            this.username = user.getUsername();
-            this.profilePictureUrl = user.getUserProfile().getProfilePictureUrl();
+    /**
+     * A simple message explaining the result (e.g., "It's a Match!" or "Like recorded.").
+     */
+    private String message;
 
-        }
-        this.score = score;
-    }
+    /**
+     * Optional: The ID of the newly created Match entity, if a mutual match occurred.
+     * This is useful if the client needs to immediately navigate to the chat/match list.
+     */
+    private Long matchId;
 
+    /**
+     * Optional: The ID of the user who was liked (target user).
+     */
+    private Long targetUserId;
+
+    // Note: Removed the constructor, bio, profile fields, etc., 
+    // as this DTO is for the result of a *like action*, not for displaying a profile.
 
 }

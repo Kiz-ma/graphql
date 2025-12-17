@@ -11,6 +11,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
+import java.util.Map;
+import java.util.HashMap;
 
 @RestController
 @RequestMapping("/auth")
@@ -29,24 +31,27 @@ public class AuthController {
     @Autowired
     private TokenBlacklist tokenBlacklist;
 
+    @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/login")
-    public String login(@RequestBody LoginRequests request) {
+    public ResponseEntity<?> login(@RequestBody LoginRequests request) {
         User user = userService.findByEmail(request.getEmail())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())){
-            throw new RuntimeException("Incorrect password");
+            return ResponseEntity.status(401).body("Incorrect password");
         }
+
         String token = jwtUtil.generateToken(user.getEmail());
-        System.out.println("GENERATED TOKEN = " + token);
-        return token;
 
+        // Return an OBJECT, not just a STRING
+        Map<String, Object> body = new HashMap<>();
+        body.put("token", token);
+        body.put("userId", user.getId());
 
-        //return jwtUtil.generateToken(user.getEmail());
-
-
+        return ResponseEntity.ok(body);
     }
 
+    @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/logout")
     public ResponseEntity<String> logout(HttpServletRequest request) {
         String token = jwtAuthenticator.extractToken(request);

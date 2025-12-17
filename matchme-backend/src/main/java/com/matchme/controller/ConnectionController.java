@@ -20,6 +20,7 @@ public class ConnectionController {
     private final ConnectionService connectionService;
 
     // --- GET /connections: returns a list of connected profile IDs ---
+    @CrossOrigin(origins = "http://localhost:3000")
     @GetMapping
     public ResponseEntity<List<Long>> getConnectedUsers(
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
@@ -33,6 +34,7 @@ public class ConnectionController {
     }
 
     // --- POST /connections: Request to connect (Swipe Right) ---
+    @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping
     public ResponseEntity<String> requestConnection(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
@@ -45,6 +47,7 @@ public class ConnectionController {
     }
 
     // --- DELETE /connections/{targetId}: Dismiss/Disconnect/Reject ---
+    @CrossOrigin(origins = "http://localhost:3000")
     @DeleteMapping("/{targetId}")
     public ResponseEntity<Void> dismissConnection(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
