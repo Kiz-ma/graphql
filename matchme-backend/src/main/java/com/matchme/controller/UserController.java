@@ -26,12 +26,14 @@ public class UserController {
         this.userService = userService;
     }
 
+    @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/register")
     public ResponseEntity<?> registerUser(@Valid @RequestBody UserRegistrationDto dto) {
         User user = userService.registerUser(dto);
         return ResponseEntity.ok(new UserProfileDto(user.getUserProfile()));
     }
 
+    @CrossOrigin(origins = "http://localhost:3000")
     @GetMapping("/me")
     public ResponseEntity<?> getMyProfile(Principal principal) {
         if (principal == null)
@@ -43,6 +45,7 @@ public class UserController {
         return ResponseEntity.ok(new UserProfileDto(user.getUserProfile()));
     }
 
+    @CrossOrigin(origins = "http://localhost:3000")
     @PatchMapping("/me")
     public ResponseEntity<?> updateMyProfile(
             @RequestBody UserProfileUpdateDto dto,
@@ -58,6 +61,7 @@ public class UserController {
         return ResponseEntity.ok(new UserProfileDto(updated.getUserProfile()));
     }
 
+    @CrossOrigin(origins = "http://localhost:3000")
     @DeleteMapping("/me")
     public ResponseEntity<?> deleteMyAccount(Principal principal) {
         if (principal == null)

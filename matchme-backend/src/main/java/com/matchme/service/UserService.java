@@ -1,7 +1,7 @@
 package com.matchme.service;
 
 import com.matchme.dto.MatchUserDto;
-import com.matchme.dto.Role;
+import com.matchme.enums.Role;
 import com.matchme.dto.UserProfileUpdateDto;
 import com.matchme.dto.UserRegistrationDto;
 import com.matchme.entity.User;
@@ -9,6 +9,8 @@ import com.matchme.entity.UserPreferences;
 import com.matchme.entity.UserProfile;
 import com.matchme.exception.NotFoundException;
 import com.matchme.repository.ConnectionStatusRepository;
+import com.matchme.repository.UserInteractionRepository;
+import com.matchme.repository.UserPreferencesRepository;
 import com.matchme.repository.UserRepository;
 import com.matchme.security.UserDetailsImpl;
 import jakarta.transaction.Transactional;
@@ -22,8 +24,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 
 import java.time.LocalDate;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class UserService implements UserDetailsService {
@@ -31,43 +35,46 @@ public class UserService implements UserDetailsService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final ConnectionStatusRepository connectionStatusRepository;
+    private final UserInteractionRepository userInteractionRepository;
 
     public UserService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            ConnectionStatusRepository connectionStatusRepository) {
+            ConnectionStatusRepository connectionStatusRepository
+            , UserInteractionRepository userInteractionRepository) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.connectionStatusRepository = connectionStatusRepository;
+        this.userInteractionRepository = userInteractionRepository;
     }
 
     public List<User> findMatchCandidates(Long currentUserId) {
 
-        // 1. fetch all IDs that should NOT be recommended
-        List<Long> excludedIds = connectionStatusRepository.findExcludedUserIds(currentUserId);
+        List<Long> excludedFromStatus = connectionStatusRepository.findExcludedUserIds(currentUserId);
 
-        // 2. add the current user's ID (redundant but safe)
-        excludedIds.add(currentUserId);
+        List<Long> excludedFromInteraction = userInteractionRepository.findTargetIdsBySourceId(currentUserId);
 
-        // 3. fetch the filtered candidates from the database
-        return userRepository.findCandidatesForMatching(currentUserId, excludedIds);
+        Set<Long> excludedIdsSet = new HashSet<>(excludedFromStatus);
+        excludedIdsSet.addAll(excludedFromInteraction);
+
+        excludedIdsSet.add(currentUserId);
+        List<Long> finalExcludedIds = excludedIdsSet.stream().toList();
+
+        return userRepository.findCandidatesForMatching(currentUserId, finalExcludedIds);
     }
+
     @Transactional
     public MatchUserDto findUserForMatching(Long currentUserId) {
-        // This is where the entity is loaded (assuming findByIdEagerly exists)
         User user = userRepository.findByIdEagerly(currentUserId)
                 .orElseThrow(() -> new NotFoundException("User not found for matching."));
 
-        // Critical Step: Access UserPreferences inside the transaction
         UserPreferences prefs = user.getUserPreferences();
 
         if (prefs == null) {
-            // Return a blank DTO if preferences don't exist
             return new MatchUserDto(user.getId(), null, null, null, null, null,
                     null, null, null, null, null, null);
         }
 
-        // Map all fields from the initialized UserPreferences entity to the safe DTO
         return new MatchUserDto(
                 user.getId(),
 

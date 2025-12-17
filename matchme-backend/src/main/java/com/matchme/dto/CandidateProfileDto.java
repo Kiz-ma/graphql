@@ -1,0 +1,47 @@
+package com.matchme.dto;
+
+
+import com.matchme.entity.User;
+
+import lombok.Getter;
+import lombok.Setter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+
+@Getter
+@Setter
+public class CandidateProfileDto {
+
+    private Long id;
+    private String username;
+    private String bio;
+    private String profilePictureUrl;
+    private int score;
+    private Double distanceKm;
+    private List<Long> favoriteMovies = new ArrayList<>();
+    private List<Long> dislikedMovies = new ArrayList<>();
+
+    public CandidateProfileDto(User user, int score) {
+        this.id = user.getId();
+        if (user.getUserProfile() != null) {
+            this.bio = user.getUserProfile().getBio();
+            this.username = user.getUsername();
+            this.profilePictureUrl = user.getUserProfile().getProfilePictureUrl();
+        } else {
+            this.username = user.getUsername();
+            this.bio = "";
+            this.profilePictureUrl = null;
+        }
+        if (user.getUserPreferences() != null) {
+            this.favoriteMovies = user.getUserPreferences().getFavoriteMovies();
+            this.dislikedMovies = user.getUserPreferences().getDislikedMovies();
+        }
+        this.score = score;
+    }
+
+
+}
+
+
