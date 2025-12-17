@@ -1,3 +1,6 @@
+import axios from 'axios';
+
+// 1. Keep your interfaces (they are great for type safety!)
 interface loginCredentials {
     email: string;
     password: string;
@@ -12,35 +15,25 @@ interface authResponse {
     };
 }
 
+// 2. Point to your 9090 backend
+const USER_API = 'http://localhost:9090/api/users';
+const AUTH_API = 'http://localhost:9090/auth';
+
 export const authService = {
+    // 2. Add :loginCredentials and :Promise<authResponse> 🚀
+    login: async (credentials: loginCredentials): Promise<authResponse> => {
+        const response = await axios.post(`${AUTH_API}/login`, credentials);
+        return response.data;
+    },
 
-    login: async (credentials: loginCredentials) : Promise<authResponse> => {
-        await new Promise((resolve) => setTimeout(resolve, 1000));
-
-
-    if (credentials.email && credentials.password) {
-
-        return{
-            token: 'mock-jwt-token-' + Date.now(),
-            userId: {
-                id: 1,
-                email: credentials.email,
-                username: 'Test user',
-            },
-        };
-    }
-    throw new Error('Invalid credentials');
-},
-
-    register: async (data: {email: string; password: string; username: string }): Promise<void> => {
-        await new Promise((resolve) => setTimeout(resolve, 30));
-
-        //This is a mock for now, will be replaced with an actual API function once that shit is ready
-        console.log('registered:', data);
+    // 3. Update the data type here too
+    register: async (data: any): Promise<void> => {
+        await axios.post(`${USER_API}/register`, data);
     },
 
     setToken: (token: string) => {
         localStorage.setItem('authToken', token);
+        axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
     },
 
     getToken: (): string | null => {
@@ -49,6 +42,7 @@ export const authService = {
 
     removeToken: () => {
         localStorage.removeItem('authToken');
+        delete axios.defaults.headers.common['Authorization'];
     },
 
     isAuthenticated: (): boolean => {
