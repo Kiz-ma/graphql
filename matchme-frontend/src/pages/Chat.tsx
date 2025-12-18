@@ -6,9 +6,10 @@ import { SocketEvents } from "../types/chat.types";
 import type { Chat, Message, ChatUser } from "../types/chat.types";
 
 function ChatPage() {
+  
   const { chatId } = useParams<{ chatId?: string }>();
   const navigate = useNavigate();
-  const { socket, isConnected } = useSocket(); // ← Get socket from context!
+  const { socket, isConnected } = useSocket(); 
 
   const [chats, setChats] = useState<Chat[]>([]);
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
@@ -31,7 +32,7 @@ function ChatPage() {
     if (chatId) {
       loadChatById(chatId);
     }
-  }, [chatId, chats]);
+  }, [chatId]);
 
   // Auto-scroll to bottom when messages change
   useEffect(() => {
@@ -43,7 +44,7 @@ function ChatPage() {
     if (!socket) return;
 
     const handleNewMessage = (message: Message) => {
-      console.log("📨 Received new message:", message);
+      console.log("Received new message:", message);
 
       // If message is for current chat, add it to messages
       if (selectedChat && message.chatId === selectedChat.id) {
@@ -93,25 +94,30 @@ function ChatPage() {
     }
   };
 
-  const loadChatById = async (id: string) => {
-    try {
-      const chat = chats.find((c) => c.id === id);
-      if (!chat) return;
+const loadChatById = async (id: string) => {
+  try {
+    const chat = chats.find((c) => c.id === id);
+    if (!chat) return;
 
-      setSelectedChat(chat);
+    setSelectedChat(chat);
 
-      const messagesData = await chatService.getMessages(id);
-      setMessages(messagesData);
+    const messagesData = await chatService.getMessages(id);
+    setMessages(messagesData);
 
-      const otherUserId = chat.participants.find((p) => p !== currentUserId);
-      if (otherUserId) {
-        const user = await chatService.getUserById(otherUserId);
-        setSelectedUser(user);
-      }
-    } catch (error) {
-      console.error("Error loading chat:", error);
+    const otherUserId = chat.participants.find((p) => p !== currentUserId);
+    if (otherUserId) {
+      const user = await chatService.getUserById(otherUserId);
+      setSelectedUser(user);
     }
-  };
+
+    // Clear unread count when opening chat ← ADD THIS!
+    setChats((prevChats) =>
+      prevChats.map((c) => (c.id === id ? { ...c, unreadCount: 0 } : c))
+    );
+  } catch (error) {
+    console.error("Error loading chat:", error);
+  }
+};
 
   const handleChatClick = (chat: Chat) => {
     navigate(`/chat/${chat.id}`);
@@ -131,7 +137,8 @@ function ChatPage() {
     try {
       setSending(true);
 
-      // Send via Socket.io! 🚀
+      //Send via Socket.io!
+
       socket.emit(SocketEvents.SEND_MESSAGE, {
         chatId: selectedChat.id,
         recipientId: selectedUser.id,
@@ -140,7 +147,7 @@ function ChatPage() {
 
       console.log("💬 Message sent via socket!");
 
-      // Clear input
+      //Clear input
       setMessageInput("");
     } catch (error) {
       console.error("Error sending message:", error);

@@ -1,7 +1,6 @@
-import axios from 'axios';
+import axios from "axios";
 
-// 1. Keep your interfaces (they are great for type safety!)
-interface loginCredentials {
+interface LoginCredentials {
   email: string;
   password: string;
 }
@@ -15,28 +14,43 @@ interface RegisterData {
   dateOfBirth: string;
 }
 
-interface authResponse {
+interface AuthResponse {
   token: string;
-  userId: {
-    id: number;
-    email: string;
-    username: string;
-  };
+  userId: number; // ← Make sure this is number, not object
 }
 
-// 2. Point to your 9090 backend
-const USER_API = 'http://localhost:9090/api/users';
-const AUTH_API = 'http://localhost:9090/auth';
+const USER_API = "http://localhost:9090/api/users";
+const AUTH_API = "http://localhost:9090/auth";
+
+const USE_MOCK = false; // ← Set to false to use real backend
 
 export const authService = {
-  // 2. Add :loginCredentials and :Promise<authResponse> 🚀
-  login: async (credentials: loginCredentials): Promise<authResponse> => {
+  login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
+    if (USE_MOCK) {
+      console.log("🔧 Using mock login");
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      const mockToken = `mock-jwt-token-${Date.now()}`;
+
+      return {
+        token: mockToken,
+        userId: 1, // ← Return as number
+      };
+    }
+
+    // Real login
     const response = await axios.post(`${AUTH_API}/login`, credentials);
+    console.log("📥 Login response:", response.data);
     return response.data;
   },
 
-  // 3. Update the data type here too
   register: async (data: RegisterData): Promise<void> => {
+    if (USE_MOCK) {
+      console.log("🔧 Using mock register:", data);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      return;
+    }
+
     await axios.post(`${USER_API}/register`, data);
   },
 
@@ -45,12 +59,22 @@ export const authService = {
     axios.defaults.headers.common["Authorization"] = `Bearer ${token}`;
   },
 
+  setUserId: (userId: number) => {
+    localStorage.setItem("userId", userId.toString());
+  },
+
+  getUserId: (): number | null => {
+    const userId = localStorage.getItem("user");
+    return userId ? parseInt(userId, 10) : null;
+  },
+
   getToken: (): string | null => {
     return localStorage.getItem("authToken");
   },
 
   removeToken: () => {
     localStorage.removeItem("authToken");
+    localStorage.removeItem("user");
     delete axios.defaults.headers.common["Authorization"];
   },
 

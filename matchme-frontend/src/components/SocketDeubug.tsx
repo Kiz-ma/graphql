@@ -7,8 +7,8 @@ function SocketDebug() {
     <div 
       style={{
         position: 'fixed',
-        bottom: '20px',
-        right: '20px',
+        bottom: '10px',
+        right: '10px',
         background: 'black',
         color: isConnected ? 'lime' : 'red',
         border: '2px solid',

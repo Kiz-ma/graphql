@@ -1,80 +1,92 @@
 import { createContext, useContext, useEffect, useState } from "react";
-import type { ReactNode } from "react"; 
+import type { ReactNode } from "react";
 import { io } from "socket.io-client";
-import type { Socket } from "socket.io-client"; 
+import type { Socket } from "socket.io-client";
 import { authService } from "../services/authService";
 
 interface SocketContextType {
-    socket: Socket | null;
-    isConnected: boolean;
+  socket: Socket | null;
+  isConnected: boolean;
 }
 
 const SocketContext = createContext<SocketContextType>({
-    socket: null,
-    isConnected: false,
+  socket: null,
+  isConnected: false,
 });
 
 export const useSocket = () => {
-    return useContext(SocketContext);
+  return useContext(SocketContext);
 };
 
-export const SocketProvider = ({ children }: { children: ReactNode}) => {
-    const [socket, setSocket ] = useState<Socket | null>(null);
-    const [isConnected, setIsConnected] = useState(false);
+export const SocketProvider = ({ children }: { children: ReactNode }) => {
+  const [socket, setSocket] = useState<Socket | null>(null);
+  const [isConnected, setIsConnected] = useState(false);
 
-    //Only connests if a user is authenticated.
-    useEffect(() => {
-        if (!authService.isAuthenticated()) {
-            console.log("user is not authenticated, skip socket connection");
-            return;
-        }
+useEffect(() => {
+    console.log('SocketProvider mounted!');
+    
+    if (!authService.isAuthenticated()) {
+        console.log("User is NOT authenticated, skip socket connection");
+        return;
+    }
+    
+    console.log("🔌 Attempting to connect socket...");
+    const token = authService.getToken();
+    const userId = authService.getUserId();
+    
+    console.log("🎫 Token:", token);
+    console.log("👤 User ID:", userId);
 
-        console.log("")
-        const token = authService.getToken();
-        console.log("token: ", token);
+    if (!userId) {
+        console.error("NO userId found in localStorage!");
+        return;
+    }
 
-        //Socket connect (url needs to be changed later!)
-        const newSocket = io("http://localhost:3001", {
-          auth: { token },
-          autoConnect: true,
-          reconnection: true, 
-          reconnectionAttempts: 5, 
-          reconnectionDelay: 1000, 
-          reconnectionDelayMax: 5000, 
-          timeout: 10000, 
-        });
+    // Socket connect - Send BOTH token and userId
 
-        //listen for successful connection
-        newSocket.on('connect', () => {
-            console.log("!!!Socket connected!!!", newSocket.id);
-            setIsConnected(true);
-        });
+    const newSocket = io("http://localhost:3001", {
+        auth: { 
+            token,
+            userId
+        },
+        autoConnect: true,
+        reconnection: true, 
+        reconnectionAttempts: 5, 
+        reconnectionDelay: 1000, 
+        reconnectionDelayMax: 5000, 
+        timeout: 10000, 
+    });
 
-        //listen for disconnection
-        newSocket.on('disconnect', () => {
-            console.log("!X! Socket DISCONNECTED !X!", newSocket.id);
-            setIsConnected(false);
-        });
+    // Listen for successful connection
+    newSocket.on("connect", () => {
+      console.log("Socket connected!!!", newSocket.id);
+      setIsConnected(true);
+    });
 
-        //listen for connnection error 
-        newSocket.on("connect_error", (error: Error ) => {
-            console.log("🚨 Socket connection error:", error.message);
-        });
-        
-        
-        //save socket state
-        setSocket(newSocket);
+    // Listen for disconnection
+    newSocket.on("disconnect", () => {
+      console.log("Socket DISCONNECTED", newSocket.id);
+      setIsConnected(false);
+    });
 
-        //clean up when component unmounts
-        return () => {
-            console.log("cleaning up socket connection")
-            newSocket.close();
-        };
-    }, []);
+    // Listen for connection error
+    newSocket.on("connect_error", (error: Error) => {
+      console.log("SOCKET CONNECTION ERROR:", error.message);
+    });
 
-    return (
-        <SocketContext.Provider value={{ socket, isConnected }}>
-            {children}
-        </SocketContext.Provider>
-    );
+    // Save socket state
+    setSocket(newSocket);
+
+    // Clean up when component unmounts
+    return () => {
+      console.log("Cleaning up socket connection");
+      newSocket.close();
+    };
+  }, []);
+
+  return (
+    <SocketContext.Provider value={{ socket, isConnected }}>
+      {children}
+    </SocketContext.Provider>
+  );
 };

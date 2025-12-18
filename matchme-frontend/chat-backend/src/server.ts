@@ -3,7 +3,7 @@ import { createServer } from "http";
 import { Server } from "socket.io";
 import cors from "cors";
 import dotenv from "dotenv";
-import { setupSocketHandlers } from "./socket.js"; // ← Add .js extension!
+import { setupSocketHandlers } from "./socket.js";
 
 dotenv.config();
 
@@ -11,6 +11,7 @@ const app = express();
 const httpServer = createServer(app);
 
 // CORS configuration
+
 app.use(
   cors({
     origin: process.env.FRONTEND_URL || "http://localhost:5173",
@@ -21,6 +22,7 @@ app.use(
 app.use(express.json());
 
 // Socket.io setup with CORS
+
 const io = new Server(httpServer, {
   cors: {
     origin: process.env.FRONTEND_URL || "http://localhost:5173",
@@ -30,9 +32,11 @@ const io = new Server(httpServer, {
 });
 
 // Setup socket event handlers
+
 setupSocketHandlers(io);
 
 // Health check endpoint
+
 app.get("/health", (req, res) => {
   res.json({
     status: "Chat server running!",
@@ -41,6 +45,7 @@ app.get("/health", (req, res) => {
 });
 
 // Start server
+
 const PORT = process.env.PORT || 3000;
 httpServer.listen(PORT, () => {
   console.log(`🚀 Chat server running on port ${PORT}`);
