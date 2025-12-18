@@ -3,7 +3,7 @@ version: '3.8'
 services:
   db:
     image: postgres:17
-    container_name: matchme-db
+    container_name: match-me-db-1
     environment:
       POSTGRES_DB: matchme
       POSTGRES_USER: postgres
