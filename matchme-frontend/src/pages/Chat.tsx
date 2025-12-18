@@ -6,21 +6,21 @@ import { SocketEvents } from "../types/chat.types";
 import type { Chat, Message, ChatUser } from "../types/chat.types";
 
 function ChatPage() {
-  
   const { chatId } = useParams<{ chatId?: string }>();
   const navigate = useNavigate();
-  const { socket, isConnected } = useSocket(); 
+  const { socket, isConnected } = useSocket();
 
   const [chats, setChats] = useState<Chat[]>([]);
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [selectedUser, setSelectedUser] = useState<ChatUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false); // Added
   const [messageInput, setMessageInput] = useState("");
   const [sending, setSending] = useState(false);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const currentUserId = 1;
+  const currentUserId = parseInt(localStorage.getItem("user") || "1");
 
   // Load all chats on mount
   useEffect(() => {
@@ -44,11 +44,17 @@ function ChatPage() {
     if (!socket) return;
 
     const handleNewMessage = (message: Message) => {
-      console.log("Received new message:", message);
+      console.log("📨 Received new message:", message);
 
       // If message is for current chat, add it to messages
       if (selectedChat && message.chatId === selectedChat.id) {
-        setMessages((prev) => [...prev, message]);
+        setMessages((prev) => {
+          // Avoid duplicates
+          if (prev.find((m) => m.id === message.id)) {
+            return prev;
+          }
+          return [...prev, message];
+        });
       }
 
       // Update chat list
@@ -82,42 +88,72 @@ function ChatPage() {
     };
   }, [socket, selectedChat, currentUserId]);
 
-  const loadChats = async () => {
-    try {
-      setLoading(true);
-      const chatsData = await chatService.getChats();
-      setChats(chatsData);
-    } catch (error) {
-      console.error("Error loading chats:", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-const loadChatById = async (id: string) => {
+const loadChats = async () => {
   try {
-    const chat = chats.find((c) => c.id === id);
-    if (!chat) return;
-
-    setSelectedChat(chat);
-
-    const messagesData = await chatService.getMessages(id);
-    setMessages(messagesData);
-
-    const otherUserId = chat.participants.find((p) => p !== currentUserId);
-    if (otherUserId) {
-      const user = await chatService.getUserById(otherUserId);
-      setSelectedUser(user);
-    }
-
-    // Clear unread count when opening chat ← ADD THIS!
-    setChats((prevChats) =>
-      prevChats.map((c) => (c.id === id ? { ...c, unreadCount: 0 } : c))
-    );
+    setLoading(true);
+    const chatsData = chatService.getChats(); 
+    setChats(chatsData);
   } catch (error) {
-    console.error("Error loading chat:", error);
+    console.error("Error loading chats:", error);
+  } finally {
+    setLoading(false);
   }
 };
+
+  const loadChatById = async (chatId: string) => {
+    setIsLoadingMessages(true);
+
+    try {
+      // Find chat and user
+      const chat = chats.find((c) => c.id === chatId);
+      if (!chat) {
+        console.error("Chat not found");
+        return;
+      }
+
+      setSelectedChat(chat);
+
+      // Load user info
+      const otherUserId = chat.participants.find((p) => p !== currentUserId);
+      if (otherUserId) {
+        const userData = await chatService.getUserById(otherUserId);
+        setSelectedUser(userData);
+      }
+
+      // Load messages from database
+      const dbMessages = await chatService.getMessages(chatId);
+
+      // Convert database format to frontend format
+      const formattedMessages: Message[] = dbMessages.map((msg) => ({
+        id: msg.id,
+        chatId: msg.chatId,
+        senderId: msg.senderId,
+        recipientId: msg.recipientId,
+        content: msg.content,
+        timestamp: msg.timestamp,
+        read: msg.read || false,
+        fileUrl: msg.fileUrl,
+        fileType: msg.fileType,
+      }));
+
+      setMessages(formattedMessages);
+
+      // Mark chat as read
+      await chatService.markChatAsRead(chatId);
+
+      // Clear unread count in UI
+      setChats((prevChats) =>
+        prevChats.map((chat) =>
+          chat.id === chatId ? { ...chat, unreadCount: 0 } : chat
+        )
+      );
+    } catch (error) {
+      console.error("Error loading messages:", error);
+      setMessages([]);
+    } finally {
+      setIsLoadingMessages(false);
+    }
+  };
 
   const handleChatClick = (chat: Chat) => {
     navigate(`/chat/${chat.id}`);
@@ -137,8 +173,7 @@ const loadChatById = async (id: string) => {
     try {
       setSending(true);
 
-      //Send via Socket.io!
-
+      // Send via Socket.io
       socket.emit(SocketEvents.SEND_MESSAGE, {
         chatId: selectedChat.id,
         recipientId: selectedUser.id,
@@ -147,7 +182,7 @@ const loadChatById = async (id: string) => {
 
       console.log("💬 Message sent via socket!");
 
-      //Clear input
+      // Clear input
       setMessageInput("");
     } catch (error) {
       console.error("Error sending message:", error);
@@ -251,14 +286,24 @@ const loadChatById = async (id: string) => {
 
               {/* Messages Area */}
               <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
-                {messages.map((message) => (
-                  <MessageBubble
-                    key={message.id}
-                    message={message}
-                    isOwn={message.senderId === currentUserId}
-                  />
-                ))}
-                <div ref={messagesEndRef} />
+                {isLoadingMessages ? (
+                  <div className="flex items-center justify-center h-full">
+                    <p style={{ fontFamily: "impact" }} className="text-xl">
+                      Loading messages...
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    {messages.map((message) => (
+                      <MessageBubble
+                        key={message.id}
+                        message={message}
+                        isOwn={message.senderId === currentUserId}
+                      />
+                    ))}
+                    <div ref={messagesEndRef} />
+                  </>
+                )}
               </div>
 
               {/* Input Area */}
@@ -374,7 +419,9 @@ function ChatListItem({
               className="text-sm text-gray-600 truncate"
               style={{ fontFamily: "impact" }}
             >
-              {chat.lastMessage.content}
+              {typeof chat.lastMessage === "string"
+                ? chat.lastMessage
+                : chat.lastMessage.content}
             </p>
           )}
         </div>

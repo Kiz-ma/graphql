@@ -1,20 +1,21 @@
-import type { User } from "../types";
-
+// src/types/chat.types.ts
 export interface Message {
-  id: string;
+  id: string | number; // Allow both
   chatId: string;
   senderId: number;
   recipientId: number;
   content: string;
-  timestamp: Date;
+  timestamp: string;
   read: boolean;
+  fileUrl?: string;
+  fileType?: string;
 }
 
 export interface Chat {
-  id: string; // ← Changed from number to string
+  id: string;
   participants: number[];
-  lastMessage?: Message;
-  updatedAt: Date;
+  lastMessage?: Message | string;
+  updatedAt: string;
   unreadCount: number;
 }
 
@@ -22,36 +23,18 @@ export interface ChatUser {
   id: number;
   name: string;
   profilePicture: string;
-  isOnline?: boolean;
-  isTyping?: boolean;
-}
-
-export interface SendMessagePayload {
-  chatId: string;
-  recipientId: number;
-  content: string;
+  isOnline: boolean;
 }
 
 export const SocketEvents = {
-  SEND_MESSAGE: "send_message",
-  START_TYPING: "start_typing",
-  STOP_TYPING: "stop_typing",
-  MARK_AS_READ: "mark_as_read",
-  NEW_MESSAGE: "new_message",
-  USER_TYPING: "user_typing",
-  USER_STOPPED_TYPING: "user_stopped_typing",
-  MESSAGE_READ: "message_read",
-} as const;
-
-export type SocketEvent = (typeof SocketEvents)[keyof typeof SocketEvents];
-
-export function userToChatUser(user: User): ChatUser {
-  return {
-    id: user.id,
-    name: user.username,
-    profilePicture:
-      user.userProfile?.profilePictureUrl || "https://i.pravatar.cc/150",
-    isOnline: false,
-    isTyping: false,
-  };
+  CONNECT : "connect",
+  DISCONNECT : "disconnect",
+  NEW_MESSAGE : "new_message",
+  SEND_MESSAGE : "send_message",
+  START_TYPING : "start_typing",
+  STOP_TYPING : "stop_typing",
+  USER_ONLINE : "user_online",
+  USER_OFFLINE : "user_offline",
+  USER_TYPING : "user_typing",
+  USER_STOPPED_TYPING : "user_stopped_typing",
 }

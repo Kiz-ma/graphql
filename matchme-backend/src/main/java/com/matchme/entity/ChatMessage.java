@@ -37,8 +37,8 @@ public class ChatMessage {
     private Boolean isRead = false;
 
     @Column
-    private String fileUrl; // For file/image sharing
+    private String fileUrl;
 
     @Column
-    private String fileType; // e.g., "image", "file"
+    private String fileType;
 }
