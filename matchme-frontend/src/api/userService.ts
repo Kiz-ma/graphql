@@ -6,7 +6,6 @@ export interface RegisterRequest {
     password?: string;
 }
 
-// 🚀 FIXED: Port changed to 9090
 const API_URL = 'http://localhost:9090/api/users';
 
 export const registerUser = async (formData: RegisterRequest) => {
