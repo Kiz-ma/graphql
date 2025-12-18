@@ -59,15 +59,15 @@ function Login({ initialMode = true }: LoginProps) {
         });
       }
 
-     const response = await authService.login({ email, password });
-     authService.setToken(response.token);
-     authService.setUserId(response.userId); // ← Use the new method
-     navigate("/dashboard");
+      const response = await authService.login({ email, password });
+      authService.setToken(response.token);
+      localStorage.setItem("user", JSON.stringify(response.userId));
+      navigate("/dashboard");
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : `${isLogin ? "Login" : "Registration"} failed. Please try again.`
+          err instanceof Error
+              ? err.message
+              : `${isLogin ? "Login" : "Registration"} failed. Please try again.`
       );
     } finally {
       setLoading(false);
