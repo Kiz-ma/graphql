@@ -15,7 +15,7 @@ function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [selectedUser, setSelectedUser] = useState<ChatUser | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isLoadingMessages, setIsLoadingMessages] = useState(false); // Added
+  const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [messageInput, setMessageInput] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -88,72 +88,74 @@ function ChatPage() {
     };
   }, [socket, selectedChat, currentUserId]);
 
-const loadChats = async () => {
-  try {
-    setLoading(true);
-    const chatsData = chatService.getChats(); 
-    setChats(chatsData);
-  } catch (error) {
-    console.error("Error loading chats:", error);
-  } finally {
-    setLoading(false);
-  }
-};
-
-  const loadChatById = async (chatId: string) => {
-    setIsLoadingMessages(true);
-
+  const loadChats = async () => {
     try {
-      // Find chat and user
-      const chat = chats.find((c) => c.id === chatId);
-      if (!chat) {
-        console.error("Chat not found");
-        return;
-      }
-
-      setSelectedChat(chat);
-
-      // Load user info
-      const otherUserId = chat.participants.find((p) => p !== currentUserId);
-      if (otherUserId) {
-        const userData = await chatService.getUserById(otherUserId);
-        setSelectedUser(userData);
-      }
-
-      // Load messages from database
-      const dbMessages = await chatService.getMessages(chatId);
-
-      // Convert database format to frontend format
-      const formattedMessages: Message[] = dbMessages.map((msg) => ({
-        id: msg.id,
-        chatId: msg.chatId,
-        senderId: msg.senderId,
-        recipientId: msg.recipientId,
-        content: msg.content,
-        timestamp: msg.timestamp,
-        read: msg.read || false,
-        fileUrl: msg.fileUrl,
-        fileType: msg.fileType,
-      }));
-
-      setMessages(formattedMessages);
-
-      // Mark chat as read
-      await chatService.markChatAsRead(chatId);
-
-      // Clear unread count in UI
-      setChats((prevChats) =>
-        prevChats.map((chat) =>
-          chat.id === chatId ? { ...chat, unreadCount: 0 } : chat
-        )
-      );
+      setLoading(true);
+      const chatsData = chatService.getChats();
+      setChats(chatsData);
     } catch (error) {
-      console.error("Error loading messages:", error);
-      setMessages([]);
+      console.error("Error loading chats:", error);
     } finally {
-      setIsLoadingMessages(false);
+      setLoading(false);
     }
   };
+
+const loadChatById = async (chatId: string) => {
+  setIsLoadingMessages(true);
+
+  try {
+    // Find chat from existing chats
+    const chat = chats.find((c) => c.id === chatId);
+
+    if (!chat) {
+      console.error("Chat not found:", chatId);
+      setIsLoadingMessages(false);
+      return;
+    }
+
+    setSelectedChat(chat);
+
+    // Load user info
+    const otherUserId = chat.participants.find((p) => p !== currentUserId);
+    if (otherUserId) {
+      const userData = await chatService.getUserById(otherUserId);
+      setSelectedUser(userData);
+    }
+
+    // Load messages from database
+    const dbMessages = await chatService.getMessages(chatId);
+
+    // Convert database format to frontend format
+    const formattedMessages: Message[] = dbMessages.map((msg) => ({
+      id: msg.id,
+      chatId: msg.chatId,
+      senderId: msg.senderId,
+      recipientId: msg.recipientId,
+      content: msg.content,
+      timestamp: msg.timestamp,
+      read: msg.read || false,
+      fileUrl: msg.fileUrl,
+      fileType: msg.fileType,
+    }));
+
+    setMessages(formattedMessages);
+
+    // Mark chat as read
+    await chatService.markChatAsRead(chatId);
+
+    // Clear unread count in UI
+    setChats((prevChats) =>
+      prevChats.map((chat) =>
+        chat.id === chatId ? { ...chat, unreadCount: 0 } : chat
+      )
+    );
+  } catch (error) {
+    console.error("Error loading messages:", error);
+    setMessages([]);
+  } finally {
+    setIsLoadingMessages(false);
+  }
+};
 
   const handleChatClick = (chat: Chat) => {
     navigate(`/chat/${chat.id}`);

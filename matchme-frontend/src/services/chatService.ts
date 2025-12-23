@@ -1,13 +1,15 @@
-import axios from "axios";
+import axiosInstance from "../api/axios";
 import type { Message, Chat, ChatUser } from "../types/chat.types";
 
 class ChatService {
-  private readonly API_URL = "http://localhost:9090/api/chat";
+  private readonly API_URL = "/api/chat"; 
 
   // Get all messages for a specific chat from database
   async getMessages(chatId: string): Promise<Message[]> {
     try {
-      const response = await axios.get(`${this.API_URL}/messages/${chatId}`);
+      const response = await axiosInstance.get(
+        `${this.API_URL}/messages/${chatId}`
+      );
       return response.data;
     } catch (error) {
       console.error("Error loading messages:", error);
@@ -18,7 +20,7 @@ class ChatService {
   // Get all chats for current user
   async getMyChats(): Promise<string[]> {
     try {
-      const response = await axios.get(`${this.API_URL}/my-chats`);
+      const response = await axiosInstance.get(`${this.API_URL}/my-chats`);
       return response.data;
     } catch (error) {
       console.error("Error loading chats:", error);
@@ -29,7 +31,7 @@ class ChatService {
   // Mark chat as read
   async markChatAsRead(chatId: string): Promise<void> {
     try {
-      await axios.post(`${this.API_URL}/messages/${chatId}/read`);
+      await axiosInstance.post(`${this.API_URL}/messages/${chatId}/read`);
     } catch (error) {
       console.error("Error marking chat as read:", error);
     }
@@ -38,7 +40,7 @@ class ChatService {
   // Get unread message count
   async getUnreadCount(): Promise<number> {
     try {
-      const response = await axios.get(`${this.API_URL}/unread-count`);
+      const response = await axiosInstance.get(`${this.API_URL}/unread-count`);
       return response.data;
     } catch (error) {
       console.error("Error getting unread count:", error);
@@ -46,9 +48,8 @@ class ChatService {
     }
   }
 
-  // Get user by ID (mock for now)
+  // ... rest of the methods stay the same
   async getUserById(userId: number): Promise<ChatUser> {
-    // Mock data - in production, this would call your backend
     const mockUsers: Record<number, ChatUser> = {
       101: {
         id: 101,
@@ -80,12 +81,11 @@ class ChatService {
     );
   }
 
-  // Get chats (using proper Chat type)
   getChats(): Chat[] {
     return [
       {
         id: "chat101",
-        participants: [160, 101], // Current user + other user
+        participants: [160, 101],
         lastMessage: "Hey! How are you?",
         updatedAt: new Date().toISOString(),
         unreadCount: 0,
@@ -107,7 +107,6 @@ class ChatService {
     ];
   }
 
-  // Legacy method for backward compatibility
   getMockChats(): Chat[] {
     return this.getChats();
   }
