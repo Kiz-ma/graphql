@@ -22,7 +22,6 @@ function Login({ initialMode = true }: LoginProps) {
   const navigate = useNavigate();
 
   const toggleMode = () => {
-
     setIsLogin(!isLogin);
     setError("");
     setPassword("");
@@ -30,7 +29,6 @@ function Login({ initialMode = true }: LoginProps) {
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
-
     e.preventDefault();
     setError("");
 
@@ -55,19 +53,24 @@ function Login({ initialMode = true }: LoginProps) {
           password,
           firstName,
           lastName,
-          dateOfBirth
+          dateOfBirth,
         });
       }
 
       const response = await authService.login({ email, password });
       authService.setToken(response.token);
       localStorage.setItem("user", JSON.stringify(response.userId));
+
+      // Reconnect socket with new token
+      (window as any).reconnectSocket?.();
+      console.log("🔄 Triggered socket reconnection after login");
+
       navigate("/dashboard");
     } catch (err) {
       setError(
-          err instanceof Error
-              ? err.message
-              : `${isLogin ? "Login" : "Registration"} failed. Please try again.`
+        err instanceof Error
+          ? err.message
+          : `${isLogin ? "Login" : "Registration"} failed. Please try again.`
       );
     } finally {
       setLoading(false);
@@ -75,143 +78,184 @@ function Login({ initialMode = true }: LoginProps) {
   };
 
   return (
-      <>
-        <AlienBackground />
+    <>
+      <AlienBackground />
 
-        <div className="min-h-screen flex items-end justify-end p-8 relative z-10">
-          {/* 🚀 Added max-height and scrolling to prevent the bottom fields from disappearing */}
-          <div className="w-full max-w-md max-h-[90vh] overflow-y-auto custom-scrollbar">
-            <div className="bg-black/70 backdrop-blur-sm rounded-lg shadow-2xl p-8 border-2 border-green-500/30">
-              <h2
-                  className="text-5xl font-bold text-white mb-1 alien-glow vhs-distortion"
-                  style={{ fontFamily: "Sevastopol Interface" }}
-              >
-                {isLogin ? "Match Me Login" : "Sign Up"}
-              </h2>
+      <div className="min-h-screen flex items-end justify-end p-8 relative z-10">
+        {/* 🚀 Added max-height and scrolling to prevent the bottom fields from disappearing */}
+        <div className="w-full max-w-md max-h-[90vh] overflow-y-auto custom-scrollbar">
+          <div className="bg-black/70 backdrop-blur-sm rounded-lg shadow-2xl p-8 border-2 border-green-500/30">
+            <h2
+              className="text-5xl font-bold text-white mb-1 alien-glow vhs-distortion"
+              style={{ fontFamily: "Sevastopol Interface" }}
+            >
+              {isLogin ? "Match Me Login" : "Sign Up"}
+            </h2>
 
-              <form onSubmit={handleSubmit} className="space-y-4">
-                {!isLogin && (
-                    <div>
-                      <label className="text-2xl block font-medium text-green-300 mb-2" style={{ fontFamily: "Sevastopol Interface" }}>Username</label>
-                      <input
-                          type="text"
-                          value={username}
-                          onChange={(e) => setUsername(e.target.value)}
-                          required
-                          className="text-2xl w-full px-4 py-3 bg-black/50 border border-green-500/50 rounded text-green-300"
-                          placeholder="your_username"
-                      />
-                    </div>
-                )}
-
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {!isLogin && (
                 <div>
-                  <label className="text-2xl block font-medium text-green-300 mb-2" style={{ fontFamily: "Sevastopol Interface" }}>Email</label>
+                  <label
+                    className="text-2xl block font-medium text-green-300 mb-2"
+                    style={{ fontFamily: "Sevastopol Interface" }}
+                  >
+                    Username
+                  </label>
                   <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      className="text-2xl w-full px-4 py-3 bg-black/50 border border-green-500/50 rounded text-green-300"
-                      placeholder="your@email.com"
+                    type="text"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    required
+                    className="text-2xl w-full px-4 py-3 bg-black/50 border border-green-500/50 rounded text-green-300"
+                    placeholder="your_username"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label
+                  className="text-2xl block font-medium text-green-300 mb-2"
+                  style={{ fontFamily: "Sevastopol Interface" }}
+                >
+                  Email
+                </label>
+                <input
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                  className="text-2xl w-full px-4 py-3 bg-black/50 border border-green-500/50 rounded text-green-300"
+                  placeholder="your@email.com"
+                />
+              </div>
+
+              <div className="flex gap-4">
+                <div className="flex-1">
+                  <label
+                    className="text-2xl block font-medium text-green-300 mb-2"
+                    style={{ fontFamily: "Sevastopol Interface" }}
+                  >
+                    Password
+                  </label>
+                  <input
+                    type="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    required
+                    className="w-full px-4 py-3 bg-black/50 border border-green-500/50 rounded text-green-300 text-lg"
+                    placeholder="••••••••"
                   />
                 </div>
 
-                <div className="flex gap-4">
+                {/* 🚀 PUTTING THE BOX BACK HERE */}
+                {!isLogin && (
                   <div className="flex-1">
-                    <label className="text-2xl block font-medium text-green-300 mb-2" style={{ fontFamily: "Sevastopol Interface" }}>Password</label>
+                    <label
+                      className="text-2xl block font-medium text-green-300 mb-2"
+                      style={{ fontFamily: "Sevastopol Interface" }}
+                    >
+                      Confirm
+                    </label>
                     <input
-                        type="password"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                        className="w-full px-4 py-3 bg-black/50 border border-green-500/50 rounded text-green-300 text-lg"
-                        placeholder="••••••••"
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      required
+                      className="w-full px-4 py-3 bg-black/50 border border-green-500/50 rounded text-green-300 text-lg"
+                      placeholder="••••••••"
                     />
                   </div>
-
-                  {/* 🚀 PUTTING THE BOX BACK HERE */}
-                  {!isLogin && (
-                      <div className="flex-1">
-                        <label className="text-2xl block font-medium text-green-300 mb-2" style={{ fontFamily: "Sevastopol Interface" }}>Confirm</label>
-                        <input
-                            type="password"
-                            value={confirmPassword}
-                            onChange={(e) => setConfirmPassword(e.target.value)}
-                            required
-                            className="w-full px-4 py-3 bg-black/50 border border-green-500/50 rounded text-green-300 text-lg"
-                            placeholder="••••••••"
-                        />
-                      </div>
-                  )}
-                </div>
-
-                {!isLogin && (
-                    <>
-                      <div className="flex gap-4">
-                        <div className="flex-1">
-                          <label className="text-2xl block font-medium text-green-300 mb-2" style={{ fontFamily: "Sevastopol Interface" }}>First Name</label>
-                          <input
-                              type="text"
-                              value={firstName}
-                              onChange={(e) => setFirstName(e.target.value)}
-                              required
-                              className="text-2xl w-full px-4 py-3 bg-black/50 border border-green-500/50 rounded text-green-300"
-                          />
-                        </div>
-                        <div className="flex-1">
-                          <label className="text-2xl block font-medium text-green-300 mb-2" style={{ fontFamily: "Sevastopol Interface" }}>Last Name</label>
-                          <input
-                              type="text"
-                              value={lastName}
-                              onChange={(e) => setLastName(e.target.value)}
-                              required
-                              className="text-2xl w-full px-4 py-3 bg-black/50 border border-green-500/50 rounded text-green-300"
-                          />
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="text-2xl block font-medium text-green-300 mb-2" style={{ fontFamily: "Sevastopol Interface" }}>Date of Birth</label>
-                        <input
-                            type="date"
-                            value={dateOfBirth}
-                            onChange={(e) => setDateOfBirth(e.target.value)}
-                            required
-                            className="text-2xl w-full px-4 py-3 bg-black/50 border border-green-500/50 rounded text-green-300"
-                        />
-                      </div>
-                    </>
                 )}
-
-                {error && (
-                    <div className="bg-red-900/50 border border-red-500 text-red-300 px-4 py-3 rounded alien-glow text-lg">
-                      {error}
-                    </div>
-                )}
-
-                <button
-                    type="submit"
-                    disabled={loading}
-                    className="mt-4 text-3xl w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-black font-bold py-3 rounded transition duration-200 transform hover:scale-105 disabled:scale-100 alien-glow"
-                    style={{ fontFamily: "Sevastopol Interface" }}
-                >
-                  {loading ? "INITIALIZING..." : isLogin ? "ENTER" : "CREATE ACCOUNT"}
-                </button>
-              </form>
-
-              <div className="mt-6 text-center">
-                <button
-                    onClick={toggleMode}
-                    className="text-2xl text-green-300 hover:text-green-200 font-semibold alien-glow underline"
-                    style={{ fontFamily: "Sevastopol Interface" }}
-                >
-                  {isLogin ? "New user? Sign Up" : "Already registered? Access System"}
-                </button>
               </div>
+
+              {!isLogin && (
+                <>
+                  <div className="flex gap-4">
+                    <div className="flex-1">
+                      <label
+                        className="text-2xl block font-medium text-green-300 mb-2"
+                        style={{ fontFamily: "Sevastopol Interface" }}
+                      >
+                        First Name
+                      </label>
+                      <input
+                        type="text"
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        required
+                        className="text-2xl w-full px-4 py-3 bg-black/50 border border-green-500/50 rounded text-green-300"
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <label
+                        className="text-2xl block font-medium text-green-300 mb-2"
+                        style={{ fontFamily: "Sevastopol Interface" }}
+                      >
+                        Last Name
+                      </label>
+                      <input
+                        type="text"
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        required
+                        className="text-2xl w-full px-4 py-3 bg-black/50 border border-green-500/50 rounded text-green-300"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      className="text-2xl block font-medium text-green-300 mb-2"
+                      style={{ fontFamily: "Sevastopol Interface" }}
+                    >
+                      Date of Birth
+                    </label>
+                    <input
+                      type="date"
+                      value={dateOfBirth}
+                      onChange={(e) => setDateOfBirth(e.target.value)}
+                      required
+                      className="text-2xl w-full px-4 py-3 bg-black/50 border border-green-500/50 rounded text-green-300"
+                    />
+                  </div>
+                </>
+              )}
+
+              {error && (
+                <div className="bg-red-900/50 border border-red-500 text-red-300 px-4 py-3 rounded alien-glow text-lg">
+                  {error}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="mt-4 text-3xl w-full bg-green-600 hover:bg-green-700 disabled:bg-gray-600 text-black font-bold py-3 rounded transition duration-200 transform hover:scale-105 disabled:scale-100 alien-glow"
+                style={{ fontFamily: "Sevastopol Interface" }}
+              >
+                {loading
+                  ? "INITIALIZING..."
+                  : isLogin
+                  ? "ENTER"
+                  : "CREATE ACCOUNT"}
+              </button>
+            </form>
+
+            <div className="mt-6 text-center">
+              <button
+                onClick={toggleMode}
+                className="text-2xl text-green-300 hover:text-green-200 font-semibold alien-glow underline"
+                style={{ fontFamily: "Sevastopol Interface" }}
+              >
+                {isLogin
+                  ? "New user? Sign Up"
+                  : "Already registered? Access System"}
+              </button>
             </div>
           </div>
         </div>
-      </>
+      </div>
+    </>
   );
 }
 
