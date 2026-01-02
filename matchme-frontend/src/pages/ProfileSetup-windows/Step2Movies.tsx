@@ -184,7 +184,7 @@ function Step2Movies({
                   <div className="p-2">
                     <p
                       style={{ fontFamily: "Sevastopol Interface" }}
-                      className="text-sm"
+                      className="text-lg alien-glow mb-2"
                     >
                       {movie.title}
                     </p>
@@ -197,12 +197,12 @@ function Step2Movies({
                           profileData.likedMovies.includes(movie.title) ||
                           profileData.dislikedMovies.includes(movie.title)
                         }
-                        className="flex-1 border border-black px-2 py-1 text-xl hover:bg-green-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="flex-1 border border-black px-1 py-1 text-2xl hover:bg-green-200 disabled:opacity-50 disabled:cursor-not-allowed"
                         style={{ fontFamily: "Sevastopol Interface" }}
                       >
                         {profileData.likedMovies.includes(movie.title)
-                          ? "✓ LIKED"
-                          : "LIKE"}
+                          ? "✅"
+                          : "👍"}
                       </button>
 
                       <button
@@ -212,12 +212,12 @@ function Step2Movies({
                           profileData.dislikedMovies.includes(movie.title) ||
                           profileData.likedMovies.includes(movie.title)
                         }
-                        className="flex-1 border border-black px-2 py-1 text-xl hover:bg-red-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                        className="flex-1 border border-black px-1 py-1 text-2xl hover:bg-red-200 disabled:opacity-50 disabled:cursor-not-allowed"
                         style={{ fontFamily: "Sevastopol Interface" }}
                       >
                         {profileData.dislikedMovies.includes(movie.title)
-                          ? "✓ DISLIKED"
-                          : "DISLIKE"}
+                          ? "❌"
+                          : "👎"}
                       </button>
                     </div>
                   </div>
