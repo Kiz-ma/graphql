@@ -63,6 +63,13 @@ function Dashboard() {
             </button>
 
             <button
+              onClick={() => navigate("/EditProfile")}
+              className="mt-6 bg-red-600 hover:bg-red-700 text-white font-bold py-3 px-6 rounded-lg transition duration-200"
+            >
+              Edit Profile
+            </button>
+
+            <button
               onClick={() => navigate("/MainPage")}
               className="bg-pink-600 hover:bg-pink-700 text-white font-bold py-3 px-6 rounded-lg transition duration-200"
             >

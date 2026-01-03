@@ -5,6 +5,7 @@ import Dashboard from "./pages/Dashboard";
 import ProtectedRoute from "./components/protectedRoute";
 import ProfileSetup from "./pages/ProfileSetup";
 import MainPage from "./pages/MainPage";
+import EditProfile from "./pages/EditProfile";
 import { SocketProvider } from "./contexts/SocketContext";
 import SocketDebug from "./components/SocketDeubug";
 import Chat from "./pages/Chat";
@@ -22,6 +23,7 @@ function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/ProfileSetup" element={<ProfileSetup />} />
             <Route path="/MainPage" element={<MainPage />} />
+            <Route path="/EditProfile" element={<EditProfile />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/chat/:chatId" element={<Chat />} />
           </Route>
