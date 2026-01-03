@@ -12,9 +12,9 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
   };
 
   return (
-    <div className="w-full max-w-[1600px] mx-auto border-4 border-green-400 alien-glow p-8 my-4">
+    <div className="w-full max-w-[1600px] mx-auto border-4 border-green-400 alien-glow p-8 my-4 bg-black/80 backdrop-blur-sm">
       <h2
-        className="text-5xl mb-8 text-green-900 text-center"
+        className="text-5xl mb-8 text-green-400 text-center alien-glow"
         style={{ fontFamily: "Sevastopol Interface" }}
       >
         CREATE YOUR PROFILE
@@ -25,7 +25,7 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
         <div className="w-1/3">
           <div>
             <label
-              className="block mb-4 text-3xl font-bold text-green-600"
+              className="block mb-4 text-3xl font-bold text-green-400"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
               Profile Picture:
@@ -48,7 +48,7 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
             />
             <label
               htmlFor="profilePictureUpload"
-              className="border-4 border-black h-80 flex flex-col items-center justify-center cursor-pointer hover:bg-green-100 transition-colors relative group"
+              className="border-4 border-green-500 h-80 flex flex-col items-center justify-center cursor-pointer hover:bg-green-900/30 transition-colors relative group bg-black/50"
             >
               {profileData.profilePicture ? (
                 <>
@@ -58,10 +58,10 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
                     className="w-full h-full object-cover"
                   />
                   {/* Overlay hint on hover */}
-                  <div className="absolute inset-0 bg-black bg-opacity-50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                  <div className="absolute inset-0 bg-black bg-opacity-70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                     <p
                       style={{ fontFamily: "Sevastopol Interface" }}
-                      className="text-white text-2xl text-center px-4"
+                      className="text-green-300 text-2xl text-center px-4 alien-glow"
                     >
                       Click to change picture
                     </p>
@@ -71,19 +71,19 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
                 <div className="text-center">
                   <p
                     style={{ fontFamily: "Sevastopol Interface" }}
-                    className="text-3xl mb-2 text-green-600 font-bold"
+                    className="text-5xl mb-2 text-green-400 font-bold"
                   >
                     📷
                   </p>
                   <p
                     style={{ fontFamily: "Sevastopol Interface" }}
-                    className="text-2xl text-gray-600"
+                    className="text-2xl text-green-300"
                   >
                     Click to upload
                   </p>
                   <p
                     style={{ fontFamily: "Sevastopol Interface" }}
-                    className="text-xl text-gray-500 mt-2"
+                    className="text-xl text-green-500 mt-2"
                   >
                     Profile Picture
                   </p>
@@ -99,7 +99,7 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
             {/* Name Field */}
             <div>
               <label
-                className="block mb-2 text-3xl font-bold text-green-600"
+                className="block mb-2 text-3xl font-bold text-green-400"
                 style={{ fontFamily: "Sevastopol Interface" }}
               >
                 Name
@@ -112,13 +112,13 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
                   }
                 }}
                 required
-                className="w-full border-4 border-black p-4 text-2xl rounded-lg"
+                className="w-full border-4 border-green-500/50 bg-black/50 p-4 text-2xl rounded-lg text-green-300 placeholder-green-700 focus:border-green-400 focus:outline-none"
                 style={{ fontFamily: "Sevastopol Interface" }}
                 placeholder="John Match-me"
                 maxLength={50}
               />
               <p
-                className="text-lg mt-1 text-gray-600"
+                className="text-lg mt-1 text-green-500"
                 style={{ fontFamily: "Sevastopol Interface" }}
               >
                 {profileData.name.length}/50 characters
@@ -128,7 +128,7 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
             {/* Location Field */}
             <div>
               <label
-                className="block mb-2 text-3xl font-bold text-green-600"
+                className="block mb-2 text-3xl font-bold text-green-400"
                 style={{ fontFamily: "Sevastopol Interface" }}
               >
                 Location
@@ -141,13 +141,13 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
                   }
                 }}
                 required
-                className="w-full border-4 border-black p-4 text-2xl rounded-lg"
+                className="w-full border-4 border-green-500/50 bg-black/50 p-4 text-2xl rounded-lg text-green-300 placeholder-green-700 focus:border-green-400 focus:outline-none"
                 style={{ fontFamily: "Sevastopol Interface" }}
                 placeholder="Match-me city"
                 maxLength={100}
               />
               <p
-                className="text-lg mt-1 text-gray-600"
+                className="text-lg mt-1 text-green-500"
                 style={{ fontFamily: "Sevastopol Interface" }}
               >
                 {profileData.location.length}/100 characters
@@ -157,7 +157,7 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
             {/* Bio Field */}
             <div>
               <label
-                className="block mb-2 text-3xl font-bold text-green-600"
+                className="block mb-2 text-3xl font-bold text-green-400"
                 style={{ fontFamily: "Sevastopol Interface" }}
               >
                 Bio
@@ -170,14 +170,14 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
                   }
                 }}
                 required
-                className="w-full border-4 border-black p-4 text-xl rounded-lg"
+                className="w-full border-4 border-green-500/50 bg-black/50 p-4 text-2xl rounded-lg text-green-300 placeholder-green-700 focus:border-green-400 focus:outline-none"
                 style={{ fontFamily: "Sevastopol Interface" }}
                 placeholder="Tell us about yourself..."
                 rows={6}
                 maxLength={500}
               />
               <p
-                className="text-lg mt-1 text-gray-600"
+                className="text-lg mt-1 text-green-500"
                 style={{ fontFamily: "Sevastopol Interface" }}
               >
                 {profileData.bio.length}/500 characters
@@ -193,7 +193,7 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
                 !profileData.bio ||
                 !profileData.profilePicture
               }
-              className="mt-6 border-4 border-black px-8 py-3 hover:bg-black hover:text-white disabled:opacity-50 disabled:cursor-not-allowed text-2xl"
+              className="mt-6 border-4 border-green-500 bg-green-600 hover:bg-green-700 px-8 py-3 text-black hover:text-white disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-gray-700 text-2xl font-bold alien-glow transition-all transform hover:scale-105"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
               NEXT

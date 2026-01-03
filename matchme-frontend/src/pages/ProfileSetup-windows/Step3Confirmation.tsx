@@ -8,21 +8,20 @@ interface Step3Props {
 
 function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
   return (
-    <div className="w-full max-w-[1600px] mx-auto border-4 border-green-400 alien-glow p-8 my-4">
+    <div className="w-full max-w-[1600px] mx-auto border-4 border-green-400 alien-glow p-8 my-4 bg-black/80 backdrop-blur-sm">
       <h2
-        className="text-5xl mb-8 text-green-900 text-center"
+        className="text-5xl mb-8 text-green-400 text-center alien-glow"
         style={{ fontFamily: "Sevastopol Interface" }}
       >
         Profile overview
       </h2>
 
       <div className="flex gap-8 mb-8">
-        {/* Left Side - Profile Picture */}
         <div className="flex-shrink-0 w-[350px]">
           {profileData.profilePicture && (
             <div>
               <p
-                className="font-bold text-3xl mb-4 text-green-600"
+                className="font-bold text-3xl mb-4 text-green-400"
                 style={{ fontFamily: "Sevastopol Interface" }}
               >
                 Profile Picture:
@@ -30,17 +29,16 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
               <img
                 src={profileData.profilePicture}
                 alt="Profile"
-                className="w-64 h-64 object-cover border-4 border-black"
+                className="w-64 h-64 object-cover border-4 border-green-500"
               />
             </div>
           )}
 
-          {/* Movies Lists Below Picture */}
+          {/* Liked Movies*/}
           <div className="mt-8">
-            {/* Liked Movies - Green */}
             <div className="mb-6">
               <p
-                className="font-bold text-3xl mb-3 text-green-600"
+                className="font-bold text-3xl mb-3 text-green-400"
                 style={{ fontFamily: "Sevastopol Interface" }}
               >
                 Movies you like:
@@ -49,7 +47,7 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
                 {profileData.likedMovies.map((movie: string, index: number) => (
                   <li
                     key={index}
-                    className="text-xl text-green-600"
+                    className="text-xl text-green-300"
                     style={{ fontFamily: "Sevastopol Interface" }}
                   >
                     {movie}
@@ -58,10 +56,10 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
               </ul>
             </div>
 
-            {/* Disliked Movies - Red */}
+            {/* Disliked Movies*/}
             <div>
               <p
-                className="font-bold text-3xl mb-3 text-red-600"
+                className="font-bold text-3xl mb-3 text-orange-500 alien-glow-red"
                 style={{ fontFamily: "Sevastopol Interface" }}
               >
                 Movies you dislike:
@@ -71,7 +69,7 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
                   (movie: string, index: number) => (
                     <li
                       key={index}
-                      className="text-xl text-red-600"
+                      className="text-xl text-orange-400 alien-glow-red"
                       style={{ fontFamily: "Sevastopol Interface" }}
                     >
                       {movie}
@@ -88,13 +86,13 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
           {/* Name Field */}
           <div>
             <p
-              className="font-bold text-3xl mb-2 text-green-600"
+              className="font-bold text-3xl mb-2 text-green-400"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
               Name:
             </p>
             <div
-              className="border-4 border-black p-4 bg-white rounded-lg text-2xl w-full overflow-hidden"
+              className="border-4 border-green-500 p-4 bg-black/50 rounded-lg text-2xl w-full overflow-hidden text-green-300"
               style={{
                 fontFamily: "Sevastopol Interface",
                 wordBreak: "break-word",
@@ -107,13 +105,13 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
           {/* Location Field */}
           <div>
             <p
-              className="font-bold text-3xl mb-2 text-green-600"
+              className="font-bold text-3xl mb-2 text-green-400"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
               Location:
             </p>
             <div
-              className="border-4 border-black p-4 bg-white rounded-lg text-2xl w-full overflow-hidden"
+              className="border-4 border-green-500 p-4 bg-black/50 rounded-lg text-2xl w-full overflow-hidden text-green-300"
               style={{
                 fontFamily: "Sevastopol Interface",
                 wordBreak: "break-word",
@@ -126,13 +124,13 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
           {/* Bio Field - Fixed overflow */}
           <div>
             <p
-              className="font-bold text-3xl mb-2 text-green-600"
+              className="font-bold text-3xl mb-2 text-green-400"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
               Bio:
             </p>
             <div
-              className="border-4 border-black p-4 bg-white rounded-lg text-xl h-[300px] w-full overflow-y-auto overflow-x-hidden"
+              className="border-4 border-green-500 p-4 bg-black/50 rounded-lg text-xl h-[300px] w-full overflow-y-auto overflow-x-hidden text-green-300"
               style={{
                 fontFamily: "Sevastopol Interface",
                 wordBreak: "break-word",
@@ -150,14 +148,14 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
       <div className="flex gap-4 mt-8">
         <button
           onClick={onBack}
-          className="border-4 border-black px-8 py-3 hover:bg-black hover:text-white text-2xl"
+          className="border-4 border-green-500 bg-green-900/50 hover:bg-green-700 px-8 py-3 text-green-300 hover:text-white text-2xl font-bold alien-glow transition-all"
           style={{ fontFamily: "Sevastopol Interface" }}
         >
           BACK
         </button>
         <button
           onClick={onSubmit}
-          className="border-4 border-black px-8 py-3 hover:bg-black hover:text-white text-2xl"
+          className="border-4 border-green-500 bg-green-600 hover:bg-green-700 px-8 py-3 text-black hover:text-white text-2xl font-bold alien-glow transition-all transform hover:scale-105"
           style={{ fontFamily: "Sevastopol Interface" }}
         >
           CONFIRM PROFILE
