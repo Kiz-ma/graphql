@@ -29,7 +29,7 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
               <img
                 src={profileData.profilePicture}
                 alt="Profile"
-                className="w-64 h-64 object-cover border-4 border-green-500"
+                className="w-64 h-64 object-cover border-4 border-green-500 "
               />
             </div>
           )}

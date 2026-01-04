@@ -55,7 +55,7 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
                   <img
                     src={profileData.profilePicture}
                     alt="Profile preview"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover "
                   />
                   {/* Overlay hint on hover */}
                   <div className="absolute inset-0 bg-black bg-opacity-70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">

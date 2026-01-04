@@ -75,6 +75,12 @@ function Dashboard() {
             >
               Start Matching
             </button>
+            <button
+              onClick={() => navigate("/ViewProfile")}
+              className="bg-pink-200 hover:bg-pink-300 text-pink font-bold py-3 px-6 rounded-lg transition duration-200"
+            >
+              View profile
+            </button>
           </div>
         </div>
       </div>

@@ -9,6 +9,7 @@ import EditProfile from "./pages/EditProfile";
 import { SocketProvider } from "./contexts/SocketContext";
 import SocketDebug from "./components/SocketDeubug";
 import Chat from "./pages/Chat";
+import ViewProfile from "./pages/ViewProfile";
 
 function App() {
   return (
@@ -26,6 +27,7 @@ function App() {
             <Route path="/EditProfile" element={<EditProfile />} />
             <Route path="/chat" element={<Chat />} />
             <Route path="/chat/:chatId" element={<Chat />} />
+            <Route path="/ViewProfile" element={<ViewProfile />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/login" replace />} />
