@@ -150,6 +150,8 @@ export function setupSocketHandlers(io: Server) {
       }
     });
 
+
+    
     // Disconnect
     socket.on("disconnect", () => {
       console.log(`User disconnected: ${socket.email}`);

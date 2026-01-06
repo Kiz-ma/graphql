@@ -76,6 +76,12 @@ function Dashboard() {
               Start Matching
             </button>
             <button
+              onClick={() => navigate("/Chat")}
+              className="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition duration-200"
+            >
+              CHAT
+            </button>
+            <button
               onClick={() => navigate("/ViewProfile")}
               className="bg-pink-200 hover:bg-pink-300 text-pink font-bold py-3 px-6 rounded-lg transition duration-200"
             >

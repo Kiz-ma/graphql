@@ -18,8 +18,10 @@ function ChatPage() {
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [messageInput, setMessageInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);  //Typing indicator state
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
+ const typingTimeoutRef = useRef<number | null>(null);
   const currentUserId = parseInt(localStorage.getItem("user") || "1");
 
   // Load all chats on mount
@@ -81,12 +83,54 @@ function ChatPage() {
       });
     };
 
-    socket.on(SocketEvents.NEW_MESSAGE, handleNewMessage);
+    // Handle user coming online
+    const handleUserOnline = (data: { userId: number }) => {
+      console.log("🟢 User came online:", data.userId);
+      
+      if (selectedUser && selectedUser.id === data.userId) {
+        setSelectedUser({ ...selectedUser, isOnline: true });
+      }
+    };
 
+    // Handle user going offline
+    const handleUserOffline = (data: { userId: number }) => {
+      console.log("⚫ User went offline:", data.userId);
+      
+      if (selectedUser && selectedUser.id === data.userId) {
+        setSelectedUser({ ...selectedUser, isOnline: false });
+      }
+    };
+
+    // 🆕 NEW: Handle typing indicator
+    const handleUserTyping = (data: { chatId: string; userId: number }) => {
+      if (selectedChat && data.chatId === selectedChat.id && data.userId !== currentUserId) {
+        setIsTyping(true);
+      }
+    };
+
+    // 🆕 NEW: Handle stopped typing
+    const handleUserStoppedTyping = (data: { chatId: string; userId: number }) => {
+      if (selectedChat && data.chatId === selectedChat.id && data.userId !== currentUserId) {
+        setIsTyping(false);
+      }
+    };
+
+    // Register all event listeners
+    socket.on(SocketEvents.NEW_MESSAGE, handleNewMessage);
+    socket.on("user_online", handleUserOnline);
+    socket.on("user_offline", handleUserOffline);
+    socket.on("user_typing", handleUserTyping);           
+    socket.on("user_stopped_typing", handleUserStoppedTyping);  
+
+    // Cleanup when component unmounts
     return () => {
       socket.off(SocketEvents.NEW_MESSAGE, handleNewMessage);
+      socket.off("user_online", handleUserOnline);
+      socket.off("user_offline", handleUserOffline);
+      socket.off("user_typing", handleUserTyping);          
+      socket.off("user_stopped_typing", handleUserStoppedTyping);  
     };
-  }, [socket, selectedChat, currentUserId]);
+  }, [socket, selectedChat, selectedUser, currentUserId]);
 
   const loadChats = async () => {
     try {
@@ -100,65 +144,91 @@ function ChatPage() {
     }
   };
 
-const loadChatById = async (chatId: string) => {
-  setIsLoadingMessages(true);
+  const loadChatById = async (chatId: string) => {
+    setIsLoadingMessages(true);
 
-  try {
-    // Find chat from existing chats
-    const chat = chats.find((c) => c.id === chatId);
+    try {
+      // Find chat from existing chats
+      const chat = chats.find((c) => c.id === chatId);
 
-    if (!chat) {
-      console.error("Chat not found:", chatId);
+      if (!chat) {
+        console.error("Chat not found:", chatId);
+        setIsLoadingMessages(false);
+        return;
+      }
+
+      setSelectedChat(chat);
+
+      // Load user info
+      const otherUserId = chat.participants.find((p) => p !== currentUserId);
+      if (otherUserId) {
+        const userData = await chatService.getUserById(otherUserId);
+        setSelectedUser(userData);
+      }
+
+      // Load messages from database
+      const dbMessages = await chatService.getMessages(chatId);
+
+      // Convert database format to frontend format
+      const formattedMessages: Message[] = dbMessages.map((msg) => ({
+        id: msg.id,
+        chatId: msg.chatId,
+        senderId: msg.senderId,
+        recipientId: msg.recipientId,
+        content: msg.content,
+        timestamp: msg.timestamp,
+        read: msg.read || false,
+        fileUrl: msg.fileUrl,
+        fileType: msg.fileType,
+      }));
+
+      setMessages(formattedMessages);
+
+      // Mark chat as read
+      await chatService.markChatAsRead(chatId);
+
+      // Clear unread count in UI
+      setChats((prevChats) =>
+        prevChats.map((chat) =>
+          chat.id === chatId ? { ...chat, unreadCount: 0 } : chat
+        )
+      );
+    } catch (error) {
+      console.error("Error loading messages:", error);
+      setMessages([]);
+    } finally {
       setIsLoadingMessages(false);
-      return;
     }
-
-    setSelectedChat(chat);
-
-    // Load user info
-    const otherUserId = chat.participants.find((p) => p !== currentUserId);
-    if (otherUserId) {
-      const userData = await chatService.getUserById(otherUserId);
-      setSelectedUser(userData);
-    }
-
-    // Load messages from database
-    const dbMessages = await chatService.getMessages(chatId);
-
-    // Convert database format to frontend format
-    const formattedMessages: Message[] = dbMessages.map((msg) => ({
-      id: msg.id,
-      chatId: msg.chatId,
-      senderId: msg.senderId,
-      recipientId: msg.recipientId,
-      content: msg.content,
-      timestamp: msg.timestamp,
-      read: msg.read || false,
-      fileUrl: msg.fileUrl,
-      fileType: msg.fileType,
-    }));
-
-    setMessages(formattedMessages);
-
-    // Mark chat as read
-    await chatService.markChatAsRead(chatId);
-
-    // Clear unread count in UI
-    setChats((prevChats) =>
-      prevChats.map((chat) =>
-        chat.id === chatId ? { ...chat, unreadCount: 0 } : chat
-      )
-    );
-  } catch (error) {
-    console.error("Error loading messages:", error);
-    setMessages([]);
-  } finally {
-    setIsLoadingMessages(false);
-  }
-};
+  };
 
   const handleChatClick = (chat: Chat) => {
     navigate(`/chat/${chat.id}`);
+  };
+
+  //Handle input change and emit typing events
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setMessageInput(e.target.value);
+
+    if (socket && selectedChat && selectedUser) {
+      // Emit typing event
+      socket.emit("start_typing", {
+        chatId: selectedChat.id,
+        recipientId: selectedUser.id,
+      });
+
+      // Clear previous timeout
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+
+      // Set timeout to emit stopped typing after 1 second
+      typingTimeoutRef.current = setTimeout(() => {
+        socket.emit("stop_typing", {
+          chatId: selectedChat.id,
+          recipientId: selectedUser.id,
+        });
+      }, 1000);
+    }
   };
 
   const handleSendMessage = async () => {
@@ -174,6 +244,17 @@ const loadChatById = async (chatId: string) => {
 
     try {
       setSending(true);
+
+      //Emit stopped typing before sending
+      socket.emit("stop_typing", {
+        chatId: selectedChat.id,
+        recipientId: selectedUser.id,
+      });
+      
+      //Clear timeout
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
 
       // Send via Socket.io
       socket.emit(SocketEvents.SEND_MESSAGE, {
@@ -275,12 +356,19 @@ const loadChatById = async (chatId: string) => {
                   >
                     {selectedUser.name}
                   </h3>
-                  {selectedUser.isOnline && (
+                  {selectedUser.isOnline ? (
                     <p
                       className="text-sm text-green-600"
                       style={{ fontFamily: "impact" }}
                     >
                       🟢 ONLINE
+                    </p>
+                  ) : (
+                    <p
+                      className="text-sm text-gray-500"
+                      style={{ fontFamily: "impact" }}
+                    >
+                      ⚫ OFFLINE
                     </p>
                   )}
                 </div>
@@ -303,6 +391,21 @@ const loadChatById = async (chatId: string) => {
                         isOwn={message.senderId === currentUserId}
                       />
                     ))}
+                    
+                    {/*Typing indicator */}
+                    {isTyping && (
+                      <div className="flex justify-start">
+                        <div className="bg-white p-3 border-4 border-black">
+                          <p
+                            style={{ fontFamily: "impact" }}
+                            className="text-sm text-gray-600"
+                          >
+                            typing...
+                          </p>
+                        </div>
+                      </div>
+                    )}
+                    
                     <div ref={messagesEndRef} />
                   </>
                 )}
@@ -314,7 +417,7 @@ const loadChatById = async (chatId: string) => {
                   <input
                     type="text"
                     value={messageInput}
-                    onChange={(e) => setMessageInput(e.target.value)}
+                    onChange={handleInputChange} 
                     onKeyPress={handleKeyPress}
                     placeholder="Type a message..."
                     disabled={sending || !isConnected}
@@ -393,12 +496,20 @@ function ChatListItem({
       }`}
     >
       <div className="flex items-center gap-3">
-        <div className="w-14 h-14 rounded-full border-2 border-black overflow-hidden flex-shrink-0">
-          <img
-            src={user.profilePicture}
-            alt={user.name}
-            className="w-full h-full object-cover"
-          />
+        {/* WRAPPED in relative div for green dot positioning */}
+        <div className="relative">
+          <div className="w-14 h-14 rounded-full border-2 border-black overflow-hidden flex-shrink-0">
+            <img
+              src={user.profilePicture}
+              alt={user.name}
+              className="w-full h-full object-cover"
+            />
+          </div>
+          
+          {/* GREEN DOT when user is online */}
+          {user.isOnline && (
+            <div className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 border-2 border-white rounded-full" />
+          )}
         </div>
 
         <div className="flex-1 min-w-0">
@@ -439,6 +550,39 @@ interface MessageBubbleProps {
 }
 
 function MessageBubble({ message, isOwn }: MessageBubbleProps) {
+  //mart timestamp formatting
+  const formatTimestamp = (timestamp: string) => {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
+
+    // Today - show time only
+    if (diffInHours < 24 && date.getDate() === now.getDate()) {
+      return date.toLocaleTimeString("en-US", {
+        hour: "numeric",
+        minute: "2-digit",
+      });
+    }
+
+    // This week (last 7 days) - show day and time
+    if (diffInHours < 168) {
+      return date.toLocaleDateString("en-US", {
+        weekday: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+    }
+
+    // Older - show full date
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  };
+
   return (
     <div className={`flex ${isOwn ? "justify-end" : "justify-start"}`}>
       <div
@@ -453,10 +597,7 @@ function MessageBubble({ message, isOwn }: MessageBubbleProps) {
           style={{ fontFamily: "impact" }}
           className="text-xs text-gray-600 mt-1"
         >
-          {new Date(message.timestamp).toLocaleTimeString("en-US", {
-            hour: "numeric",
-            minute: "2-digit",
-          })}
+          {formatTimestamp(message.timestamp)}
         </p>
       </div>
     </div>
