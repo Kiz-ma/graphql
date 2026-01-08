@@ -16,7 +16,7 @@ function EditProfile() {
     name: "",
     location: "",
     bio: "",
-    profilePicture: "",
+    profilePicture: null,
     likedMovies: [],
     dislikedMovies: [],
   });
