@@ -20,7 +20,7 @@ interface AuthResponse {
 }
 
 const USER_API = "http://localhost:9090/api/users";
-const AUTH_API = "http://localhost:9090/auth";
+const AUTH_API = "http://localhost:9090/api/auth";
 
 const USE_MOCK = false; // ← Set to false to use real backend
 

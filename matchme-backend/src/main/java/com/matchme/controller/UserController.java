@@ -31,6 +31,13 @@ public class UserController {
     }
 
     @CrossOrigin(origins = "http://localhost:3000")
+    @PostMapping("/register")
+    public ResponseEntity<?> registerUser(@Valid @RequestBody UserRegistrationDto dto) {
+        User user = userService.registerUser(dto);
+        return ResponseEntity.ok().body(Map.of("message", "User registered successfully"));
+    }
+
+    @CrossOrigin(origins = "http://localhost:3000")
     @GetMapping("/me")
     public ResponseEntity<?> getMyProfile(Principal principal) {
         if (principal == null)
