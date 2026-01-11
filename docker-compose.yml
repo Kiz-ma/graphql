@@ -22,6 +22,8 @@ services:
       - db
     environment:
       SPRING_PROFILES_ACTIVE: docker
+    volumes:
+      - ./user-photos:/app/user-photos
 
   chat-backend:
     build: ./matchme-frontend/chat-backend

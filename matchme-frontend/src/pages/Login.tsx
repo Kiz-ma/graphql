@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { authService } from "../services/authService";
 import AlienBackground from "../components/alien-background";
 import "../styles/crt-effect.css";
+import axios from "axios";
 
 interface LoginProps {
   initialMode?: boolean;
@@ -73,12 +74,24 @@ function Login({ initialMode = true }: LoginProps) {
       (window as any).reconnectSocket?.();
 
       navigate("/dashboard");
-    } catch (err) {
-      setError(
-          err instanceof Error
-              ? err.message
-              : `${isLogin ? "Login" : "Registration"} failed. Please try again.`
-      );
+    } catch (err: unknown) {
+      let errorMessage = "SYSTEM ERROR: ACTION FAILED";
+
+      if (axios.isAxiosError(err)) {
+        if (err.response?.data?.error) {
+          errorMessage = err.response.data.error;
+        }
+        else if (typeof err.response?.data === 'string') {
+          errorMessage = err.response.data;
+        }
+        else {
+          errorMessage = err.message;
+        }
+      } else if (err instanceof Error) {
+        errorMessage = err.message;
+      }
+
+      setError(errorMessage.toUpperCase());
     } finally {
       setLoading(false);
     }

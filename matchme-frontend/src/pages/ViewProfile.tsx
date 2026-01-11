@@ -1,31 +1,50 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import AlienBackground from "../components/alien-background";
-import type { ProfileData } from "./ProfileSetup";
 import "../styles/crt-effect.css";
+import {userService} from "../api/userService.ts";
+
+interface DisplayProfile {
+  name: string;
+  location: string;
+  bio: string;
+  profilePicture: string | null; // Changed to string
+  likedMovies: string[];
+  dislikedMovies: string[];
+}
 
 function ViewProfile() {
   const navigate = useNavigate();
-  const [profileData, setProfileData] = useState<ProfileData | null>(null);
+  const [profileData, setProfileData] = useState<DisplayProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const getDisplayImage = (pic: File | string | null): string | undefined => {
-    if (!pic) return undefined;
-    if (pic instanceof File) {
-      return URL.createObjectURL(pic);
-    }
-    return pic.toString(); // Forces String wrapper into primitive string
+  const getDisplayImage = (picFilename: string | null) => {
+    if (!picFilename) return "/default-alien-avatar.png";
+    return `http://localhost:9090/user-photos/${picFilename}`;
   };
 
   useEffect(() => {
-    // Load profile from localStorage
-    const savedProfile = localStorage.getItem("profile");
+    const fetchProfile = async () => {
+      try {
+        setLoading(true);
+        const data = await userService.getMyProfile();
 
-    if (savedProfile) {
-      setProfileData(JSON.parse(savedProfile));
-    }
-
-    setLoading(false);
+        setProfileData({
+          name: `${data.firstName} ${data.lastName}`,
+          profilePicture: data.profilePictureUrl,
+          location: data.location || "Unknown",
+          likedMovies: data.likedMovies || [],
+          dislikedMovies: data.dislikedMovies || [],
+          bio: data.bio || ""
+        });
+      } catch (err) {
+        console.error("Fetch failed:", err);
+        setProfileData(null);
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchProfile();
   }, []);
 
   if (loading) {
@@ -128,8 +147,8 @@ function ViewProfile() {
                         </p>
                         <img
                             src={getDisplayImage(profileData.profilePicture)}
-                            alt="Profile"
-                            className="w-64 h-64 object-cover border-4 border-green-500"
+                            className="border-4 border-green-500 alien-glow"
+                            alt="User Profile"
                         />
                       </div>
                   )}
