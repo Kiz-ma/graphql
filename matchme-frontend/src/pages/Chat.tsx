@@ -18,10 +18,11 @@ function ChatPage() {
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [messageInput, setMessageInput] = useState("");
   const [sending, setSending] = useState(false);
-  const [isTyping, setIsTyping] = useState(false);  //Typing indicator state
+  const [isTyping, setIsTyping] = useState(false);
+  const [onlineUsers, setOnlineUsers] = useState<Set<number>>(new Set()); 
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
- const typingTimeoutRef = useRef<number | null>(null);
+  const typingTimeoutRef = useRef<number | null>(null);
   const currentUserId = parseInt(localStorage.getItem("user") || "1");
 
   // Load all chats on mount
@@ -83,34 +84,57 @@ function ChatPage() {
       });
     };
 
-    // Handle user coming online
+    // Handle user coming online - track in global state
     const handleUserOnline = (data: { userId: number }) => {
       console.log("🟢 User came online:", data.userId);
-      
+
+      // Add to global online users set
+      setOnlineUsers((prev) => new Set(prev).add(data.userId));
+
+      // Also update selected user if it's them
       if (selectedUser && selectedUser.id === data.userId) {
         setSelectedUser({ ...selectedUser, isOnline: true });
       }
     };
 
-    // Handle user going offline
+    // Handle user going offline - track in global state
     const handleUserOffline = (data: { userId: number }) => {
       console.log("⚫ User went offline:", data.userId);
-      
+
+      // Remove from global online users set
+      setOnlineUsers((prev) => {
+        const updated = new Set(prev);
+        updated.delete(data.userId);
+        return updated;
+      });
+
+      // Also update selected user if it's them
       if (selectedUser && selectedUser.id === data.userId) {
         setSelectedUser({ ...selectedUser, isOnline: false });
       }
     };
 
-    // 🆕 NEW: Handle typing indicator
+    // Handle typing indicator
     const handleUserTyping = (data: { chatId: string; userId: number }) => {
-      if (selectedChat && data.chatId === selectedChat.id && data.userId !== currentUserId) {
+      if (
+        selectedChat &&
+        data.chatId === selectedChat.id &&
+        data.userId !== currentUserId
+      ) {
         setIsTyping(true);
       }
     };
 
-    // 🆕 NEW: Handle stopped typing
-    const handleUserStoppedTyping = (data: { chatId: string; userId: number }) => {
-      if (selectedChat && data.chatId === selectedChat.id && data.userId !== currentUserId) {
+    // Handle stopped typing
+    const handleUserStoppedTyping = (data: {
+      chatId: string;
+      userId: number;
+    }) => {
+      if (
+        selectedChat &&
+        data.chatId === selectedChat.id &&
+        data.userId !== currentUserId
+      ) {
         setIsTyping(false);
       }
     };
@@ -119,16 +143,16 @@ function ChatPage() {
     socket.on(SocketEvents.NEW_MESSAGE, handleNewMessage);
     socket.on("user_online", handleUserOnline);
     socket.on("user_offline", handleUserOffline);
-    socket.on("user_typing", handleUserTyping);           
-    socket.on("user_stopped_typing", handleUserStoppedTyping);  
+    socket.on("user_typing", handleUserTyping);
+    socket.on("user_stopped_typing", handleUserStoppedTyping);
 
     // Cleanup when component unmounts
     return () => {
       socket.off(SocketEvents.NEW_MESSAGE, handleNewMessage);
       socket.off("user_online", handleUserOnline);
       socket.off("user_offline", handleUserOffline);
-      socket.off("user_typing", handleUserTyping);          
-      socket.off("user_stopped_typing", handleUserStoppedTyping);  
+      socket.off("user_typing", handleUserTyping);
+      socket.off("user_stopped_typing", handleUserStoppedTyping);
     };
   }, [socket, selectedChat, selectedUser, currentUserId]);
 
@@ -205,7 +229,7 @@ function ChatPage() {
     navigate(`/chat/${chat.id}`);
   };
 
-  //Handle input change and emit typing events
+  // Handle input change and emit typing events
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setMessageInput(e.target.value);
 
@@ -245,13 +269,13 @@ function ChatPage() {
     try {
       setSending(true);
 
-      //Emit stopped typing before sending
+      // Emit stopped typing before sending
       socket.emit("stop_typing", {
         chatId: selectedChat.id,
         recipientId: selectedUser.id,
       });
-      
-      //Clear timeout
+
+      // Clear timeout
       if (typingTimeoutRef.current) {
         clearTimeout(typingTimeoutRef.current);
       }
@@ -330,6 +354,9 @@ function ChatPage() {
                   currentUserId={currentUserId}
                   isSelected={selectedChat?.id === chat.id}
                   onClick={() => handleChatClick(chat)}
+                  isUserOnline={onlineUsers.has(
+                    chat.participants.find((p) => p !== currentUserId) || 0
+                  )} // 🆕 Pass online status
                 />
               ))
             )}
@@ -391,8 +418,8 @@ function ChatPage() {
                         isOwn={message.senderId === currentUserId}
                       />
                     ))}
-                    
-                    {/*Typing indicator */}
+
+                    {/* Typing indicator */}
                     {isTyping && (
                       <div className="flex justify-start">
                         <div className="bg-white p-3 border-4 border-black">
@@ -405,7 +432,7 @@ function ChatPage() {
                         </div>
                       </div>
                     )}
-                    
+
                     <div ref={messagesEndRef} />
                   </>
                 )}
@@ -417,7 +444,7 @@ function ChatPage() {
                   <input
                     type="text"
                     value={messageInput}
-                    onChange={handleInputChange} 
+                    onChange={handleInputChange}
                     onKeyPress={handleKeyPress}
                     placeholder="Type a message..."
                     disabled={sending || !isConnected}
@@ -465,6 +492,7 @@ interface ChatListItemProps {
   currentUserId: number;
   isSelected: boolean;
   onClick: () => void;
+  isUserOnline: boolean; //New prop to track online status
 }
 
 function ChatListItem({
@@ -472,6 +500,7 @@ function ChatListItem({
   currentUserId,
   isSelected,
   onClick,
+  isUserOnline, //Use this instead of user.isOnline
 }: ChatListItemProps) {
   const [user, setUser] = useState<ChatUser | null>(null);
 
@@ -505,9 +534,9 @@ function ChatListItem({
               className="w-full h-full object-cover"
             />
           </div>
-          
-          {/* GREEN DOT when user is online */}
-          {user.isOnline && (
+
+          {/* Use isUserOnline prop instead of user.isOnline */}
+          {isUserOnline && (
             <div className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 border-2 border-white rounded-full" />
           )}
         </div>
@@ -550,7 +579,7 @@ interface MessageBubbleProps {
 }
 
 function MessageBubble({ message, isOwn }: MessageBubbleProps) {
-  //mart timestamp formatting
+  // Smart timestamp formatting
   const formatTimestamp = (timestamp: string) => {
     const date = new Date(timestamp);
     const now = new Date();
