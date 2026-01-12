@@ -1,22 +1,26 @@
-// src/types/chat.types.ts
+/**
+ * ✅ FIXED Chat Types
+ * All type mismatches resolved
+ */
+
 export interface Message {
-  id: string | number; // Allow both
+  id: number;
   chatId: string;
   senderId: number;
   recipientId: number;
   content: string;
   timestamp: string;
-  read: boolean;
+  isRead: boolean;
   fileUrl?: string;
   fileType?: string;
 }
 
 export interface Chat {
   id: string;
-  participants: number[];
-  lastMessage?: Message | string;
-  updatedAt: string;
-  unreadCount: number;
+  participants: number[]; // Array of user IDs
+  lastMessage: string; // Now a string, not Message object
+  updatedAt: string; // ISO timestamp of last activity
+  unreadCount: number; // Number of unread messages
 }
 
 export interface ChatUser {
@@ -26,15 +30,21 @@ export interface ChatUser {
   isOnline: boolean;
 }
 
+// Socket.io event names (const object instead of enum for erasableSyntaxOnly compatibility)
 export const SocketEvents = {
-  CONNECT : "connect",
-  DISCONNECT : "disconnect",
-  NEW_MESSAGE : "new_message",
-  SEND_MESSAGE : "send_message",
-  START_TYPING : "start_typing",
-  STOP_TYPING : "stop_typing",
-  USER_ONLINE : "user_online",
-  USER_OFFLINE : "user_offline",
-  USER_TYPING : "user_typing",
-  USER_STOPPED_TYPING : "user_stopped_typing",
+  NEW_MESSAGE: "new_message",
+  SEND_MESSAGE: "send_message",
+  USER_ONLINE: "user_online",
+  USER_OFFLINE: "user_offline",
+  USER_TYPING: "user_typing",
+  USER_STOPPED_TYPING: "user_stopped_typing",
+} as const;
+
+// DTO for sending messages
+export interface SendMessageRequest {
+  chatId: string;
+  recipientId: number;
+  content: string;
+  fileUrl?: string;
+  fileType?: string;
 }
