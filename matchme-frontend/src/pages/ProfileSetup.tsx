@@ -5,15 +5,7 @@ import Step2Movies from "./ProfileSetup-windows/Step2Movies";
 import Step3Confirmation from "./ProfileSetup-windows/Step3Confirmation";
 import AlienBackground from "../components/alien-background";
 import "../styles/crt-effect.css";
-
-export interface ProfileData {
-  name: string;
-  location: string;
-  bio: string;
-  profilePicture: File | null;
-  likedMovies: number[];
-  dislikedMovies: number[];
-}
+import type { ProfileData, Movie } from "../types/types";
 
 function ProfileSetup() {
   const navigate = useNavigate();
@@ -42,28 +34,28 @@ function ProfileSetup() {
     setLoading(true);
     setErrorMessage(null);
 
-    const token = localStorage.getItem("authToken"); // or authService.getToken()
+    const token = localStorage.getItem("authToken");
     if (!token) {
       setErrorMessage("CRITICAL ERROR: No authentication token found.");
+      setLoading(false);
       return;
     }
 
-    const formData = new FormData();
-
-    // Package the profile info into a JSON Blob
+    // 1. Prepare the JSON DTO
     const profileDto = {
-      name: profileData.name,
+      firstName: profileData.name.split(" ")[0] || "",
+      lastName: profileData.name.split(" ").slice(1).join(" ") || "",
       location: profileData.location,
       bio: profileData.bio,
-      likedMovies: profileData.likedMovies,
-      dislikedMovies: profileData.dislikedMovies
+      // Convert Movie objects back to IDs for the backend
+      likedMovies: profileData.likedMovies.map((m: Movie) => Number(m.id)),
+      dislikedMovies: profileData.dislikedMovies.map((m: Movie) => Number(m.id))
     };
 
-    formData.append("data", new Blob([JSON.stringify(profileDto)], {
-      type: "application/json"
-    }));
+    // 2. Build FormData (Fixed duplicate declaration)
+    const formData = new FormData();
+    formData.append("data", new Blob([JSON.stringify(profileDto)], { type: "application/json" }));
 
-    // Append the image if it exists
     if (profileData.profilePicture instanceof File) {
       formData.append("image", profileData.profilePicture);
     }
@@ -73,7 +65,7 @@ function ProfileSetup() {
         method: "PATCH",
         headers: {
           "Authorization": `Bearer ${token}`,
-          // Note: Do NOT set Content-Type header here
+          // Browser automatically sets multi-part boundary
         },
         body: formData,
       });
@@ -89,9 +81,9 @@ function ProfileSetup() {
 
       navigate("/ViewProfile");
     } catch (error: any) {
-      setErrorMessage(error.message); // ✅ Use it here
+      setErrorMessage(error.message);
     } finally {
-      setLoading(false); // ✅ Turn off loading spinner/disabled state
+      setLoading(false);
     }
   };
 
@@ -101,13 +93,13 @@ function ProfileSetup() {
         <div className="min-h-screen p-8 relative z-10">
           <div className="max-w-7xl mx-auto">
             <div className="mb-8">
-              <p className="text-3xl text-green-400 alien-glow" style={{ fontFamily: "Sevastopol Interface" }}>
+              <p className="text-3xl text-green-400 alien-glow font-sevastopol">
                 Step {currentStep} of 3: Profile Setup
               </p>
             </div>
 
             {errorMessage && (
-                <div className="mb-4 p-4 bg-red-900/40 border border-red-500 text-red-200 alien-glow">
+                <div className="mb-4 p-4 bg-red-900/40 border border-red-500 text-red-200 alien-glow font-sevastopol">
                   CRITICAL ERROR: {errorMessage}
                 </div>
             )}
@@ -137,7 +129,7 @@ function ProfileSetup() {
                       onBack={handleBack}
                   />
                   {loading && (
-                      <p className="text-green-500 mt-4 text-center animate-pulse" style={{ fontFamily: "Sevastopol Interface" }}>
+                      <p className="text-green-500 mt-4 text-center animate-pulse font-sevastopol">
                         TRANSMITTING TO SEVASTOPOL SERVER...
                       </p>
                   )}

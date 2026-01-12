@@ -1,4 +1,4 @@
-import type { ProfileData } from "../ProfileSetup";
+import type { ProfileData } from "../../types/types.ts";
 
 interface Step1props {
   profileData: ProfileData;
@@ -13,10 +13,18 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
   };
 
   // Safe helper to convert File/string to a primitive string for the <img> tag
-  const getPreviewUrl = (pic: File | string | null): string | undefined => {
-    if (!pic) return undefined;
-    if (pic instanceof File) return URL.createObjectURL(pic);
-    return pic.toString(); // Fixes String wrapper vs string primitive error
+  const getPreviewUrl = () => {
+    const pic = profileData.profilePicture;
+
+    if (!pic) return "/default-alien-avatar.png";
+
+    // If it's a new file from the input
+    if (pic instanceof File) {
+      return URL.createObjectURL(pic);
+    }
+
+    // If it's an existing filename string from the backend
+    return `http://localhost:9090/user-photos/${pic}`;
   };
 
   return (
@@ -43,11 +51,7 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1props) {
             <label htmlFor="profilePictureUpload" className="border-4 border-green-500 h-80 flex flex-col items-center justify-center cursor-pointer hover:bg-green-900/30 transition-colors relative group bg-black/50">
               {profileData.profilePicture ? (
                   <>
-                    <img
-                        src={getPreviewUrl(profileData.profilePicture)}
-                        alt="Profile preview"
-                        className="w-full h-full object-cover"
-                    />
+                    <img src={getPreviewUrl()} alt="Preview" />
                     <div className="absolute inset-0 bg-black bg-opacity-70 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center text-center px-4">
                       <p className="text-green-300 text-2xl alien-glow" style={{ fontFamily: "Sevastopol Interface" }}>
                         Click to change picture

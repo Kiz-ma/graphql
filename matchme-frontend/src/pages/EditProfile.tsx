@@ -4,14 +4,17 @@ import Step1BasicInfo from "./ProfileSetup-windows/Step1basicInfo";
 import Step2Movies from "./ProfileSetup-windows/Step2Movies";
 import Step3Confirmation from "./ProfileSetup-windows/Step3Confirmation";
 import AlienBackground from "../components/alien-background";
-import type { ProfileData } from "./ProfileSetup";
+import { userService } from "../api/userService.ts";
 import "../styles/crt-effect.css";
-
-//!!!!!!EVERYTHING IS TEMPORARY, NEEDS TO BE CHANGED LATER TO WORK WITH BACKEND!!!!!!\\
+import type {ProfileData} from "../types/types.ts";
 
 function EditProfile() {
   const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+  const [hasProfile, setHasProfile] = useState(false);
+
   const [profileData, setProfileData] = useState<ProfileData>({
     name: "",
     location: "",
@@ -20,25 +23,81 @@ function EditProfile() {
     likedMovies: [],
     dislikedMovies: [],
   });
-  const [loading, setLoading] = useState(true);
-  const [hasProfile, setHasProfile] = useState(false);
 
   useEffect(() => {
+    const fetchExistingProfile = async () => {
+      try {
+        setLoading(true);
+        const data = await userService.getMyProfile();
 
-    // Load existing profile from localStorage
-    const savedProfile = localStorage.getItem("profile");
+        if (data) {
+          setProfileData({
+            name: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
+            location: data.location || "",
+            bio: data.bio || "",
+            profilePicture: data.profilePictureUrl || null, // Existing filename string
+            likedMovies: data.likedMovies || [],
+            dislikedMovies: data.dislikedMovies || [],
+          });
+          setHasProfile(true);
+        }
+      } catch (err) {
+        console.error("Failed to load profile:", err);
+        setHasProfile(false);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-    if (savedProfile) {
-      setProfileData(JSON.parse(savedProfile));
-      setHasProfile(true);
-    } else {
-
-      // No profile exists, redirect to create one
-      setHasProfile(false);
-    }
-
-    setLoading(false);
+    fetchExistingProfile();
   }, []);
+
+  const handleSubmit = async () => {
+    setSubmitting(true);
+    const token = localStorage.getItem("authToken");
+
+    try {
+      const formData = new FormData();
+
+      // 1. Prepare JSON Data
+      const profileDto = {
+        firstName: profileData.name.split(" ")[0] || "",
+        lastName: profileData.name.split(" ").slice(1).join(" ") || "",
+        location: profileData.location,
+        bio: profileData.bio,
+        likedMovies: profileData.likedMovies.map(m => Number(m.id)),
+        dislikedMovies: profileData.dislikedMovies.map(m => Number(m.id))
+      };
+
+      formData.append("data", new Blob([JSON.stringify(profileDto)], {
+        type: "application/json"
+      }));
+
+      // 2. Handle Image
+      // Only append if profilePicture is a new File object (from picker)
+      if (profileData.profilePicture instanceof File) {
+        formData.append("image", profileData.profilePicture);
+      }
+
+      const response = await fetch("http://localhost:9090/api/users/me", {
+        method: "PATCH",
+        headers: {
+          "Authorization": `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      if (!response.ok) throw new Error("Update failed");
+
+      alert("SYSTEM UPDATE COMPLETE: Profile Reconfigured.");
+      navigate("/ViewProfile");
+    } catch (error) {
+      console.error("Submission error:", error);
+      alert("CRITICAL ERROR: Transmission failed.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
   const handleNext = () => {
     if (currentStep < 3) {
@@ -52,27 +111,13 @@ function EditProfile() {
     }
   };
 
-  const handleSubmit = () => {
-
-    // Save updated profile to localStorage
-    localStorage.setItem("profile", JSON.stringify(profileData));
-    alert("Profile updated successfully!");
-    navigate("/dashboard");
-  };
-
   if (loading) {
     return (
-      <>
-        <AlienBackground />
-        <div className="min-h-screen flex items-center justify-center">
-          <p
-            className="text-4xl text-green-400 alien-glow animate-pulse"
-            style={{ fontFamily: "Sevastopol Interface" }}
-          >
-            LOADING PROFILE...
+        <div className="min-h-screen flex items-center justify-center bg-black">
+          <p className="text-4xl text-green-400 alien-glow animate-pulse font-sevastopol">
+            INITIALIZING NEURAL LINK...
           </p>
         </div>
-      </>
     );
   }
 
@@ -115,55 +160,32 @@ function EditProfile() {
   }
 
   return (
-    <>
-      <AlienBackground />
+      <>
+        <AlienBackground />
+        <div className={`min-h-screen p-8 relative z-10 ${submitting ? "opacity-50 pointer-events-none" : ""}`}>
+          <div className="max-w-7xl mx-auto">
+            {/* Header */}
+            <div className="mb-8 flex justify-between items-center">
+              <p className="text-3xl text-green-400 alien-glow font-sevastopol">
+                RECONFIGURING PROFILE - Step {currentStep} of 3
+              </p>
+              <button onClick={() => navigate("/dashboard")} className="border-4 border-red-500 bg-red-900/50 p-2 text-red-300 alien-glow-red font-sevastopol">
+                ABORT
+              </button>
+            </div>
 
-      <div className="min-h-screen p-8 relative z-10">
-        <div className="max-w-7xl mx-auto">
-          <div className="mb-8 flex justify-between items-center">
-            <p
-              className="text-3xl text-green-400 alien-glow"
-              style={{ fontFamily: "Sevastopol Interface" }}
-            >
-              Edit Profile - Step {currentStep} of 3
-            </p>
+            {currentStep === 1 && <Step1BasicInfo profileData={profileData} setProfileData={setProfileData} onNext={handleNext} />}
+            {currentStep === 2 && <Step2Movies profileData={profileData} setProfileData={setProfileData} onNext={handleNext} onBack={handleBack} />}
+            {currentStep === 3 && <Step3Confirmation profileData={profileData} onSubmit={handleSubmit} onBack={handleBack} />}
 
-            <button
-              onClick={() => navigate("/dashboard")}
-              className="border-4 border-red-500 bg-red-900/50 hover:bg-red-700 px-6 py-2 text-red-300 hover:text-white text-xl font-bold alien-glow-red transition-all"
-              style={{ fontFamily: "Sevastopol Interface" }}
-            >
-              CANCEL
-            </button>
+            {submitting && (
+                <p className="text-green-500 mt-4 text-center animate-pulse font-sevastopol">
+                  UPLOADING TO SEVASTOPOL ARCHIVES...
+                </p>
+            )}
           </div>
-
-          {currentStep === 1 && (
-            <Step1BasicInfo
-              profileData={profileData}
-              setProfileData={setProfileData}
-              onNext={handleNext}
-            />
-          )}
-
-          {currentStep === 2 && (
-            <Step2Movies
-              profileData={profileData}
-              setProfileData={setProfileData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          )}
-
-          {currentStep === 3 && (
-            <Step3Confirmation
-              profileData={profileData}
-              onSubmit={handleSubmit}
-              onBack={handleBack}
-            />
-          )}
         </div>
-      </div>
-    </>
+      </>
   );
 }
 

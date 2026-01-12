@@ -1,4 +1,4 @@
-import type { ProfileData } from "../ProfileSetup";
+import type { ProfileData, Movie } from "../../types/types";
 import { useState } from "react";
 
 // Changed interface name to Step2Props to avoid conflict with the function name
@@ -7,13 +7,6 @@ interface Step2Props {
     setProfileData: React.Dispatch<React.SetStateAction<ProfileData>>;
     onNext: () => void;
     onBack: () => void;
-}
-
-interface Movie {
-    id: string | number;
-    title: string;
-    posterUrl: string;
-    year?: number;
 }
 
 function Step2Movies({
@@ -66,36 +59,34 @@ function Step2Movies({
     const addToLiked = (movie: Movie) => {
         if (profileData.likedMovies.length >= 5) return;
 
-        const movieId = Number(movie.id);
+        if (profileData.likedMovies.some(m => Number(m.id) === Number(movie.id))) return;
 
-        // ✅ Comparing number to number
-        if (profileData.likedMovies.includes(movieId)) return;
-        if (profileData.dislikedMovies.includes(movieId)) {
+        if (profileData.dislikedMovies.some(m => Number(m.id) === Number(movie.id))) {
             alert("Remove from dislikes first.");
             return;
         }
 
         setProfileData({
             ...profileData,
-            likedMovies: [...profileData.likedMovies, movieId],
+            likedMovies: [...profileData.likedMovies, movie], // Store the whole object
         });
     };
 
     const addToDisliked = (movie: Movie) => {
         if (profileData.dislikedMovies.length >= 5) return;
 
-        const movieId = Number(movie.id);
+        // Check current list
+        if (profileData.dislikedMovies.some(m => Number(m.id) === Number(movie.id))) return;
 
-        // ✅ Comparing number to number
-        if (profileData.dislikedMovies.includes(movieId)) return;
-        if (profileData.likedMovies.includes(movieId)) {
+        // Check opposite list
+        if (profileData.likedMovies.some(m => Number(m.id) === Number(movie.id))) {
             alert("Remove from likes first.");
             return;
         }
 
         setProfileData({
             ...profileData,
-            dislikedMovies: [...profileData.dislikedMovies, movieId],
+            dislikedMovies: [...profileData.dislikedMovies, movie], // Store the whole object
         });
     };
 
@@ -173,14 +164,14 @@ function Step2Movies({
                 {/* Selected Lists */}
                 <div className="w-[500px] flex flex-col gap-6">
                     <div className="bg-black/50 border-4 border-green-500 p-4">
-                        <h3 className="text-green-400 text-3xl mb-3" style={{ fontFamily: "Sevastopol Interface" }}>LIKED ({profileData.likedMovies.length}/5)</h3>
+                        <h3 className="text-green-400 text-3xl mb-3" style={{ fontFamily: "Sevastopol Interface" }}>
+                            LIKED ({profileData.likedMovies.length}/5)
+                        </h3>
                         <div className="space-y-2">
-                            {profileData.likedMovies.map((id, i) => {
-                                // Find the movie title from searchResults to display it
-                                const movieObj = searchResults.find(m => Number(m.id) === id);
+                            {profileData.likedMovies.map((movie, i) => {
                                 return (
-                                    <div key={i} className="flex justify-between border border-green-500 p-2 bg-green-900/20 text-green-300">
-                                        <span>{movieObj ? `${movieObj.title} (${movieObj.year})` : `Movie ID: ${id}`}</span>
+                                    <div key={movie.id} className="flex justify-between border border-green-500 p-2 bg-green-900/20 text-green-300">
+                                        <span>{movie.title} ({movie.year})</span>
                                         <button onClick={() => removeFromLiked(i)} className="text-red-500">✕</button>
                                     </div>
                                 );
@@ -193,11 +184,10 @@ function Step2Movies({
                             DISLIKED ({profileData.dislikedMovies.length}/5)
                         </h3>
                         <div className="space-y-2">
-                            {profileData.dislikedMovies.map((id, i) => {
-                                const movieObj = searchResults.find(m => Number(m.id) === id);
+                            {profileData.dislikedMovies.map((movie, i) => {
                                 return (
-                                    <div key={i} className="flex justify-between border border-orange-500 p-2 bg-orange-900/20 text-orange-300">
-                                        <span>{movieObj ? `${movieObj.title} (${movieObj.year})` : `Movie ID: ${id}`}</span>
+                                    <div key={movie.id} className="flex justify-between border border-orange-500 p-2 bg-orange-900/20 text-orange-300">
+                                        <span>{movie.title} ({movie.year})</span>
                                         <button onClick={() => removeFromDisliked(i)} className="text-red-500">✕</button>
                                     </div>
                                 );
@@ -207,13 +197,22 @@ function Step2Movies({
                 </div>
             </div>
 
-            <div className="flex gap-4">
-                <button onClick={onBack} className="border-4 border-green-500 px-8 py-2 text-green-400 hover:bg-green-500 hover:text-black font-bold">BACK</button>
+            <div className="flex gap-4 mt-8 h-16">
+                <button
+                    onClick={onBack}
+                    className="border-4 border-green-500 px-8 py-2 text-green-400 hover:bg-green-500 hover:text-black font-bold transition-colors"
+                    style={{ fontFamily: "Sevastopol Interface" }}
+                >
+                    BACK
+                </button>
                 <button
                     onClick={onNext}
                     disabled={profileData.likedMovies.length !== 5 || profileData.dislikedMovies.length !== 5}
-                    className="flex-1 border-4 border-green-500 bg-green-600 px-8 py-2 text-black font-bold disabled:opacity-30"
-                >PROCEED TO VERIFICATION</button>
+                    className="flex-1 border-4 border-green-500 bg-green-600 px-8 py-2 text-black font-bold disabled:opacity-30 hover:bg-green-500 transition-all"
+                    style={{ fontFamily: "Sevastopol Interface" }}
+                >
+                    PROCEED TO VERIFICATION
+                </button>
             </div>
         </div>
     );
