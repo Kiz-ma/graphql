@@ -17,6 +17,9 @@ public class UserProfileDto {
     private String bio;
     private LocalDate dateOfBirth;
     private String profilePictureUrl;
+    private String location;
+    private Double longitude;
+    private Double latitude;
 
 
     public UserProfileDto(UserProfile profile) {
@@ -26,6 +29,8 @@ public class UserProfileDto {
         this.bio = profile.getBio();
         this.dateOfBirth = profile.getDateOfBirth();
         this.profilePictureUrl = profile.getProfilePictureUrl();
-
+        this.longitude = profile.getLongitude();
+        this.latitude = profile.getLatitude();
+        this.location = profile.getLocation();
     }
 }

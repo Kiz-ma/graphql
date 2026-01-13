@@ -20,6 +20,9 @@ public class UserProfile {
 
     private String firstName;
     private String lastName;
+    private Double longitude;
+    private Double latitude;
+    private String location;
 
     private LocalDate dateOfBirth;
 

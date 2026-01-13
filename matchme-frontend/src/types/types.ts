@@ -8,6 +8,8 @@ export interface Movie {
 export interface ProfileData {
     name: string;
     location: string;
+    latitude?: number;
+    longitude?: number;
     bio: string;
     profilePicture: File | string | null;
     likedMovies: Movie[];

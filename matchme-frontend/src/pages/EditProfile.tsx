@@ -6,7 +6,7 @@ import Step3Confirmation from "./ProfileSetup-windows/Step3Confirmation";
 import AlienBackground from "../components/alien-background";
 import { userService } from "../api/userService.ts";
 import "../styles/crt-effect.css";
-import type {ProfileData} from "../types/types.ts";
+import type {ProfileData, Movie} from "../types/types.ts";
 
 function EditProfile() {
   const navigate = useNavigate();
@@ -64,9 +64,12 @@ function EditProfile() {
         firstName: profileData.name.split(" ")[0] || "",
         lastName: profileData.name.split(" ").slice(1).join(" ") || "",
         location: profileData.location,
+        latitude: profileData.latitude || null,
+        longitude: profileData.longitude || null,
+
         bio: profileData.bio,
-        likedMovies: profileData.likedMovies.map(m => Number(m.id)),
-        dislikedMovies: profileData.dislikedMovies.map(m => Number(m.id))
+        likedMovies: profileData.likedMovies.map((m: Movie) => Number(m.id)),
+        dislikedMovies: profileData.dislikedMovies.map((m: Movie) => Number(m.id))
       };
 
       formData.append("data", new Blob([JSON.stringify(profileDto)], {

@@ -13,6 +13,9 @@ public class UserProfileUpdateDto {
     private String firstName;
     private String lastName;
     private LocalDate dateOfBirth;
+    private Double longitude;
+    private Double latitude;
+    private String location;
 
     // account info
     private String username;

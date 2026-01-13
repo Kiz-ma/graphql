@@ -46,8 +46,9 @@ function ProfileSetup() {
       firstName: profileData.name.split(" ")[0] || "",
       lastName: profileData.name.split(" ").slice(1).join(" ") || "",
       location: profileData.location,
+      latitude: profileData.latitude || null,
+      longitude: profileData.longitude || null,
       bio: profileData.bio,
-      // Convert Movie objects back to IDs for the backend
       likedMovies: profileData.likedMovies.map((m: Movie) => Number(m.id)),
       dislikedMovies: profileData.dislikedMovies.map((m: Movie) => Number(m.id))
     };
