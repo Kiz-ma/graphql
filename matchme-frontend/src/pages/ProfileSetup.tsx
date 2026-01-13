@@ -50,12 +50,17 @@ function ProfileSetup() {
       longitude: profileData.longitude || null,
       bio: profileData.bio,
       likedMovies: profileData.likedMovies.map((m: Movie) => Number(m.id)),
-      dislikedMovies: profileData.dislikedMovies.map((m: Movie) => Number(m.id))
+      dislikedMovies: profileData.dislikedMovies.map((m: Movie) =>
+        Number(m.id)
+      ),
     };
 
-    // 2. Build FormData (Fixed duplicate declaration)
+    // 2. Build FormData
     const formData = new FormData();
-    formData.append("data", new Blob([JSON.stringify(profileDto)], { type: "application/json" }));
+    formData.append(
+      "data",
+      new Blob([JSON.stringify(profileDto)], { type: "application/json" })
+    );
 
     if (profileData.profilePicture instanceof File) {
       formData.append("image", profileData.profilePicture);
@@ -65,8 +70,7 @@ function ProfileSetup() {
       const response = await fetch("http://localhost:9090/api/users/me", {
         method: "PATCH",
         headers: {
-          "Authorization": `Bearer ${token}`,
-          // Browser automatically sets multi-part boundary
+          Authorization: `Bearer ${token}`,
         },
         body: formData,
       });
@@ -89,56 +93,62 @@ function ProfileSetup() {
   };
 
   return (
-      <>
-        <AlienBackground />
-        <div className="min-h-screen p-8 relative z-10">
-          <div className="max-w-7xl mx-auto">
-            <div className="mb-8">
-              <p className="text-3xl text-green-400 alien-glow font-sevastopol">
-                Step {currentStep} of 3: Profile Setup
-              </p>
-            </div>
-
-            {errorMessage && (
-                <div className="mb-4 p-4 bg-red-900/40 border border-red-500 text-red-200 alien-glow font-sevastopol">
-                  CRITICAL ERROR: {errorMessage}
-                </div>
-            )}
-
-            {currentStep === 1 && (
-                <Step1BasicInfo
-                    profileData={profileData}
-                    setProfileData={setProfileData}
-                    onNext={handleNext}
-                />
-            )}
-
-            {currentStep === 2 && (
-                <Step2Movies
-                    profileData={profileData}
-                    setProfileData={setProfileData}
-                    onNext={handleNext}
-                    onBack={handleBack}
-                />
-            )}
-
-            {currentStep === 3 && (
-                <div className={loading ? "opacity-50 pointer-events-none" : ""}>
-                  <Step3Confirmation
-                      profileData={profileData}
-                      onSubmit={handleSubmit}
-                      onBack={handleBack}
-                  />
-                  {loading && (
-                      <p className="text-green-500 mt-4 text-center animate-pulse font-sevastopol">
-                        TRANSMITTING TO SEVASTOPOL SERVER...
-                      </p>
-                  )}
-                </div>
-            )}
+    <>
+      <AlienBackground />
+      <div className="min-h-screen p-4 md:p-8 relative z-10">
+        <div className="max-w-7xl mx-auto">
+          {/* Step Header */}
+          <div className="mb-4 md:mb-8">
+            <p
+              className="text-xl md:text-2xl lg:text-3xl text-green-400 alien-glow font-sevastopol text-center md:text-left"
+              style={{ fontFamily: "Sevastopol Interface" }}
+            >
+              Step {currentStep} of 3: Profile Setup
+            </p>
           </div>
+
+          {/* Error Message */}
+          {errorMessage && (
+            <div className="mb-4 p-3 md:p-4 bg-red-900/40 border border-red-500 md:border-2 text-red-200 alien-glow font-sevastopol text-sm md:text-base">
+              CRITICAL ERROR: {errorMessage}
+            </div>
+          )}
+
+          {/* Step Components */}
+          {currentStep === 1 && (
+            <Step1BasicInfo
+              profileData={profileData}
+              setProfileData={setProfileData}
+              onNext={handleNext}
+            />
+          )}
+
+          {currentStep === 2 && (
+            <Step2Movies
+              profileData={profileData}
+              setProfileData={setProfileData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+
+          {currentStep === 3 && (
+            <div className={loading ? "opacity-50 pointer-events-none" : ""}>
+              <Step3Confirmation
+                profileData={profileData}
+                onSubmit={handleSubmit}
+                onBack={handleBack}
+              />
+              {loading && (
+                <p className="text-green-500 mt-4 text-center animate-pulse font-sevastopol text-base md:text-lg">
+                  TRANSMITTING TO SEVASTOPOL SERVER...
+                </p>
+              )}
+            </div>
+          )}
         </div>
-      </>
+      </div>
+    </>
   );
 }
 
