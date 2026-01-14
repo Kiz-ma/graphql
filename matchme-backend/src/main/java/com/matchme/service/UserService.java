@@ -171,12 +171,32 @@ public class UserService implements UserDetailsService {
         return userRepository.existsByEmail(email);
     }
 
+    public UserPreferences getOrCreateUserPreferences(User user) {
+        if (user.getUserPreferences() == null) {
+            UserPreferences prefs = new UserPreferences();
+            prefs.setUser(user);
+            // Initialize lists to prevent future NullPointerExceptions
+            prefs.setFavoriteMovies(new ArrayList<>());
+            prefs.setDislikedMovies(new ArrayList<>());
+            prefs.setFavoriteActors(new ArrayList<>());
+            prefs.setDislikedActors(new ArrayList<>());
+            prefs.setFavoriteDirectors(new ArrayList<>());
+            prefs.setDislikedDirectors(new ArrayList<>());
+            prefs.setFavoriteDecades(new ArrayList<>());
+            prefs.setDislikedDecades(new ArrayList<>());
+            prefs.setWatchlist(new ArrayList<>());
+            user.setUserPreferences(prefs);
+        }
+        return user.getUserPreferences();
+    }
+
     @Transactional
     public User updateUserProfile(Long id, UserProfileUpdateDto dto, MultipartFile imageFile) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found"));
 
         UserProfile profile = getOrCreateUserProfile(user);
+        UserPreferences prefs = getOrCreateUserPreferences(user);
 
         // --- 1. Handle the physical file ---
         if (imageFile != null && !imageFile.isEmpty()) {
@@ -224,6 +244,17 @@ public class UserService implements UserDetailsService {
         // --- account info ---
         if (dto.getUsername() != null) user.setUsername(dto.getUsername());
         if (dto.getPassword() != null) user.setPassword(passwordEncoder.encode(dto.getPassword()));
+
+        // --- user preferences ---
+        if (dto.getFavoriteMovies() != null) prefs.setFavoriteMovies(dto.getFavoriteMovies());
+        if (dto.getDislikedMovies() != null) prefs.setDislikedMovies(dto.getDislikedMovies());
+        if (dto.getFavoriteDirectors() != null) prefs.setFavoriteDirectors(dto.getFavoriteDirectors());
+        if (dto.getDislikedDirectors() != null) prefs.setDislikedDirectors(dto.getDislikedDirectors());
+        if (dto.getFavoriteActors() != null) prefs.setFavoriteActors(dto.getFavoriteActors());
+        if (dto.getDislikedActors() != null) prefs.setDislikedActors(dto.getDislikedActors());
+        if (dto.getWatchlist() != null) prefs.setWatchlist(dto.getWatchlist());
+        if (dto.getFavoriteDecades() != null) prefs.setFavoriteDecades(dto.getFavoriteDecades());
+        if (dto.getDislikedDecades() != null) prefs.setDislikedDecades(dto.getDislikedDecades());
 
         if (dto.getEmail() != null && !dto.getEmail().equals(user.getEmail())) {
             if (existsByEmail(dto.getEmail())) {

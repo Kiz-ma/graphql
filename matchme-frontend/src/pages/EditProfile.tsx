@@ -20,36 +20,56 @@ function EditProfile() {
     location: "",
     bio: "",
     profilePicture: null,
-    likedMovies: [],
+    favoriteMovies: [],
     dislikedMovies: [],
   });
 
   useEffect(() => {
-    const fetchExistingProfile = async () => {
+    const initializeEditData = async () => {
       try {
         setLoading(true);
         const data = await userService.getMyProfile();
 
-        if (data) {
-          setProfileData({
-            name: `${data.firstName || ""} ${data.lastName || ""}`.trim(),
-            location: data.location || "",
-            bio: data.bio || "",
-            profilePicture: data.profilePictureUrl || null, // Existing filename string
-            likedMovies: data.likedMovies || [],
-            dislikedMovies: data.dislikedMovies || [],
-          });
-          setHasProfile(true);
-        }
+        // Helper to fetch movie details from your API
+        const fetchMovieDetails = async (id: number): Promise<Movie> => {
+          const resp = await fetch(`http://localhost:9090/api/movies/${id}`);
+          if (!resp.ok) throw new Error("Movie not found");
+          const movieData = await resp.json();
+          return {
+            id: movieData.id,
+            title: movieData.title,
+            posterUrl: `https://image.tmdb.org/t/p/w300${movieData.poster_path}`,
+            year: movieData.release_date ? new Date(movieData.release_date).getFullYear() : "N/A"
+          };
+        };
+
+        // Enrich the ID lists into Full Movie Object lists
+        const [likedObjects, dislikedObjects] = await Promise.all([
+          Promise.all((data.favoriteMovies || []).map(fetchMovieDetails)),
+          Promise.all((data.dislikedMovies || []).map(fetchMovieDetails))
+        ]);
+
+        // Populate the state
+        setProfileData({
+          name: `${data.firstName} ${data.lastName}`,
+          location: data.location || "",
+          latitude: data.latitude,
+          longitude: data.longitude,
+          bio: data.bio || "",
+          profilePicture: data.profilePictureUrl || null, // Keeping the filename string for now
+          favoriteMovies: likedObjects,
+          dislikedMovies: dislikedObjects
+        });
+
+        setHasProfile(true);
       } catch (err) {
-        console.error("Failed to load profile:", err);
-        setHasProfile(false);
+        console.error("Failed to load profile for editing:", err);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchExistingProfile();
+    initializeEditData();
   }, []);
 
   const handleSubmit = async () => {
@@ -61,15 +81,14 @@ function EditProfile() {
 
       // 1. Prepare JSON Data
       const profileDto = {
-        firstName: profileData.name.split(" ")[0] || "",
-        lastName: profileData.name.split(" ").slice(1).join(" ") || "",
+        firstName: profileData.name.split(" ")[0],
+        lastName: profileData.name.split(" ").slice(1).join(" "),
         location: profileData.location,
-        latitude: profileData.latitude || null,
-        longitude: profileData.longitude || null,
-
+        latitude: profileData.latitude,
+        longitude: profileData.longitude,
         bio: profileData.bio,
-        likedMovies: profileData.likedMovies.map((m: Movie) => Number(m.id)),
-        dislikedMovies: profileData.dislikedMovies.map((m: Movie) => Number(m.id))
+        favoriteMovies: profileData.favoriteMovies.map(m => Number(m.id)),
+        dislikedMovies: profileData.dislikedMovies.map(m => Number(m.id))
       };
 
       formData.append("data", new Blob([JSON.stringify(profileDto)], {

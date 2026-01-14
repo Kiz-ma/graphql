@@ -33,5 +33,7 @@ public class UserProfileUpdateDto {
     private List<Long> dislikedDirectors;
     private List<Long> favoriteMovies;
     private List<Long> dislikedMovies;
+    private List<String> favoriteDecades;
+    private List<String> dislikedDecades;
     private List<Long> watchlist;
 }

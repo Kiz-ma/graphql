@@ -12,6 +12,6 @@ export interface ProfileData {
     longitude?: number;
     bio: string;
     profilePicture: File | string | null;
-    likedMovies: Movie[];
+    favoriteMovies: Movie[];
     dislikedMovies: Movie[];
 }

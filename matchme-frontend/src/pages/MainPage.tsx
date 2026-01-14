@@ -354,7 +354,7 @@ function MainPage() {
                 MOVIES THEY LIKE
               </h3>
               <div className="grid grid-cols-2 gap-3">
-                {currentProfile.likedMovies.map((movie, index) => (
+                {currentProfile.favoriteMovies.map((movie, index) => (
                   <div
                     key={index}
                     className="aspect-[2/3] border-4 border-black bg-white flex items-center justify-center p-3 hover:bg-lime-50 transition"

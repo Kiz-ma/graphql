@@ -4,6 +4,7 @@ package com.matchme.controller;
 import com.matchme.dto.UserProfileDto;
 import com.matchme.dto.UserProfileUpdateDto;
 import com.matchme.dto.UserRegistrationDto;
+import com.matchme.dto.UserResponseDto;
 import com.matchme.entity.User;
 import com.matchme.service.UserService;
 import jakarta.validation.Valid;
@@ -46,14 +47,14 @@ public class UserController {
         User user = userService.findByEmail(principal.getName())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "user not found."));
 
-        return ResponseEntity.ok(new UserProfileDto(user.getUserProfile()));
+        return ResponseEntity.ok(new UserResponseDto(user.getUserProfile(), user.getUserPreferences()));
     }
 
     @CrossOrigin(origins = "http://localhost:3000")
     @PatchMapping(value = "/me", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<?> updateMyProfile(
-            @RequestPart("data") UserProfileUpdateDto dto, // Changed from @RequestBody
-            @RequestPart(value = "image", required = false) MultipartFile image, // The new file part
+            @RequestPart("data") UserProfileUpdateDto dto,
+            @RequestPart(value = "image", required = false) MultipartFile image,
             Principal principal) {
 
         if (principal == null)
@@ -65,7 +66,7 @@ public class UserController {
         // Pass both the DTO and the image to your service
         User updated = userService.updateUserProfile(currentUser.getId(), dto, image);
 
-        return ResponseEntity.ok(new UserProfileDto(updated.getUserProfile()));
+        return ResponseEntity.ok(new UserResponseDto(updated.getUserProfile(), updated.getUserPreferences()));
     }
 
     @CrossOrigin(origins = "http://localhost:3000")

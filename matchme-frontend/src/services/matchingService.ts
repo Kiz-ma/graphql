@@ -4,7 +4,7 @@ export interface ProfileResponse {
   location: string;
   bio: string;
   profilePicture: string;
-  likedMovies: string[];
+  favoriteMovies: string[];
   dislikedMovies: string[];
 }
 
@@ -32,7 +32,7 @@ const MOCK_PROFILES: ProfileResponse[] = [
     location: "New York, NY",
     bio: "Movie buff and aspiring filmmaker. Love discussing cinematography and plot twists!",
     profilePicture: "https://i.pravatar.cc/300?img=1",
-    likedMovies: [
+    favoriteMovies: [
       "The Godfather",
       "Pulp Fiction",
       "Inception",
@@ -53,7 +53,7 @@ const MOCK_PROFILES: ProfileResponse[] = [
     location: "San Francisco, CA",
     bio: "Tech enthusiast who loves sci-fi movies and indie films. Always up for a movie marathon!",
     profilePicture: "https://i.pravatar.cc/300?img=2",
-    likedMovies: ["Blade Runner 2049", "Ex Machina", "Her", "Arrival", "Dune"],
+    favoriteMovies: ["Blade Runner 2049", "Ex Machina", "Her", "Arrival", "Dune"],
     dislikedMovies: [
       "Transformers",
       "Fast & Furious 9",
@@ -68,7 +68,7 @@ const MOCK_PROFILES: ProfileResponse[] = [
     location: "Los Angeles, CA",
     bio: "Horror movie fanatic and popcorn connoisseur. Let's watch something scary together!",
     profilePicture: "https://i.pravatar.cc/300?img=3",
-    likedMovies: [
+    favoriteMovies: [
       "The Shining",
       "Get Out",
       "Hereditary",

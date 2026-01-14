@@ -46,7 +46,7 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
                             </p>
                             <ul className="list-disc list-inside space-y-2">
                                 {/* ✅ FIXED: mapping through Movie objects instead of numbers */}
-                                {profileData.likedMovies.map((movie: Movie, index: number) => (
+                                {profileData.favoriteMovies.map((movie: Movie, index: number) => (
                                     <li key={index} className="text-xl text-green-300" style={{ fontFamily: "Sevastopol Interface" }}>
                                         {movie.title} ({movie.year})
                                     </li>

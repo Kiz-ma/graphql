@@ -57,9 +57,9 @@ function Step2Movies({
     };
 
     const addToLiked = (movie: Movie) => {
-        if (profileData.likedMovies.length >= 5) return;
+        if (profileData.favoriteMovies.length >= 5) return;
 
-        if (profileData.likedMovies.some(m => Number(m.id) === Number(movie.id))) return;
+        if (profileData.favoriteMovies.some(m => Number(m.id) === Number(movie.id))) return;
 
         if (profileData.dislikedMovies.some(m => Number(m.id) === Number(movie.id))) {
             alert("Remove from dislikes first.");
@@ -68,7 +68,7 @@ function Step2Movies({
 
         setProfileData({
             ...profileData,
-            likedMovies: [...profileData.likedMovies, movie], // Store the whole object
+            favoriteMovies: [...profileData.favoriteMovies, movie], // Store the whole object
         });
     };
 
@@ -79,7 +79,7 @@ function Step2Movies({
         if (profileData.dislikedMovies.some(m => Number(m.id) === Number(movie.id))) return;
 
         // Check opposite list
-        if (profileData.likedMovies.some(m => Number(m.id) === Number(movie.id))) {
+        if (profileData.favoriteMovies.some(m => Number(m.id) === Number(movie.id))) {
             alert("Remove from likes first.");
             return;
         }
@@ -91,8 +91,8 @@ function Step2Movies({
     };
 
     const removeFromLiked = (index: number) => {
-        const newLiked = profileData.likedMovies.filter((_, i) => i !== index);
-        setProfileData({ ...profileData, likedMovies: newLiked });
+        const newLiked = profileData.favoriteMovies.filter((_, i) => i !== index);
+        setProfileData({ ...profileData, favoriteMovies: newLiked });
     };
 
     const removeFromDisliked = (index: number) => {
@@ -165,10 +165,10 @@ function Step2Movies({
                 <div className="w-[500px] flex flex-col gap-6">
                     <div className="bg-black/50 border-4 border-green-500 p-4">
                         <h3 className="text-green-400 text-3xl mb-3" style={{ fontFamily: "Sevastopol Interface" }}>
-                            LIKED ({profileData.likedMovies.length}/5)
+                            LIKED ({profileData.favoriteMovies.length}/5)
                         </h3>
                         <div className="space-y-2">
-                            {profileData.likedMovies.map((movie, i) => {
+                            {profileData.favoriteMovies.map((movie, i) => {
                                 return (
                                     <div key={movie.id} className="flex justify-between border border-green-500 p-2 bg-green-900/20 text-green-300">
                                         <span>{movie.title} ({movie.year})</span>
@@ -207,7 +207,7 @@ function Step2Movies({
                 </button>
                 <button
                     onClick={onNext}
-                    disabled={profileData.likedMovies.length !== 5 || profileData.dislikedMovies.length !== 5}
+                    disabled={profileData.favoriteMovies.length !== 5 || profileData.dislikedMovies.length !== 5}
                     className="flex-1 border-4 border-green-500 bg-green-600 px-8 py-2 text-black font-bold disabled:opacity-30 hover:bg-green-500 transition-all"
                     style={{ fontFamily: "Sevastopol Interface" }}
                 >

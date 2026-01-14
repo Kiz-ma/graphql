@@ -27,6 +27,7 @@ public class UserPreferencesDto {
     public List<Long> dislikedDirectors;
 
 
+
     public UserPreferencesDto (UserPreferences p) {
         this.location = p.getLocation();
         this.favoriteGenres = p.getFavoriteGenres();

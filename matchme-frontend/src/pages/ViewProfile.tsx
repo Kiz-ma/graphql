@@ -40,7 +40,7 @@ function ViewProfile() {
 
                 // Fetch all liked and disliked movie objects in parallel
                 const [likedObjects, dislikedObjects] = await Promise.all([
-                    Promise.all((data.likedMovies || []).map(fetchMovieDetails)),
+                    Promise.all((data.favoriteMovies || []).map(fetchMovieDetails)),
                     Promise.all((data.dislikedMovies || []).map(fetchMovieDetails))
                 ]);
 
@@ -48,7 +48,7 @@ function ViewProfile() {
                     name: `${data.firstName} ${data.lastName}`,
                     profilePicture: data.profilePictureUrl,
                     location: data.location || "Unknown",
-                    likedMovies: likedObjects,
+                    favoriteMovies: likedObjects,
                     dislikedMovies: dislikedObjects,
                     bio: data.bio || ""
                 });
@@ -164,9 +164,9 @@ function ViewProfile() {
                   <div className="space-y-6">
                     {/* Liked Movies Section */}
                     <div>
-                      <p className="text-3xl text-green-400 font-sevastopol mb-2">LIKED_MDS:</p>
+                      <p className="text-3xl text-green-400 font-sevastopol mb-2">LIKED MOVIES:</p>
                       <ul className="list-disc list-inside space-y-2">
-                        {profileData.likedMovies.map((movie: Movie, index: number) => (
+                        {profileData.favoriteMovies.map((movie: Movie, index: number) => (
                             <li key={index} className="text-xl text-green-300 font-sevastopol">
                               {movie.title} ({movie.year})
                             </li>
@@ -176,7 +176,7 @@ function ViewProfile() {
 
                     {/* Disliked Movies Section */}
                     <div>
-                      <p className="text-3xl text-orange-500 alien-glow-red font-sevastopol mb-2">DISLIKED_MDS:</p>
+                      <p className="text-3xl text-orange-500 alien-glow-red font-sevastopol mb-2">DISLIKED MOVIES:</p>
                       <ul className="list-disc list-inside space-y-2">
                         {profileData.dislikedMovies.map((movie: Movie, index: number) => (
                             <li key={index} className="text-xl text-orange-400 alien-glow-red font-sevastopol">

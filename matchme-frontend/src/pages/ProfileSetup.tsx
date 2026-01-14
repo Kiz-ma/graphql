@@ -18,7 +18,7 @@ function ProfileSetup() {
     location: "",
     bio: "",
     profilePicture: null,
-    likedMovies: [],
+    favoriteMovies: [],
     dislikedMovies: [],
   });
 
@@ -49,7 +49,7 @@ function ProfileSetup() {
       latitude: profileData.latitude || null,
       longitude: profileData.longitude || null,
       bio: profileData.bio,
-      likedMovies: profileData.likedMovies.map((m: Movie) => Number(m.id)),
+      favoriteMovies: profileData.favoriteMovies.map((m: Movie) => Number(m.id)),
       dislikedMovies: profileData.dislikedMovies.map((m: Movie) => Number(m.id))
     };
 

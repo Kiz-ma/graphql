@@ -12,8 +12,8 @@ import java.util.List;
 @Getter
 @Setter
 @Builder(toBuilder = true)
-@NoArgsConstructor(access = AccessLevel.PROTECTED)
-@AllArgsConstructor(access = AccessLevel.PRIVATE)
+@NoArgsConstructor(access = AccessLevel.PUBLIC)
+@AllArgsConstructor
 public class UserPreferences {
 
     @Id
@@ -29,6 +29,10 @@ public class UserPreferences {
     @ToString.Exclude
     @EqualsAndHashCode.Exclude
     private User user;
+
+    @ElementCollection(fetch = FetchType.EAGER)
+    @Builder.Default
+    private List<Long> watchlist = new ArrayList<>();
 
     @ElementCollection(fetch = FetchType.EAGER)
     @Builder.Default
