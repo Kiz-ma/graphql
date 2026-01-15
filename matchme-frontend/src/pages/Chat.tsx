@@ -8,7 +8,7 @@ import type { Chat, Message, ChatUser } from "../types/chat.types";
 function ChatPage() {
   const { chatId } = useParams<{ chatId?: string }>();
   const navigate = useNavigate();
-  const { socket, isConnected } = useSocket();
+  const { socket } = useSocket();
 
   const [chats, setChats] = useState<Chat[]>([]);
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
@@ -21,78 +21,61 @@ function ChatPage() {
   const [isTyping, setIsTyping] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState<Set<number>>(new Set());
 
-  const [currentPage, setCurrentPage] = useState(0);
-  const [hasMoreMessages, setHasMoreMessages] = useState(true);
-  const [loadingOlder, setLoadingOlder] = useState(false);
-
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const messagesContainerRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<number | null>(null);
   const currentUserId = parseInt(localStorage.getItem("user") || "1");
-
-
   const isLoadingRef = useRef(false);
-
 
   useEffect(() => {
     loadChats();
   }, []);
 
-
   useEffect(() => {
     if (chatId) {
       loadChatById(chatId);
     } else {
-      // Clear selection when no chatId
       setSelectedChat(null);
       setMessages([]);
       setSelectedUser(null);
     }
-  }, [chatId]); 
+  }, [chatId]);
 
-  // Auto-scroll to bottom when messages change
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
-  //Load older messages when scrolling to top
-  useEffect(() => {
-    const container = messagesContainerRef.current;
-    if (!container) return;
-
-    const handleScroll = () => {
-      // Check if scrolled to top (within 50px)
-      if (container.scrollTop < 50 && hasMoreMessages && !loadingOlder) {
-        loadOlderMessages();
-      }
-    };
-
-    container.addEventListener("scroll", handleScroll);
-    return () => container.removeEventListener("scroll", handleScroll);
-  }, [hasMoreMessages, loadingOlder, selectedChat]);
-
-  //Socket event listeners with proper dependencies
   useEffect(() => {
     if (!socket) return;
 
     const handleNewMessage = (message: Message) => {
-      console.log("📨 Received new message:", message);
-
-      //If message is for current chat, add it
       if (message.chatId === chatId) {
         setMessages((prev) => {
-          // Avoid duplicates
-          if (prev.find((m) => m.id === message.id)) {
-            return prev;
-          }
+          if (prev.find((m) => m.id === message.id)) return prev;
           return [...prev, message];
         });
       }
 
-      // Update chat list with new last message
-      setChats((prevChats): Chat[] => {
+      setChats((prevChats) => {
+        const existingChat = prevChats.find((c) => c.id === message.chatId);
+
+        if (!existingChat) {
+          // New chat - add it to the list
+          const newChat: Chat = {
+            id: message.chatId,
+            participants: [message.senderId, message.recipientId],
+            lastMessage: message.content,
+            updatedAt: message.timestamp,
+            unreadCount:
+              message.senderId !== currentUserId && message.chatId !== chatId
+                ? 1
+                : 0,
+          };
+          return [newChat, ...prevChats];
+        }
+
+        // Existing chat - update it
         return prevChats
-          .map((chat): Chat => {
+          .map((chat) => {
             if (chat.id === message.chatId) {
               return {
                 ...chat,
@@ -114,58 +97,30 @@ function ChatPage() {
       });
     };
 
-    // Handle user coming online
     const handleUserOnline = (data: { userId: number }) => {
-      console.log("🟢 User came online:", data.userId);
-      console.log("📊 Current onlineUsers before:", Array.from(onlineUsers));
-
-      setOnlineUsers((prev) => {
-        const updated = new Set(prev);
-        updated.add(data.userId);
-        console.log("📊 Updated onlineUsers:", Array.from(updated));
-        return updated;
-      });
-
-      // Update selected user if it's them
-      setSelectedUser((prev) => {
-        if (prev && prev.id === data.userId) {
-          console.log("✅ Updating selected user to ONLINE:", prev.name);
-          return { ...prev, isOnline: true };
-        }
-        return prev;
-      });
+      setOnlineUsers((prev) => new Set(prev).add(data.userId));
+      setSelectedUser((prev) =>
+        prev && prev.id === data.userId ? { ...prev, isOnline: true } : prev
+      );
     };
 
-    // Handle user going offline
     const handleUserOffline = (data: { userId: number }) => {
-      console.log("⚫ User went offline:", data.userId);
-      console.log("📊 Current onlineUsers before:", Array.from(onlineUsers));
-
       setOnlineUsers((prev) => {
         const updated = new Set(prev);
         updated.delete(data.userId);
-        console.log("📊 Updated onlineUsers:", Array.from(updated));
         return updated;
       });
-
-      // Update selected user if it's them
-      setSelectedUser((prev) => {
-        if (prev && prev.id === data.userId) {
-          console.log("⚫ Updating selected user to OFFLINE:", prev.name);
-          return { ...prev, isOnline: false };
-        }
-        return prev;
-      });
+      setSelectedUser((prev) =>
+        prev && prev.id === data.userId ? { ...prev, isOnline: false } : prev
+      );
     };
 
-    // Handle typing indicator
     const handleUserTyping = (data: { chatId: string; userId: number }) => {
       if (data.chatId === chatId && data.userId !== currentUserId) {
         setIsTyping(true);
       }
     };
 
-    // Handle stopped typing
     const handleUserStoppedTyping = (data: {
       chatId: string;
       userId: number;
@@ -175,14 +130,12 @@ function ChatPage() {
       }
     };
 
-    // Register all event listeners
     socket.on(SocketEvents.NEW_MESSAGE, handleNewMessage);
     socket.on("user_online", handleUserOnline);
     socket.on("user_offline", handleUserOffline);
     socket.on("user_typing", handleUserTyping);
     socket.on("user_stopped_typing", handleUserStoppedTyping);
 
-    // Cleanup when component unmounts
     return () => {
       socket.off(SocketEvents.NEW_MESSAGE, handleNewMessage);
       socket.off("user_online", handleUserOnline);
@@ -190,13 +143,12 @@ function ChatPage() {
       socket.off("user_typing", handleUserTyping);
       socket.off("user_stopped_typing", handleUserStoppedTyping);
     };
-  }, [socket, chatId, currentUserId]); 
-
+  }, [socket, chatId, currentUserId]);
 
   const loadChats = async () => {
     try {
       setLoading(true);
-      const chatsData = await chatService.getChats(); 
+      const chatsData = await chatService.getChats();
       setChats(chatsData);
     } catch (error) {
       console.error("Error loading chats:", error);
@@ -205,56 +157,72 @@ function ChatPage() {
     }
   };
 
-
   const loadChatById = async (chatId: string) => {
-
-    if (isLoadingRef.current) {
-      console.log("Already loading, skipping...");
-      return;
-    }
+    if (isLoadingRef.current) return;
 
     isLoadingRef.current = true;
     setIsLoadingMessages(true);
 
     try {
-
       let chatList = chats;
       if (chatList.length === 0) {
         chatList = await chatService.getChats();
         setChats(chatList);
       }
 
-      // Find chat from list
       const chat = chatList.find((c) => c.id === chatId);
 
       if (!chat) {
-        console.error("Chat not found:", chatId);
+        console.log(
+          "🆕 Chat doesn't exist yet - will be created on first message"
+        );
+
+        // Extract other user ID from chatId (e.g., "chat64_65" for user 64 → returns 65)
+        const match = chatId.match(/chat(\d+)_(\d+)/);
+        if (!match) {
+          console.error("❌ Invalid chat ID format:", chatId);
+          return;
+        }
+
+        const id1 = parseInt(match[1]);
+        const id2 = parseInt(match[2]);
+        const otherUserId = id1 === currentUserId ? id2 : id1;
+
+        // Load other user info
+        const userData = await chatService.getUserById(otherUserId);
+        userData.isOnline = onlineUsers.has(otherUserId);
+        setSelectedUser(userData);
+
+        // Create temporary chat object (will be saved when first message is sent)
+        setSelectedChat({
+          id: chatId,
+          participants: [currentUserId, otherUserId],
+          lastMessage: "",
+          updatedAt: new Date().toISOString(),
+          unreadCount: 0,
+        });
+
+        // No messages yet
+        setMessages([]);
+        setIsLoadingMessages(false);
+        isLoadingRef.current = false;
         return;
       }
 
       setSelectedChat(chat);
 
-      // Load user info with online status
       const otherUserId = chat.participants.find((p) => p !== currentUserId);
       if (otherUserId) {
         const userData = await chatService.getUserById(otherUserId);
-        //Set online status from global state
         userData.isOnline = onlineUsers.has(otherUserId);
         setSelectedUser(userData);
       }
 
-      // Load messages from database (page 0 - newest 20)
       const dbMessages = await chatService.getMessages(chatId, 0, 20);
       setMessages(dbMessages);
 
-      // Reset pagination state
-      setCurrentPage(0);
-      setHasMoreMessages(dbMessages.length === 20); 
-
-      // Mark chat as read
       await chatService.markChatAsRead(chatId);
 
-      // Clear unread count in UI
       setChats((prevChats) =>
         prevChats.map((c) => (c.id === chatId ? { ...c, unreadCount: 0 } : c))
       );
@@ -267,76 +235,23 @@ function ChatPage() {
     }
   };
 
-
-  const loadOlderMessages = async () => {
-    if (!selectedChat || loadingOlder || !hasMoreMessages) return;
-
-    setLoadingOlder(true);
-    const container = messagesContainerRef.current;
-    const previousScrollHeight = container?.scrollHeight || 0;
-
-    try {
-      const nextPage = currentPage + 1;
-      console.log(`📜 Loading page ${nextPage} of older messages...`);
-
-      const olderMessages = await chatService.getMessages(
-        selectedChat.id,
-        nextPage,
-        20
-      );
-
-      if (olderMessages.length === 0) {
-        // No more messages
-        setHasMoreMessages(false);
-        console.log("✅ No more messages to load");
-      } else {
-        // Prepend older messages to the beginning
-        setMessages((prev) => [...olderMessages, ...prev]);
-        setCurrentPage(nextPage);
-
-        // Check if there might be more
-        if (olderMessages.length < 20) {
-          setHasMoreMessages(false);
-        }
-
-        console.log(`✅ Loaded ${olderMessages.length} older messages`);
-
-        // Maintain scroll position after adding messages
-        setTimeout(() => {
-          if (container) {
-            const newScrollHeight = container.scrollHeight;
-            container.scrollTop = newScrollHeight - previousScrollHeight;
-          }
-        }, 0);
-      }
-    } catch (error) {
-      console.error("Error loading older messages:", error);
-    } finally {
-      setLoadingOlder(false);
-    }
-  };
-
   const handleChatClick = (chat: Chat) => {
     navigate(`/chat/${chat.id}`);
   };
 
-  // Handle input change and emit typing events
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setMessageInput(e.target.value);
 
     if (socket && selectedChat && selectedUser) {
-      // Emit typing event
       socket.emit("start_typing", {
         chatId: selectedChat.id,
         recipientId: selectedUser.id,
       });
 
-      // Clear previous timeout
       if (typingTimeoutRef.current) {
         clearTimeout(typingTimeoutRef.current);
       }
 
-      // Set timeout to emit stopped typing after 1 second
       typingTimeoutRef.current = window.setTimeout(() => {
         socket.emit("stop_typing", {
           chatId: selectedChat.id,
@@ -354,17 +269,14 @@ function ChatPage() {
     try {
       setSending(true);
 
-      // Emit message through Socket.io
       socket.emit("send_message", {
         chatId: selectedChat.id,
         recipientId: selectedUser.id,
         content: messageInput.trim(),
       });
 
-      // Clear input
       setMessageInput("");
 
-      // Stop typing indicator
       socket.emit("stop_typing", {
         chatId: selectedChat.id,
         recipientId: selectedUser.id,
@@ -383,202 +295,185 @@ function ChatPage() {
     }
   };
 
+  const handleProfileClick = (userId: number) => {
+    navigate(`/ViewProfile?userId=${userId}`);
+  };
+
   return (
     <div className="min-h-screen bg-white">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex h-screen">
-          {/* Chat List Sidebar */}
-          <div className="w-1/3 border-r-4 border-black flex flex-col">
-            <div className="p-4 border-b-4 border-black bg-white">
-              <h2
-                className="text-3xl font-bold"
-                style={{ fontFamily: "impact" }}
-              >
-                CHATS
-              </h2>
+      <div className="flex flex-col md:flex-row max-w-7xl w-full mx-auto h-screen">
+        {/* Sidebar - Chat List */}
+        <div className="w-full md:w-80 border-r border-black flex flex-col">
+          {/* Sidebar Header */}
+          <div className="p-4 border-b border-black bg-white flex items-center gap-3">
+            <div
+              className="w-12 h-12 rounded-full border-2 border-black bg-gray-200 flex items-center justify-center cursor-pointer hover:bg-gray-300"
+              onClick={() => navigate("/EditProfile")}
+            >
+              <span className="text-2xl">👤</span>
             </div>
-
-            <div className="flex-1 overflow-y-auto">
-              {loading ? (
-                <div
-                  className="p-4 text-center"
-                  style={{ fontFamily: "impact" }}
-                >
-                  Loading chats...
-                </div>
-              ) : chats.length === 0 ? (
-                <div
-                  className="p-4 text-center"
-                  style={{ fontFamily: "impact" }}
-                >
-                  No chats yet
-                </div>
-              ) : (
-                chats.map((chat) => {
-                  const otherUserId = chat.participants.find(
-                    (p) => p !== currentUserId
-                  );
-                  return (
-                    <ChatListItem
-                      key={chat.id}
-                      chat={chat}
-                      currentUserId={currentUserId}
-                      isSelected={selectedChat?.id === chat.id}
-                      onClick={() => handleChatClick(chat)}
-                      isUserOnline={
-                        otherUserId ? onlineUsers.has(otherUserId) : false
-                      }
-                    />
-                  );
-                })
-              )}
-            </div>
+            <h2 className="text-2xl font-bold">CHATS</h2>
           </div>
 
-          {/* Chat Window */}
+          {/* Chat List */}
+          <div className="flex-1 overflow-y-auto">
+            {loading ? (
+              <div className="p-4 text-center">Loading chats...</div>
+            ) : chats.length === 0 ? (
+              <div className="p-4 text-center text-gray-500">
+                No chats yet
+                <br />
+                <button
+                  onClick={() => navigate("/MainPage")}
+                  className="mt-4 px-4 py-2 border-2 border-black hover:bg-gray-100"
+                >
+                  Go to Main Page
+                </button>
+              </div>
+            ) : (
+              chats.map((chat) => {
+                const otherUserId = chat.participants.find(
+                  (p) => p !== currentUserId
+                );
+                return (
+                  <ChatListItem
+                    key={chat.id}
+                    chat={chat}
+                    currentUserId={currentUserId}
+                    isSelected={selectedChat?.id === chat.id}
+                    onClick={() => handleChatClick(chat)}
+                    onProfileClick={handleProfileClick}
+                    isUserOnline={
+                      otherUserId ? onlineUsers.has(otherUserId) : false
+                    }
+                  />
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        {/* Chat Window */}
+        <div className="flex-1 flex flex-col">
           {selectedChat && selectedUser ? (
             <>
               {/* Chat Header */}
-              <div className="flex-1 flex flex-col">
-                <div className="p-4 border-b-4 border-black bg-white flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-12 rounded-full border-2 border-black overflow-hidden">
-                      <img
-                        src={selectedUser.profilePicture}
-                        alt={selectedUser.name}
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                    <div>
-                      <h3
-                        className="text-2xl font-bold"
-                        style={{ fontFamily: "impact" }}
-                      >
-                        {selectedUser.name}
-                      </h3>
-                      {selectedUser.isOnline ? (
-                        <p
-                          className="text-sm text-green-600"
-                          style={{ fontFamily: "impact" }}
-                        >
-                          🟢 ONLINE
-                        </p>
-                      ) : (
-                        <p
-                          className="text-sm text-gray-500"
-                          style={{ fontFamily: "impact" }}
-                        >
-                          ⚫ OFFLINE
-                        </p>
-                      )}
-                    </div>
+              <div className="p-4 border-b border-black bg-white flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div
+                    className="w-12 h-12 rounded-full border-2 border-black overflow-hidden cursor-pointer hover:opacity-80"
+                    onClick={() => handleProfileClick(selectedUser.id)}
+                  >
+                    <img
+                      src={selectedUser.profilePicture}
+                      alt={selectedUser.name}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div>
+                    <h3
+                      className="text-xl font-bold cursor-pointer hover:underline"
+                      onClick={() => handleProfileClick(selectedUser.id)}
+                    >
+                      {selectedUser.name}
+                    </h3>
+                    {selectedUser.isOnline ? (
+                      <p className="text-sm text-green-600 flex items-center gap-1">
+                        <span className="w-2 h-2 bg-green-500 rounded-full"></span>
+                        ONLINE
+                      </p>
+                    ) : (
+                      <p className="text-sm text-gray-500">OFFLINE</p>
+                    )}
                   </div>
                 </div>
 
-                {/* Messages Area */}
-                <div
-                  ref={messagesContainerRef}
-                  className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50"
+                {/* Main Page Button */}
+                <button
+                  onClick={() => navigate("/MainPage")}
+                  className="px-6 py-2 border-2 border-black hover:bg-gray-100 font-bold"
                 >
-                  {isLoadingMessages ? (
-                    <div className="flex items-center justify-center h-full">
-                      <p style={{ fontFamily: "impact" }} className="text-xl">
-                        Loading messages...
-                      </p>
-                    </div>
-                  ) : (
-                    <>
-                      {/* Loading older messages indicator */}
-                      {loadingOlder && (
-                        <div className="flex justify-center p-2">
-                          <p
-                            style={{ fontFamily: "impact" }}
-                            className="text-sm text-gray-500"
-                          >
-                            Loading older messages...
+                  Main page
+                </button>
+              </div>
+
+              {/* Messages Area */}
+              <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
+                {isLoadingMessages ? (
+                  <div className="flex items-center justify-center h-full">
+                    <p className="text-xl">Loading messages...</p>
+                  </div>
+                ) : (
+                  <>
+                    {messages.length === 0 ? (
+                      <div className="flex items-center justify-center h-full">
+                        <div className="text-center">
+                          <p className="text-3xl mb-2">💬</p>
+                          <p className="text-xl font-bold mb-1">
+                            No messages yet
+                          </p>
+                          <p className="text-gray-500">
+                            Send a message to start the conversation!
                           </p>
                         </div>
-                      )}
-
-                      {/* Show message if no more messages */}
-                      {!hasMoreMessages && messages.length > 20 && (
-                        <div className="flex justify-center p-2">
-                          <p
-                            style={{ fontFamily: "impact" }}
-                            className="text-xs text-gray-400"
-                          >
-                            • Beginning of conversation •
-                          </p>
-                        </div>
-                      )}
-
-                      {messages.map((message) => (
+                      </div>
+                    ) : (
+                      messages.map((message) => (
                         <MessageBubble
                           key={message.id}
                           message={message}
                           isOwn={message.senderId === currentUserId}
                         />
-                      ))}
+                      ))
+                    )}
 
-                      {/* Typing indicator */}
-                      {isTyping && (
-                        <div className="flex justify-start">
-                          <div className="bg-white p-3 border-4 border-black">
-                            <p
-                              style={{ fontFamily: "impact" }}
-                              className="text-sm text-gray-600"
-                            >
-                              typing...
-                            </p>
-                          </div>
+                    {isTyping && (
+                      <div className="flex justify-start">
+                        <div className="bg-white p-3 border-2 border-black">
+                          <p className="text-sm text-gray-600">typing...</p>
                         </div>
-                      )}
+                      </div>
+                    )}
 
-                      <div ref={messagesEndRef} />
-                    </>
-                  )}
-                </div>
+                    <div ref={messagesEndRef} />
+                  </>
+                )}
+              </div>
 
-                {/* Input Area */}
-                <div className="border-t-4 border-black p-4 bg-white">
-                  <div className="flex gap-2">
-                    <input
-                      type="text"
-                      value={messageInput}
-                      onChange={handleInputChange}
-                      onKeyPress={handleKeyPress}
-                      placeholder="Type a message..."
-                      disabled={sending || !isConnected}
-                      className="flex-1 border-4 border-black p-3 text-lg disabled:bg-gray-100"
-                      style={{ fontFamily: "impact" }}
-                    />
-                    <button
-                      onClick={handleSendMessage}
-                      disabled={!messageInput.trim() || sending || !isConnected}
-                      className="bg-black text-white px-8 py-3 hover:bg-gray-800 border-4 border-black disabled:bg-gray-400 disabled:cursor-not-allowed transition"
-                      style={{ fontFamily: "impact" }}
-                    >
-                      {sending ? "SENDING..." : "SEND"}
-                    </button>
-                  </div>
+              {/* Input Area */}
+              <div className="border-t border-black p-4 bg-white">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={messageInput}
+                    onChange={handleInputChange}
+                    onKeyPress={handleKeyPress}
+                    placeholder="Type a message..."
+                    disabled={sending}
+                    className="flex-1 border-2 border-black p-3 text-lg disabled:bg-gray-100"
+                  />
+                  <button
+                    onClick={handleSendMessage}
+                    disabled={!messageInput.trim() || sending}
+                    className="bg-black text-white px-8 py-3 hover:bg-gray-800 border-2 border-black disabled:bg-gray-400 disabled:cursor-not-allowed"
+                  >
+                    {sending ? "..." : "SEND"}
+                  </button>
                 </div>
               </div>
             </>
           ) : (
             <div className="flex-1 flex items-center justify-center bg-gray-50">
               <div className="text-center">
-                <p
-                  className="text-3xl text-gray-400 mb-2"
-                  style={{ fontFamily: "impact" }}
-                >
+                <p className="text-2xl text-gray-400 mb-4">
                   Select a chat to start messaging
                 </p>
-                <p
-                  className="text-lg text-gray-500"
-                  style={{ fontFamily: "impact" }}
+                <button
+                  onClick={() => navigate("/MainPage")}
+                  className="px-6 py-3 border-2 border-black hover:bg-gray-100 font-bold"
                 >
-                  Choose a conversation from the left
-                </p>
+                  Go to Main Page
+                </button>
               </div>
             </div>
           )}
@@ -594,6 +489,7 @@ interface ChatListItemProps {
   currentUserId: number;
   isSelected: boolean;
   onClick: () => void;
+  onProfileClick: (userId: number) => void;
   isUserOnline: boolean;
 }
 
@@ -602,6 +498,7 @@ function ChatListItem({
   currentUserId,
   isSelected,
   onClick,
+  onProfileClick,
   isUserOnline,
 }: ChatListItemProps) {
   const [user, setUser] = useState<ChatUser | null>(null);
@@ -621,14 +518,19 @@ function ChatListItem({
 
   return (
     <div
-      onClick={onClick}
-      className={`p-4 cursor-pointer hover:bg-gray-100 transition ${
+      className={`p-4 cursor-pointer hover:bg-gray-100 border-b border-gray-200 ${
         isSelected ? "bg-gray-200" : ""
       }`}
     >
       <div className="flex items-center gap-3">
         <div className="relative">
-          <div className="w-14 h-14 rounded-full border-2 border-black overflow-hidden flex-shrink-0">
+          <div
+            className="w-14 h-14 rounded-full border-2 border-black overflow-hidden flex-shrink-0 cursor-pointer hover:opacity-80"
+            onClick={(e) => {
+              e.stopPropagation();
+              onProfileClick(user.id);
+            }}
+          >
             <img
               src={user.profilePicture}
               alt={user.name}
@@ -636,20 +538,14 @@ function ChatListItem({
             />
           </div>
 
-          {/* Online indicator */}
           {isUserOnline && (
             <div className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 border-2 border-white rounded-full" />
           )}
         </div>
 
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-0" onClick={onClick}>
           <div className="flex justify-between items-start">
-            <p
-              className="font-bold text-lg truncate"
-              style={{ fontFamily: "impact" }}
-            >
-              {user.name}
-            </p>
+            <p className="font-bold text-lg truncate">{user.name}</p>
             {chat.unreadCount > 0 && (
               <span className="bg-black text-white text-xs px-2 py-1 rounded-full ml-2">
                 {chat.unreadCount}
@@ -657,14 +553,8 @@ function ChatListItem({
             )}
           </div>
 
-
           {chat.lastMessage && (
-            <p
-              className="text-sm text-gray-600 truncate"
-              style={{ fontFamily: "impact" }}
-            >
-              {chat.lastMessage}
-            </p>
+            <p className="text-sm text-gray-600 truncate">{chat.lastMessage}</p>
           )}
         </div>
       </div>
@@ -711,17 +601,12 @@ function MessageBubble({ message, isOwn }: MessageBubbleProps) {
   return (
     <div className={`flex ${isOwn ? "justify-end" : "justify-start"}`}>
       <div
-        className={`max-w-[70%] p-3 border-4 border-black ${
-          isOwn ? "bg-lime-400" : "bg-white"
+        className={`max-w-[70%] p-3 border-2 border-black ${
+          isOwn ? "bg-blue-100" : "bg-white"
         }`}
       >
-        <p style={{ fontFamily: "impact" }} className="text-lg break-words">
-          {message.content}
-        </p>
-        <p
-          style={{ fontFamily: "impact" }}
-          className="text-xs text-gray-600 mt-1"
-        >
+        <p className="text-lg break-words">{message.content}</p>
+        <p className="text-xs text-gray-600 mt-1">
           {formatTimestamp(message.timestamp)}
         </p>
       </div>

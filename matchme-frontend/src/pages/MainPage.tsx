@@ -95,10 +95,21 @@ function MainPage() {
     }
   };
 
-  const handleMatchClick = (matchId: string) => {
-    console.log("Opening chat with:", matchId);
-    navigate(`/chat/${matchId}`);
-  };
+const handleMatchClick = (matchId: string) => {
+  console.log("Opening chat with:", matchId);
+
+  // Get current user ID
+  const currentUserId = parseInt(localStorage.getItem("user") || "0");
+  const otherUserId = parseInt(matchId);
+
+  // Generate proper chat ID (lower ID first)
+  const lower = Math.min(currentUserId, otherUserId);
+  const higher = Math.max(currentUserId, otherUserId);
+  const chatId = `chat${lower}_${higher}`;
+
+  console.log("Generated chat ID:", chatId);
+  navigate(`/chat/${chatId}`);
+};
 
 //   const handleLogout = () => {
 //     localStorage.removeItem("user");
