@@ -23,7 +23,11 @@ public interface ConnectionStatusRepository extends JpaRepository<ConnectionStat
      * 4. Users where a PENDING request exists (status=PENDING).
      */
     @Query("SELECT CASE WHEN cs.userA.id = :userId THEN cs.userB.id ELSE cs.userA.id END " +
-            "FROM ConnectionStatus cs WHERE cs.userA.id = :userId OR cs.userB.id = :userId")
+            "FROM ConnectionStatus cs " +
+            "WHERE " +
+            "  (cs.userA.id = :userId AND (cs.status = 'CONNECTED' OR cs.status = 'DISMISSED_BY_A' OR cs.status = 'PENDING_A')) " +
+            "OR " +
+            "  (cs.userB.id = :userId AND (cs.status = 'CONNECTED' OR cs.status = 'DISMISSED_BY_B' OR cs.status = 'PENDING_B'))")
     List<Long> findExcludedUserIds(@Param("userId") Long userId);
 
     @Query("SELECT CASE WHEN cs.userA.id = :userId THEN cs.userB.id ELSE cs.userA.id END " +
