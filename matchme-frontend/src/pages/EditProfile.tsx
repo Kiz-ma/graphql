@@ -6,7 +6,7 @@ import Step3Confirmation from "./ProfileSetup-windows/Step3Confirmation";
 import AlienBackground from "../components/alien-background";
 import { userService } from "../api/userService.ts";
 import "../styles/crt-effect.css";
-import type {ProfileData, Movie} from "../types/types.ts";
+import type { ProfileData, Movie } from "../types/types.ts";
 
 function EditProfile() {
   const navigate = useNavigate();
@@ -39,14 +39,16 @@ function EditProfile() {
             id: movieData.id,
             title: movieData.title,
             posterUrl: `https://image.tmdb.org/t/p/w300${movieData.poster_path}`,
-            year: movieData.release_date ? new Date(movieData.release_date).getFullYear() : "N/A"
+            year: movieData.release_date
+              ? new Date(movieData.release_date).getFullYear()
+              : "N/A",
           };
         };
 
         // Enrich the ID lists into Full Movie Object lists
         const [likedObjects, dislikedObjects] = await Promise.all([
           Promise.all((data.favoriteMovies || []).map(fetchMovieDetails)),
-          Promise.all((data.dislikedMovies || []).map(fetchMovieDetails))
+          Promise.all((data.dislikedMovies || []).map(fetchMovieDetails)),
         ]);
 
         // Populate the state
@@ -58,7 +60,7 @@ function EditProfile() {
           bio: data.bio || "",
           profilePicture: data.profilePictureUrl || null, // Keeping the filename string for now
           favoriteMovies: likedObjects,
-          dislikedMovies: dislikedObjects
+          dislikedMovies: dislikedObjects,
         });
 
         setHasProfile(true);
@@ -87,13 +89,16 @@ function EditProfile() {
         latitude: profileData.latitude,
         longitude: profileData.longitude,
         bio: profileData.bio,
-        favoriteMovies: profileData.favoriteMovies.map(m => Number(m.id)),
-        dislikedMovies: profileData.dislikedMovies.map(m => Number(m.id))
+        favoriteMovies: profileData.favoriteMovies.map((m) => Number(m.id)),
+        dislikedMovies: profileData.dislikedMovies.map((m) => Number(m.id)),
       };
 
-      formData.append("data", new Blob([JSON.stringify(profileDto)], {
-        type: "application/json"
-      }));
+      formData.append(
+        "data",
+        new Blob([JSON.stringify(profileDto)], {
+          type: "application/json",
+        })
+      );
 
       // 2. Handle Image
       // Only append if profilePicture is a new File object (from picker)
@@ -104,7 +109,7 @@ function EditProfile() {
       const response = await fetch("http://localhost:9090/api/users/me", {
         method: "PATCH",
         headers: {
-          "Authorization": `Bearer ${token}`,
+          Authorization: `Bearer ${token}`,
         },
         body: formData,
       });
@@ -137,7 +142,7 @@ function EditProfile() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-black">
         <p
-          className="text-4xl text-green-400 alien-glow animate-pulse font-sevastopol"
+          className="text-3xl md:text-4xl text-green-400 alien-glow animate-pulse"
           style={{ fontFamily: "Sevastopol Interface" }}
         >
           INITIALIZING NEURAL LINK...
@@ -150,33 +155,33 @@ function EditProfile() {
     return (
       <>
         <AlienBackground />
-        <div className="min-h-screen flex flex-col items-center justify-center gap-6">
+        <div className="min-h-screen flex flex-col items-center justify-center gap-6 p-4">
           <p
-            className="text-4xl text-red-400 alien-glow-red text-center"
+            className="text-3xl md:text-4xl text-red-400 alien-glow-red text-center"
             style={{ fontFamily: "Sevastopol Interface" }}
           >
             NO PROFILE FOUND
           </p>
           <p
-            className="text-2xl text-green-300 text-center"
+            className="text-xl md:text-2xl text-green-300 text-center"
             style={{ fontFamily: "Sevastopol Interface" }}
           >
             Please create a profile first
           </p>
-          <div className="flex gap-4">
+          <div className="flex flex-col sm:flex-row gap-4">
             <button
               onClick={() => navigate("/ProfileSetup")}
-              className="border-4 border-green-500 bg-green-600 hover:bg-green-700 px-8 py-3 text-black hover:text-white text-2xl font-bold alien-glow transition-all"
+              className="border-4 border-green-500 bg-green-600 hover:bg-green-700 px-8 py-3 text-black hover:text-white text-xl md:text-2xl font-bold alien-glow transition-all"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
               CREATE PROFILE
             </button>
             <button
-              onClick={() => navigate("/dashboard")}
-              className="border-4 border-red-500 bg-red-900/50 hover:bg-red-700 px-8 py-3 text-red-300 hover:text-white text-2xl font-bold alien-glow-red transition-all"
+              onClick={() => navigate("/MainPage")}
+              className="border-4 border-red-500 bg-red-900/50 hover:bg-red-700 px-8 py-3 text-red-300 hover:text-white text-xl md:text-2xl font-bold alien-glow-red transition-all"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
-              BACK TO DASHBOARD
+              BACK TO MAINPAGE
             </button>
           </div>
         </div>
@@ -188,22 +193,22 @@ function EditProfile() {
     <>
       <AlienBackground />
       <div
-        className={`min-h-screen p-8 relative z-10 ${
+        className={`min-h-screen p-4 md:p-8 relative z-10 ${
           submitting ? "opacity-50 pointer-events-none" : ""
         }`}
       >
         <div className="max-w-7xl mx-auto">
           {/* Header */}
-          <div className="mb-8 flex justify-between items-center">
+          <div className="mb-6 md:mb-8 flex flex-col sm:flex-row gap-4 justify-between items-stretch sm:items-center">
             <p
-              className="text-3xl text-green-400 alien-glow font-sevastopol"
+              className="text-2xl md:text-3xl text-green-400 alien-glow"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
               RECONFIGURING PROFILE - Step {currentStep} of 3
             </p>
             <button
-              onClick={() => navigate("/dashboard")}
-              className="border-4 border-red-500 bg-red-900/50 p-2 text-red-300 alien-glow-red font-sevastopol"
+              onClick={() => navigate("/MainPage")}
+              className="border-4 border-red-500 bg-red-900/50 hover:bg-red-700 p-3 text-red-300 hover:text-white alien-glow-red text-xl md:text-2xl font-bold"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
               ABORT
@@ -234,7 +239,10 @@ function EditProfile() {
           )}
 
           {submitting && (
-            <p className="text-green-500 mt-4 text-center animate-pulse font-sevastopol">
+            <p
+              className="text-green-500 mt-4 text-center animate-pulse text-xl md:text-2xl"
+              style={{ fontFamily: "Sevastopol Interface" }}
+            >
               UPLOADING TO SEVASTOPOL ARCHIVES...
             </p>
           )}
