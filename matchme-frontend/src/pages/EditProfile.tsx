@@ -135,11 +135,14 @@ function EditProfile() {
 
   if (loading) {
     return (
-        <div className="min-h-screen flex items-center justify-center bg-black">
-          <p className="text-4xl text-green-400 alien-glow animate-pulse font-sevastopol">
-            INITIALIZING NEURAL LINK...
-          </p>
-        </div>
+      <div className="min-h-screen flex items-center justify-center bg-black">
+        <p
+          className="text-4xl text-green-400 alien-glow animate-pulse font-sevastopol"
+          style={{ fontFamily: "Sevastopol Interface" }}
+        >
+          INITIALIZING NEURAL LINK...
+        </p>
+      </div>
     );
   }
 
@@ -182,32 +185,62 @@ function EditProfile() {
   }
 
   return (
-      <>
-        <AlienBackground />
-        <div className={`min-h-screen p-8 relative z-10 ${submitting ? "opacity-50 pointer-events-none" : ""}`}>
-          <div className="max-w-7xl mx-auto">
-            {/* Header */}
-            <div className="mb-8 flex justify-between items-center">
-              <p className="text-3xl text-green-400 alien-glow font-sevastopol">
-                RECONFIGURING PROFILE - Step {currentStep} of 3
-              </p>
-              <button onClick={() => navigate("/dashboard")} className="border-4 border-red-500 bg-red-900/50 p-2 text-red-300 alien-glow-red font-sevastopol">
-                ABORT
-              </button>
-            </div>
-
-            {currentStep === 1 && <Step1BasicInfo profileData={profileData} setProfileData={setProfileData} onNext={handleNext} />}
-            {currentStep === 2 && <Step2Movies profileData={profileData} setProfileData={setProfileData} onNext={handleNext} onBack={handleBack} />}
-            {currentStep === 3 && <Step3Confirmation profileData={profileData} onSubmit={handleSubmit} onBack={handleBack} />}
-
-            {submitting && (
-                <p className="text-green-500 mt-4 text-center animate-pulse font-sevastopol">
-                  UPLOADING TO SEVASTOPOL ARCHIVES...
-                </p>
-            )}
+    <>
+      <AlienBackground />
+      <div
+        className={`min-h-screen p-8 relative z-10 ${
+          submitting ? "opacity-50 pointer-events-none" : ""
+        }`}
+      >
+        <div className="max-w-7xl mx-auto">
+          {/* Header */}
+          <div className="mb-8 flex justify-between items-center">
+            <p
+              className="text-3xl text-green-400 alien-glow font-sevastopol"
+              style={{ fontFamily: "Sevastopol Interface" }}
+            >
+              RECONFIGURING PROFILE - Step {currentStep} of 3
+            </p>
+            <button
+              onClick={() => navigate("/dashboard")}
+              className="border-4 border-red-500 bg-red-900/50 p-2 text-red-300 alien-glow-red font-sevastopol"
+              style={{ fontFamily: "Sevastopol Interface" }}
+            >
+              ABORT
+            </button>
           </div>
+
+          {currentStep === 1 && (
+            <Step1BasicInfo
+              profileData={profileData}
+              setProfileData={setProfileData}
+              onNext={handleNext}
+            />
+          )}
+          {currentStep === 2 && (
+            <Step2Movies
+              profileData={profileData}
+              setProfileData={setProfileData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 3 && (
+            <Step3Confirmation
+              profileData={profileData}
+              onSubmit={handleSubmit}
+              onBack={handleBack}
+            />
+          )}
+
+          {submitting && (
+            <p className="text-green-500 mt-4 text-center animate-pulse font-sevastopol">
+              UPLOADING TO SEVASTOPOL ARCHIVES...
+            </p>
+          )}
         </div>
-      </>
+      </div>
+    </>
   );
 }
 

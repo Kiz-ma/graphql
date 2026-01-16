@@ -26,6 +26,9 @@ function ChatPage() {
   const currentUserId = parseInt(localStorage.getItem("user") || "1");
   const isLoadingRef = useRef(false);
 
+  // Check if we're in chat view or list view
+  const isInChatView = !!chatId;
+
   useEffect(() => {
     loadChats();
   }, []);
@@ -59,7 +62,6 @@ function ChatPage() {
         const existingChat = prevChats.find((c) => c.id === message.chatId);
 
         if (!existingChat) {
-          // New chat - add it to the list
           const newChat: Chat = {
             id: message.chatId,
             participants: [message.senderId, message.recipientId],
@@ -73,7 +75,6 @@ function ChatPage() {
           return [newChat, ...prevChats];
         }
 
-        // Existing chat - update it
         return prevChats
           .map((chat) => {
             if (chat.id === message.chatId) {
@@ -177,7 +178,6 @@ function ChatPage() {
           "🆕 Chat doesn't exist yet - will be created on first message"
         );
 
-        // Extract other user ID from chatId (e.g., "chat64_65" for user 64 → returns 65)
         const match = chatId.match(/chat(\d+)_(\d+)/);
         if (!match) {
           console.error("❌ Invalid chat ID format:", chatId);
@@ -188,12 +188,10 @@ function ChatPage() {
         const id2 = parseInt(match[2]);
         const otherUserId = id1 === currentUserId ? id2 : id1;
 
-        // Load other user info
         const userData = await chatService.getUserById(otherUserId);
         userData.isOnline = onlineUsers.has(otherUserId);
         setSelectedUser(userData);
 
-        // Create temporary chat object (will be saved when first message is sent)
         setSelectedChat({
           id: chatId,
           participants: [currentUserId, otherUserId],
@@ -202,7 +200,6 @@ function ChatPage() {
           unreadCount: 0,
         });
 
-        // No messages yet
         setMessages([]);
         setIsLoadingMessages(false);
         isLoadingRef.current = false;
@@ -237,6 +234,10 @@ function ChatPage() {
 
   const handleChatClick = (chat: Chat) => {
     navigate(`/chat/${chat.id}`);
+  };
+
+  const handleBackToList = () => {
+    navigate("/chat");
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -300,68 +301,88 @@ function ChatPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white">
-      <div className="flex flex-col md:flex-row max-w-7xl w-full mx-auto h-screen">
-        {/* Sidebar - Chat List */}
-        <div className="w-full md:w-80 border-r border-black flex flex-col">
-          {/* Sidebar Header */}
-          <div className="p-4 border-b border-black bg-white flex items-center gap-3">
-            <div
-              className="w-12 h-12 rounded-full border-2 border-black bg-gray-200 flex items-center justify-center cursor-pointer hover:bg-gray-300"
-              onClick={() => navigate("/EditProfile")}
+    <div
+      className="min-h-screen bg-black text-green-400 flex"
+      style={{ fontFamily: "Sevastopol Interface" }}
+    >
+      {/* CHAT LIST VIEW (Mobile: shows when no chatId, Desktop: always shows) */}
+      <div
+        className={`${
+          isInChatView ? "hidden md:flex" : "flex"
+        } w-full md:w-96 h-screen border-r-2 border-green-400 flex-col`}
+      >
+        {/* Header */}
+        <div className="p-4 border-b-2 border-green-400">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => navigate("/MainPage")}
+              className="text-green-400 hover:text-green-300 text-2xl"
             >
-              <span className="text-2xl">👤</span>
-            </div>
-            <h2 className="text-2xl font-bold">CHATS</h2>
-          </div>
-
-          {/* Chat List */}
-          <div className="flex-1 overflow-y-auto">
-            {loading ? (
-              <div className="p-4 text-center">Loading chats...</div>
-            ) : chats.length === 0 ? (
-              <div className="p-4 text-center text-gray-500">
-                No chats yet
-                <br />
-                <button
-                  onClick={() => navigate("/MainPage")}
-                  className="mt-4 px-4 py-2 border-2 border-black hover:bg-gray-100"
-                >
-                  Go to Main Page
-                </button>
-              </div>
-            ) : (
-              chats.map((chat) => {
-                const otherUserId = chat.participants.find(
-                  (p) => p !== currentUserId
-                );
-                return (
-                  <ChatListItem
-                    key={chat.id}
-                    chat={chat}
-                    currentUserId={currentUserId}
-                    isSelected={selectedChat?.id === chat.id}
-                    onClick={() => handleChatClick(chat)}
-                    onProfileClick={handleProfileClick}
-                    isUserOnline={
-                      otherUserId ? onlineUsers.has(otherUserId) : false
-                    }
-                  />
-                );
-              })
-            )}
+              ← MAIN
+            </button>
+            <h2 className="text-3xl flex-1">TRANSMISSION LOG</h2>
           </div>
         </div>
 
-        {/* Chat Window */}
-        <div className="flex-1 flex flex-col">
-          {selectedChat && selectedUser ? (
-            <>
-              {/* Chat Header */}
-              <div className="p-4 border-b border-black bg-white flex items-center justify-between">
+        {/* Chat List */}
+        <div className="flex-1 overflow-y-auto">
+          {loading ? (
+            <div className="p-4 text-center text-2xl">
+              LOADING TRANSMISSIONS...
+            </div>
+          ) : chats.length === 0 ? (
+            <div className="p-4 text-center">
+              <p className="mb-4 text-2xl">NO ACTIVE TRANSMISSIONS</p>
+              <button
+                onClick={() => navigate("/MainPage")}
+                className="px-4 py-2 border-2 border-green-400 hover:bg-green-400 hover:text-black text-xl"
+              >
+                INITIATE CONTACT
+              </button>
+            </div>
+          ) : (
+            chats.map((chat) => {
+              const otherUserId = chat.participants.find(
+                (p) => p !== currentUserId
+              );
+              return (
+                <ChatListItem
+                  key={chat.id}
+                  chat={chat}
+                  currentUserId={currentUserId}
+                  isSelected={selectedChat?.id === chat.id}
+                  onClick={() => handleChatClick(chat)}
+                  onProfileClick={handleProfileClick}
+                  isUserOnline={
+                    otherUserId ? onlineUsers.has(otherUserId) : false
+                  }
+                />
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      {/* CHAT VIEW (Mobile: shows when chatId exists, Desktop: always shows) */}
+      <div
+        className={`${
+          isInChatView ? "flex" : "hidden md:flex"
+        } flex-1 flex-col h-screen`}
+      >
+        {selectedChat && selectedUser ? (
+          <>
+            {/* Chat Header */}
+            <div className="p-4 border-b-2 border-green-400">
+              <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
+                  <button
+                    onClick={handleBackToList}
+                    className="md:hidden text-green-400 hover:text-green-300 text-2xl"
+                  >
+                    ← BACK
+                  </button>
                   <div
-                    className="w-12 h-12 rounded-full border-2 border-black overflow-hidden cursor-pointer hover:opacity-80"
+                    className="w-16 h-16 border-2 border-green-400 overflow-hidden cursor-pointer hover:opacity-80 bg-black"
                     onClick={() => handleProfileClick(selectedUser.id)}
                   >
                     <img
@@ -372,118 +393,103 @@ function ChatPage() {
                   </div>
                   <div>
                     <h3
-                      className="text-xl font-bold cursor-pointer hover:underline"
+                      className="text-2xl cursor-pointer hover:underline alien-glow"
                       onClick={() => handleProfileClick(selectedUser.id)}
                     >
-                      {selectedUser.name}
+                      USER: {selectedUser.name.toUpperCase()}
                     </h3>
-                    {selectedUser.isOnline ? (
-                      <p className="text-sm text-green-600 flex items-center gap-1">
-                        <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-                        ONLINE
-                      </p>
-                    ) : (
-                      <p className="text-sm text-gray-500">OFFLINE</p>
-                    )}
+                    <p className="text-lg">
+                      STATUS:{" "}
+                      {selectedUser.isOnline ? (
+                        <span className="text-green-400">● ONLINE</span>
+                      ) : (
+                        <span className="text-red-500">○ OFFLINE</span>
+                      )}
+                    </p>
                   </div>
                 </div>
-
-                {/* Main Page Button */}
-                <button
-                  onClick={() => navigate("/MainPage")}
-                  className="px-6 py-2 border-2 border-black hover:bg-gray-100 font-bold"
-                >
-                  Main page
-                </button>
               </div>
+            </div>
 
-              {/* Messages Area */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50">
-                {isLoadingMessages ? (
-                  <div className="flex items-center justify-center h-full">
-                    <p className="text-xl">Loading messages...</p>
-                  </div>
-                ) : (
-                  <>
-                    {messages.length === 0 ? (
-                      <div className="flex items-center justify-center h-full">
-                        <div className="text-center">
-                          <p className="text-3xl mb-2">💬</p>
-                          <p className="text-xl font-bold mb-1">
-                            No messages yet
-                          </p>
-                          <p className="text-gray-500">
-                            Send a message to start the conversation!
-                          </p>
-                        </div>
-                      </div>
-                    ) : (
-                      messages.map((message) => (
-                        <MessageBubble
-                          key={message.id}
-                          message={message}
-                          isOwn={message.senderId === currentUserId}
-                        />
-                      ))
-                    )}
-
-                    {isTyping && (
-                      <div className="flex justify-start">
-                        <div className="bg-white p-3 border-2 border-black">
-                          <p className="text-sm text-gray-600">typing...</p>
-                        </div>
-                      </div>
-                    )}
-
-                    <div ref={messagesEndRef} />
-                  </>
-                )}
-              </div>
-
-              {/* Input Area */}
-              <div className="border-t border-black p-4 bg-white">
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={messageInput}
-                    onChange={handleInputChange}
-                    onKeyPress={handleKeyPress}
-                    placeholder="Type a message..."
-                    disabled={sending}
-                    className="flex-1 border-2 border-black p-3 text-lg disabled:bg-gray-100"
-                  />
-                  <button
-                    onClick={handleSendMessage}
-                    disabled={!messageInput.trim() || sending}
-                    className="bg-black text-white px-8 py-3 hover:bg-gray-800 border-2 border-black disabled:bg-gray-400 disabled:cursor-not-allowed"
-                  >
-                    {sending ? "..." : "SEND"}
-                  </button>
+            {/* Messages Area */}
+            <div className="flex-1 overflow-y-auto p-4 space-y-3">
+              {isLoadingMessages ? (
+                <div className="flex items-center justify-center h-full">
+                  <p className="text-3xl">LOADING TRANSMISSION DATA...</p>
                 </div>
-              </div>
-            </>
-          ) : (
-            <div className="flex-1 flex items-center justify-center bg-gray-50">
-              <div className="text-center">
-                <p className="text-2xl text-gray-400 mb-4">
-                  Select a chat to start messaging
-                </p>
+              ) : (
+                <>
+                  {messages.length === 0 ? (
+                    <div className="flex items-center justify-center h-full">
+                      <div className="text-center border-2 border-green-400 p-8">
+                        <p className="text-3xl mb-2">CHANNEL ESTABLISHED</p>
+                        <p className="text-xl">AWAITING TRANSMISSION</p>
+                      </div>
+                    </div>
+                  ) : (
+                    messages.map((message) => (
+                      <MessageBubble
+                        key={message.id}
+                        message={message}
+                        isOwn={message.senderId === currentUserId}
+                      />
+                    ))
+                  )}
+
+                  {isTyping && (
+                    <div className="flex justify-start">
+                      <div className="border-2 border-green-400 p-2 bg-black">
+                        <p className="text-lg">{">"} USER IS TRANSMITTING...</p>
+                      </div>
+                    </div>
+                  )}
+
+                  <div ref={messagesEndRef} />
+                </>
+              )}
+            </div>
+
+            {/* Input Area */}
+            <div className="border-t-2 border-green-400 p-4">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={messageInput}
+                  onChange={handleInputChange}
+                  onKeyPress={handleKeyPress}
+                  placeholder="> ENTER MESSAGE..."
+                  disabled={sending}
+                  className="flex-1 border-2 border-green-400 bg-black text-green-400 p-2 placeholder-green-700 disabled:opacity-50 text-xl"
+                />
                 <button
-                  onClick={() => navigate("/MainPage")}
-                  className="px-6 py-3 border-2 border-black hover:bg-gray-100 font-bold"
+                  onClick={handleSendMessage}
+                  disabled={!messageInput.trim() || sending}
+                  className="px-6 py-2 border-2 border-green-400 hover:bg-green-400 hover:text-black disabled:opacity-50 disabled:cursor-not-allowed text-xl"
                 >
-                  Go to Main Page
+                  {sending ? "SENDING..." : "SEND"}
                 </button>
               </div>
             </div>
-          )}
-        </div>
+          </>
+        ) : (
+          <div className="flex-1 flex items-center justify-center">
+            <div className="text-center border-2 border-green-400 p-8">
+              <p className="text-3xl mb-4">SELECT TRANSMISSION CHANNEL</p>
+              <button
+                onClick={() => navigate("/MainPage")}
+                className="px-6 py-3 border-2 border-green-400 hover:bg-green-400 hover:text-black text-xl"
+              >
+                RETURN TO MAIN
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
 }
 
-// Chat List Item Component
+// CHAT LIST ITEM COMPONENT
 interface ChatListItemProps {
   chat: Chat;
   currentUserId: number;
@@ -518,14 +524,14 @@ function ChatListItem({
 
   return (
     <div
-      className={`p-4 cursor-pointer hover:bg-gray-100 border-b border-gray-200 ${
-        isSelected ? "bg-gray-200" : ""
+      className={`p-4 cursor-pointer hover:bg-green-950 border-b-2 border-green-400 ${
+        isSelected ? "bg-green-900" : ""
       }`}
     >
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-3" onClick={onClick}>
         <div className="relative">
           <div
-            className="w-14 h-14 rounded-full border-2 border-black overflow-hidden flex-shrink-0 cursor-pointer hover:opacity-80"
+            className="w-16 h-16 border-2 border-green-400 overflow-hidden flex-shrink-0 cursor-pointer hover:opacity-80 bg-black"
             onClick={(e) => {
               e.stopPropagation();
               onProfileClick(user.id);
@@ -539,22 +545,24 @@ function ChatListItem({
           </div>
 
           {isUserOnline && (
-            <div className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 border-2 border-white rounded-full" />
+            <div className="absolute bottom-0 right-0 w-3 h-3 bg-green-400 border-2 border-black" />
           )}
         </div>
 
-        <div className="flex-1 min-w-0" onClick={onClick}>
+        <div className="flex-1 min-w-0">
           <div className="flex justify-between items-start">
-            <p className="font-bold text-lg truncate">{user.name}</p>
+            <p className="text-xl truncate">USER: {user.name.toUpperCase()}</p>
             {chat.unreadCount > 0 && (
-              <span className="bg-black text-white text-xs px-2 py-1 rounded-full ml-2">
+              <span className="bg-green-400 text-black text-base px-2 py-1 ml-2">
                 {chat.unreadCount}
               </span>
             )}
           </div>
 
           {chat.lastMessage && (
-            <p className="text-sm text-gray-600 truncate">{chat.lastMessage}</p>
+            <p className="text-base text-green-600 truncate mt-1">
+              {">"} {chat.lastMessage}
+            </p>
           )}
         </div>
       </div>
@@ -562,7 +570,7 @@ function ChatListItem({
   );
 }
 
-// Message Bubble Component
+// MESSAGE BUBBLE COMPONENT
 interface MessageBubbleProps {
   message: Message;
   isOwn: boolean;
@@ -571,44 +579,33 @@ interface MessageBubbleProps {
 function MessageBubble({ message, isOwn }: MessageBubbleProps) {
   const formatTimestamp = (timestamp: string) => {
     const date = new Date(timestamp);
-    const now = new Date();
-    const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
-
-    if (diffInHours < 24 && date.getDate() === now.getDate()) {
-      return date.toLocaleTimeString("en-US", {
-        hour: "numeric",
-        minute: "2-digit",
-      });
-    }
-
-    if (diffInHours < 168) {
-      return date.toLocaleDateString("en-US", {
-        weekday: "short",
-        hour: "numeric",
-        minute: "2-digit",
-      });
-    }
-
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
-      hour: "numeric",
+    return date.toLocaleString("en-US", {
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
       minute: "2-digit",
+      hour12: false,
     });
   };
 
   return (
     <div className={`flex ${isOwn ? "justify-end" : "justify-start"}`}>
-      <div
-        className={`max-w-[70%] p-3 border-2 border-black ${
-          isOwn ? "bg-blue-100" : "bg-white"
-        }`}
-      >
-        <p className="text-lg break-words">{message.content}</p>
-        <p className="text-xs text-gray-600 mt-1">
-          {formatTimestamp(message.timestamp)}
-        </p>
+      <div className="max-w-[80%]">
+        <div className="text-lg mb-1 alien-glow">
+          {isOwn ? "> OUTGOING TRANSMISSION" : "> INCOMING TRANSMISSION"}
+        </div>
+        <div
+          className={`p-3 border-2 ${
+            isOwn
+              ? "border-green-400 bg-green-950"
+              : "border-green-400 bg-black"
+          }`}
+        >
+          <p className="break-words text-xl">{message.content}</p>
+          <p className="text-base text-green-600 mt-2">
+            [{formatTimestamp(message.timestamp)}]
+          </p>
+        </div>
       </div>
     </div>
   );

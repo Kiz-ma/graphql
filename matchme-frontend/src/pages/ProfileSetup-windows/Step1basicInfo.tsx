@@ -88,6 +88,7 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1Props) {
           <div className="w-48 h-48 md:w-64 md:h-64 border-2 md:border-4 border-green-500 mb-4 relative overflow-hidden group">
             <img
               src={getPreviewUrl()}
+              alt="Profile Preview"
               className="w-full h-full object-cover"
             />
             <div className="absolute inset-0 bg-green-900/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none">
