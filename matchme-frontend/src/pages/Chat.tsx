@@ -296,9 +296,9 @@ function ChatPage() {
     }
   };
 
-  const handleProfileClick = (userId: number) => {
-    navigate(`/ViewProfile?userId=${userId}`);
-  };
+ const handleProfileClick = (userId: number) => {
+   navigate(`/user/${userId}`);
+ };
 
   return (
     <div
