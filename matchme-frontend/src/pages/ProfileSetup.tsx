@@ -86,7 +86,7 @@ function ProfileSetup() {
         throw new Error(errorData || "Transmission failed");
       }
 
-      navigate("/ViewProfile");
+      navigate("/MainPage");
     } catch (error: any) {
       setErrorMessage(error.message);
     } finally {

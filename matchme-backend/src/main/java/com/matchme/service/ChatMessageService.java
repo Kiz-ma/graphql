@@ -153,20 +153,27 @@ public class ChatMessageService {
 
     private List<Long> extractParticipants(String chatId) {
         try {
-            // New format: "chat_userId1_userId2"
-            if (chatId.contains("_")) {
-                String[] parts = chatId.split("_");
+            // Format: "chatXX_YY" - extract just the numbers
+            if (chatId.startsWith("chat") && chatId.contains("_")) {
+                // Remove "chat" prefix first
+                String withoutPrefix = chatId.substring(4); // Remove "chat"
+                String[] parts = withoutPrefix.split("_");
+
                 List<Long> participants = new ArrayList<>();
-                for (int i = 1; i < parts.length; i++) {
+                for (String part : parts) {
                     try {
-                        participants.add(Long.parseLong(parts[i]));
+                        participants.add(Long.parseLong(part.trim()));
                     } catch (NumberFormatException e) {
-                        // Skip non-numeric parts
+                        log.warn("Failed to parse participant ID from: {}", part);
                     }
                 }
-                return participants;
+
+                if (!participants.isEmpty()) {
+                    return participants;
+                }
             }
 
+            // Fallback: extract from actual messages
             List<ChatMessage> messages = chatMessageRepository
                     .findByChatIdOrderByTimestampAsc(chatId);
 
