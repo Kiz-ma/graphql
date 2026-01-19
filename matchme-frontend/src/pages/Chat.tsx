@@ -25,8 +25,9 @@ function ChatPage() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const typingTimeoutRef = useRef<number | null>(null);
-  const currentUserId = parseInt(localStorage.getItem("user") || "1");
   const isLoadingRef = useRef(false);
+  const userJson = localStorage.getItem("user");
+  const currentUserId = userJson ? JSON.parse(userJson).id : 0;
 
   // Check if we're in chat view or list view
   const isInChatView = !!chatId;
@@ -672,14 +673,24 @@ interface MessageBubbleProps {
 function MessageBubble({ message, isOwn }: MessageBubbleProps) {
   const formatTimestamp = (timestamp: string) => {
     const date = new Date(timestamp);
-    return date.toLocaleString("en-US", {
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    });
+    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   };
+
+  const isSystem = message.senderId === 0;
+
+  if (isSystem) {
+    return (
+        <div className="flex justify-center my-6">
+          <div className="border-y-4 border-green-500/20 py-3 px-12 bg-green-900/10 relative overflow-hidden">
+            {/* Subtle pulse animation for the system alert */}
+            <p className="text-2xl font-bold text-green-400 alien-glow animate-pulse"
+               style={{ fontFamily: "Sevastopol Interface" }}>
+              {">>>"} {message.content} {"<<<"}
+            </p>
+          </div>
+        </div>
+    );
+  }
 
   return (
     <div className={`flex ${isOwn ? "justify-end" : "justify-start"}`}>

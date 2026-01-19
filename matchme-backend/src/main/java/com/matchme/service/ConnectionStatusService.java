@@ -21,6 +21,7 @@ public class ConnectionStatusService {
 
     private final ConnectionStatusRepository connectionStatusRepository;
     private final UserRepository userRepository;
+    private final ChatMessageService chatMessageService;
 
     /**
      * Retrieves all User entities that the current user has a 'CONNECTED' status with.
@@ -150,33 +151,35 @@ public class ConnectionStatusService {
      */
     @Transactional
     public ConnectionStatus createMutualMatch(User user1, User user2) {
-
         User userA = (user1.getId() < user2.getId()) ? user1 : user2;
         User userB = (user1.getId() < user2.getId()) ? user2 : user1;
 
         Optional<ConnectionStatus> existingOpt =
                 connectionStatusRepository.findByUserAAndUserB(userA, userB);
 
+        ConnectionStatus savedStatus;
+
         if (existingOpt.isPresent()) {
             ConnectionStatus status = existingOpt.get();
-
             if (status.getStatus() == ConnectionStatus.Status.PENDING) {
-
                 status.setStatus(ConnectionStatus.Status.CONNECTED);
                 status.setUpdatedAt(LocalDateTime.now());
-
-                return connectionStatusRepository.save(status);
+                savedStatus = connectionStatusRepository.save(status);
             } else {
-                throw new IllegalStateException("Attempted to mutual match on a non-PENDING connection status: " + status.getStatus());
+                throw new IllegalStateException("Invalid status for match: " + status.getStatus());
             }
-
         } else {
             ConnectionStatus matchStatus = ConnectionStatus.builder()
                     .userA(userA)
                     .userB(userB)
                     .status(ConnectionStatus.Status.CONNECTED)
                     .build();
-            return connectionStatusRepository.save(matchStatus);
+            savedStatus = connectionStatusRepository.save(matchStatus);
         }
+
+        // 2. TRIGGER THE CHAT START
+        chatMessageService.sendSystemHandshake(user1.getId(), user2.getId());
+
+        return savedStatus;
     }
 }

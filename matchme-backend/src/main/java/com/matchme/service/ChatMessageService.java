@@ -29,6 +29,29 @@ public class ChatMessageService {
         this.chatMessageRepository = chatMessageRepository;
     }
 
+    public String generateChatId(Long u1, Long u2) {
+        Long minId = Math.min(u1, u2);
+        Long maxId = Math.max(u1, u2);
+        return "chat_" + minId + "_" + maxId;
+    }
+
+    @Transactional
+    public void sendSystemHandshake(Long user1, Long user2) {
+        String chatId = generateChatId(user1, user2);
+
+        // Check if a message already exists to avoid duplicates on re-matches
+        if (chatMessageRepository.findByChatIdOrderByTimestampAsc(chatId).isEmpty()) {
+            ChatMessage systemMsg = ChatMessage.builder()
+                    .chatId(chatId)
+                    .senderId(0L) // 0 represents 'SYSTEM/MOTHER'
+                    .recipientId(0L)
+                    .content("CRITICAL: MUTUAL CONNECTION ESTABLISHED. SECURE CHANNEL OPEN.")
+                    .timestamp(java.time.LocalDateTime.now())
+                    .isRead(false)
+                    .build();
+            chatMessageRepository.save(systemMsg);
+        }
+    }
 
     public List<ChatSummaryDto> getUserChatList(Long userId) {
         try {

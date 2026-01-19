@@ -14,6 +14,7 @@ interface Recommendation {
   bio: string;
   favoriteMovies: Movie[];
   dislikedMovies: Movie[];
+  chatId?: string;
 }
 
 function MainPage() {
@@ -113,9 +114,13 @@ function MainPage() {
 
       if (resp.ok) {
         const result = await resp.json();
-        // TRIGGER OVERLAY IF MUTUAL MATCH
+
         if (result.mutualMatch) {
-          setLastMatchedUser(currentRec);
+          // Merge the backend's chatId into the current user's profile data
+          setLastMatchedUser({
+            ...currentRec,
+            chatId: result.chatId
+          });
           setTimeout(() => setShowMatchOverlay(true), 500);
         }
       }
@@ -194,7 +199,13 @@ function MainPage() {
 
                 <div className="flex flex-col gap-4">
                   <button
-                      onClick={() => navigate('/chat')}
+                      onClick={() => {
+                        if (lastMatchedUser?.chatId) {
+                          navigate(`/chat/${lastMatchedUser.chatId}`);
+                        } else {
+                          navigate('/chat'); // Fallback
+                        }
+                      }}
                       className="border-4 border-green-500 bg-green-600 py-4 text-black text-2xl font-bold alien-glow hover:bg-green-400 transition-all active:scale-95"
                       style={{ fontFamily: "Sevastopol Interface" }}
                   >

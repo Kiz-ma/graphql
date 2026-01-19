@@ -32,6 +32,8 @@ public class MatchResultDto {
      */
     private Long targetUserId;
 
+    private String chatId;
+
     // Note: Removed the constructor, bio, profile fields, etc., 
     // as this DTO is for the result of a *like action*, not for displaying a profile.
 

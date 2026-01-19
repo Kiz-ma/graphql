@@ -12,6 +12,7 @@ import com.matchme.repository.UserInteractionRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import com.matchme.service.ChatMessageService;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -24,6 +25,7 @@ public class MatchService {
     private final UserService userService;
     private final ConnectionStatusRepository connectionStatusRepository;
     private final ConnectionStatusService connectionStatusService;
+    private final ChatMessageService chatMessageService;
 
 
     // Note: If you introduce a separate Match entity later, you would inject MatchRepository here
@@ -159,10 +161,22 @@ public class MatchService {
 
         if (targetLikedBack) {
             ConnectionStatus newMatch = connectionStatusService.createMutualMatch(sourceUser, targetUser);
+
+            // 2. GENERATE THE CHAT ID
+            // Using the same logic: chat + minID + _ + maxID
+            Long minId = Math.min(sourceUserId, targetUserId);
+            Long maxId = Math.max(sourceUserId, targetUserId);
+            String generatedChatId = "chat" + minId + "_" + maxId;
+
+            // 3. SEND THE SYSTEM HANDSHAKE
+            // This ensures the chat appears in the sidebar immediately
+            chatMessageService.sendSystemHandshake(sourceUserId, targetUserId);
+
             return resultBuilder
                     .isMutualMatch(true)
                     .message("It's a Match!")
                     .matchId(newMatch.getId())
+                    .chatId(generatedChatId) // 4. Pass it back to the frontend
                     .build();
         } else {
             connectionStatusService.createOrUpdatePendingStatus(sourceUser, targetUser);
