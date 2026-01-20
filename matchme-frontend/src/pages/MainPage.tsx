@@ -394,7 +394,7 @@ function MainPage() {
 
                 <div className="flex flex-col md:flex-row gap-6 mb-8">
                   <div className="flex-shrink-0 mx-auto md:mx-0">
-                    <img src={getDisplayImage(currentRec.profilePicture)} className="w-64 h-64 object-cover border-4 border-green-500 alien-glow grayscale contrast-125" alt="Profile" />
+                    <img src={getDisplayImage(currentRec.profilePicture)} className="w-64 h-64 object-cover border-4 border-green-500 alien-glow" alt="Profile" />
                   </div>
 
                   <div className="flex-1 space-y-4">
