@@ -16,12 +16,34 @@ export const registerUser = async (formData: RegisterRequest) => {
 export const userService = {
     registerUser,
     getMyProfile: async () => {
-        const token = localStorage.getItem("authToken"); // Get the token
+        const token = localStorage.getItem("authToken");
 
-        const response = await axios.get("http://localhost:9090/api/users/me", {
-            headers: {
-                Authorization: `Bearer ${token}` // Manually attach it
-            }
+        const response = await axios.get("http://localhost:9090/api/me", {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        return response.data;
+    },
+
+    getUserBasic: async (id: number) => {
+        const token = localStorage.getItem("authToken");
+        const response = await axios.get(`http://localhost:9090/api/users/${id}`, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        return response.data;
+    },
+
+    getUserProfile: async (id: number) => {
+        const token = localStorage.getItem("authToken");
+        const response = await axios.get(`http://localhost:9090/api/users/${id}/profile`, {
+            headers: { Authorization: `Bearer ${token}` }
+        });
+        return response.data;
+    },
+
+    getUserBio: async (id: number) => {
+        const token = localStorage.getItem("authToken");
+        const response = await axios.get(`http://localhost:9090/api/users/${id}/bio`, {
+            headers: { Authorization: `Bearer ${token}` }
         });
         return response.data;
     }

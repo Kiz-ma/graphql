@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
-@Component
+//@Component // REDUNDANT - DO NOT UNCOMMENT WITHOUT RE-IMPLEMENTING
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     @Override
@@ -32,8 +32,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             // Logic to validate token and set security context goes here
             // Once validated:
             UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                    "user", null, new java.util.ArrayList<>()
-            );
+                    "user", null, new java.util.ArrayList<>());
             authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
             SecurityContextHolder.getContext().setAuthentication(authToken);
         }

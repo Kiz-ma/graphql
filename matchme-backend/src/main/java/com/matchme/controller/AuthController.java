@@ -34,14 +34,15 @@ public class AuthController {
     @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequests request) {
-        User user = userService.findByEmail(request.getEmail())
+        String lowerEmail = request.getEmail().toLowerCase();
+        User user = userService.findByEmail(lowerEmail)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())){
+        if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
             return ResponseEntity.status(401).body("Incorrect password");
         }
 
-        String token = jwtUtil.generateToken(user.getEmail());
+        String token = jwtUtil.generateToken(user.getEmail().toLowerCase());
 
         // Return an OBJECT, not just a STRING
         Map<String, Object> body = new HashMap<>();

@@ -42,7 +42,15 @@ public class JwtUtil {
 
     public boolean validateToken(String token, UserDetails userDetails) {
         final String username = extractUsername(token);
-        return username.equals(userDetails.getUsername()) && !isTokenExpired(token);
+        return username.equalsIgnoreCase(userDetails.getUsername()) && !isTokenExpired(token);
+    }
+
+    public boolean validateToken(String token) {
+        try {
+            return !isTokenExpired(token);
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public String extractEmail(String token) {
@@ -50,12 +58,14 @@ public class JwtUtil {
                 .parseClaimsJws(token).getBody();
         return claims.getSubject();
     }
+
     public long extractExpirationMillis(String token) {
         Claims claims = Jwts.parserBuilder().setSigningKey(key()).build()
                 .parseClaimsJws(token).getBody();
         Date exp = claims.getExpiration();
         return exp != null ? exp.getTime() : 0L;
     }
+
     public String extractUsername(String token) {
         byte[] keyBytes = Base64.getDecoder().decode(secret);
         SecretKey key = Keys.hmacShaKeyFor(keyBytes);

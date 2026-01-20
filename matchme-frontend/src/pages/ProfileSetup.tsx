@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Step1BasicInfo from "./ProfileSetup-windows/Step1basicInfo";
 import Step2Movies from "./ProfileSetup-windows/Step2Movies";
@@ -6,6 +6,7 @@ import Step3Confirmation from "./ProfileSetup-windows/Step3Confirmation";
 import AlienBackground from "../components/alien-background";
 import "../styles/crt-effect.css";
 import type { ProfileData, Movie } from "../types/types";
+import Step2Genres from "./ProfileSetup-windows/Step2Genres";
 
 function ProfileSetup() {
   const navigate = useNavigate();
@@ -20,10 +21,34 @@ function ProfileSetup() {
     profilePicture: null,
     favoriteMovies: [],
     dislikedMovies: [],
+    favoriteGenres: [],
   });
 
+  useEffect(() => {
+    const fetchUserInfo = async () => {
+      const token = localStorage.getItem("authToken");
+      if (!token) return;
+
+      try {
+        const response = await fetch("http://localhost:9090/api/me", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (response.ok) {
+          const data = await response.json();
+          // Pre-fill name if it exists
+          if (data.name) {
+            setProfileData((prev) => ({ ...prev, name: data.name }));
+          }
+        }
+      } catch (err) {
+        console.error("Failed to fetch user info", err);
+      }
+    };
+    fetchUserInfo();
+  }, []);
+
   const handleNext = () => {
-    if (currentStep < 3) setCurrentStep(currentStep + 1);
+    if (currentStep < 4) setCurrentStep(currentStep + 1);
   };
 
   const handleBack = () => {
@@ -55,6 +80,7 @@ function ProfileSetup() {
       dislikedMovies: profileData.dislikedMovies.map((m: Movie) =>
         Number(m.id)
       ),
+      favoriteGenres: profileData.favoriteGenres,
     };
 
     // 2. Build FormData
@@ -69,7 +95,7 @@ function ProfileSetup() {
     }
 
     try {
-      const response = await fetch("http://localhost:9090/api/users/me", {
+      const response = await fetch("http://localhost:9090/api/me", {
         method: "PATCH",
         headers: {
           Authorization: `Bearer ${token}`,
@@ -86,7 +112,7 @@ function ProfileSetup() {
         throw new Error(errorData || "Transmission failed");
       }
 
-      navigate("/ViewProfile");
+      navigate("/MainPage");
     } catch (error: any) {
       setErrorMessage(error.message);
     } finally {
@@ -104,7 +130,7 @@ function ProfileSetup() {
               className="text-xl md:text-2xl lg:text-3xl text-green-400 alien-glow text-center md:text-left"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
-              Step {currentStep} of 3: Profile Setup
+              Step {currentStep} of 4: Profile Setup
             </p>
           </div>
 
@@ -126,7 +152,7 @@ function ProfileSetup() {
           )}
 
           {currentStep === 2 && (
-            <Step2Movies
+            <Step2Genres
               profileData={profileData}
               setProfileData={setProfileData}
               onNext={handleNext}
@@ -135,6 +161,15 @@ function ProfileSetup() {
           )}
 
           {currentStep === 3 && (
+            <Step2Movies
+              profileData={profileData}
+              setProfileData={setProfileData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+
+          {currentStep === 4 && (
             <div className={loading ? "opacity-50 pointer-events-none" : ""}>
               <Step3Confirmation
                 profileData={profileData}

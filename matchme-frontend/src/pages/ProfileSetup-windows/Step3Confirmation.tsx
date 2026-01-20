@@ -45,6 +45,31 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
             </div>
           )}
 
+          {/* Favorite Genres Section */}
+          <div className="mb-4 md:mb-6">
+            <p
+              className="font-bold text-xl md:text-2xl lg:text-3xl mb-2 md:mb-3 text-green-400"
+              style={{ fontFamily: "Sevastopol Interface" }}
+            >
+              Favorite Genres:
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {profileData.favoriteGenres && profileData.favoriteGenres.length > 0 ? (
+                profileData.favoriteGenres.map((genre, index) => (
+                  <span
+                    key={index}
+                    className="border border-green-500 bg-green-900/30 px-3 py-1 text-base md:text-lg text-green-300"
+                    style={{ fontFamily: "Sevastopol Interface" }}
+                  >
+                    {genre}
+                  </span>
+                ))
+              ) : (
+                <span className="text-green-600 text-lg">NONE SELECTED</span>
+              )}
+            </div>
+          </div>
+
           {/* Liked Movies Section */}
           <div className="mb-4 md:mb-6">
             <p

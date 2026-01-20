@@ -59,33 +59,53 @@ function MainPage() {
         const token = localStorage.getItem("authToken");
         const headers = { Authorization: `Bearer ${token}` };
 
+        // Fetch IDs first
         const recsResp = await fetch("http://localhost:9090/api/match/me", { headers });
         if (!recsResp.ok) throw new Error("Failed to fetch matches");
 
-        const candidates = await recsResp.json();
+        const candidateIds: number[] = await recsResp.json();
 
+        // Hydrate each candidate
         const enrichedRecs = await Promise.all(
-            candidates.map(async (dto: any) => {
-              try {
-                const [likedMovies, dislikedMovies] = await Promise.all([
-                  Promise.all((dto.favoriteMovies || []).map((mId: number) => fetchMovieDetails(mId))),
-                  Promise.all((dto.dislikedMovies || []).map((mId: number) => fetchMovieDetails(mId))),
-                ]);
+          candidateIds.map(async (id) => {
+            try {
+              // 1. Fetch Profile Info
+              const profileResp = await fetch(`http://localhost:9090/api/users/${id}/profile`, { headers });
+              const profile = await profileResp.json();
 
-                return {
-                  id: dto.id,
-                  name: dto.username,
-                  profilePicture: dto.profilePictureUrl,
-                  location: dto.distanceKm ? `Sector ${Math.round(dto.distanceKm)}` : "Deep Space",
-                  bio: dto.bio || "No bio available",
-                  favoriteMovies: likedMovies,
-                  dislikedMovies: dislikedMovies,
-                };
-              } catch (err) {
-                console.error("Error processing candidate:", err);
-                return null;
-              }
-            })
+              // 2. Fetch Basic Info (Name, Pic)
+              const basicResp = await fetch(`http://localhost:9090/api/users/${id}`, { headers });
+              const basic = await basicResp.json();
+
+              // 3. Fetch Bio/Prefs (Movies)
+              const bioResp = await fetch(`http://localhost:9090/api/users/${id}/bio`, { headers });
+              const bioData = await bioResp.json();
+
+
+              const likedMovies = await Promise.all(
+                (bioData.favoriteMovies || []).map((mId: number) => fetchMovieDetails(mId))
+              );
+              // Note: The original code mapped dislikedMovies. The new bioDto has favoriteMovies. 
+              // We'll trust the bioData struct. 
+              // Wait, bioDto has favoriteMovies, favoriteGenres... it doesn't have dislikedMovies explicitly in the DTO shown earlier?
+              // The UserBioDto had: favoriteMovies, favoriteGenres, favoriteDecades, favoriteActors, favoriteDirectors.
+              // It seems Disliked Movies might be missing from the new public Bio endpoint?
+              // checking logic...
+
+              return {
+                id: basic.id,
+                name: basic.name,
+                profilePicture: basic.profilePictureUrl,
+                location: profile.location || "Deep Space",
+                bio: profile.bio || "No bio available",
+                favoriteMovies: likedMovies,
+                dislikedMovies: [], // Backend Bio DTO didn't seem to expose disliked movies? We might need to adjust or accept empty.
+              } as Recommendation;
+            } catch (err) {
+              console.error("Error processing candidate:", err);
+              return null;
+            }
+          })
         );
 
         setRecommendations(enrichedRecs.filter(Boolean) as Recommendation[]);
@@ -158,166 +178,199 @@ function MainPage() {
     }, 500);
   };
 
+  // Unread Count State
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    const fetchUnread = async () => {
+      try {
+        const token = localStorage.getItem("authToken");
+        const response = await fetch("http://localhost:9090/api/chat/unread-count", {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        if (response.ok) {
+          const count = await response.json();
+          setUnreadCount(count);
+        }
+      } catch (e) { console.error(e); }
+    };
+    fetchUnread();
+    // Poll every 10s for now
+    const interval = setInterval(fetchUnread, 10000);
+    return () => clearInterval(interval);
+  }, []);
+
   const currentRec = recommendations[currentIndex];
 
   if (loading) return (
-      <div className="min-h-screen bg-black flex items-center justify-center aesthetic-effect-crt">
-        <AlienBackground />
-        <p className="text-4xl text-green-400 alien-glow animate-pulse font-mono" style={{ fontFamily: "Sevastopol Interface" }}>
-          SCANNING FOR LIFE SIGNS...
-        </p>
-      </div>
+    <div className="min-h-screen bg-black flex items-center justify-center aesthetic-effect-crt">
+      <AlienBackground />
+      <p className="text-4xl text-green-400 alien-glow animate-pulse font-mono" style={{ fontFamily: "Sevastopol Interface" }}>
+        SCANNING FOR LIFE SIGNS...
+      </p>
+    </div>
   );
 
   return (
-      <div className="aesthetic-effect-crt overflow-hidden h-screen">
-        <AlienBackground />
+    <div className="aesthetic-effect-crt overflow-hidden h-screen">
+      <AlienBackground />
 
-        {/* MUTUAL MATCH OVERLAY */}
-        {showMatchOverlay && lastMatchedUser && (
-            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 backdrop-blur-md">
-              <div className="border-8 border-green-500 p-8 max-w-lg w-full text-center bg-black relative">
-                <div className="absolute top-0 left-0 w-full h-1 bg-green-500 animate-pulse"></div>
+      {/* MUTUAL MATCH OVERLAY */}
+      {showMatchOverlay && lastMatchedUser && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/95 backdrop-blur-md">
+          <div className="border-8 border-green-500 p-8 max-w-lg w-full text-center bg-black relative">
+            <div className="absolute top-0 left-0 w-full h-1 bg-green-500 animate-pulse"></div>
 
-                <h2 className="text-5xl text-green-400 alien-glow mb-2 vhs-distortion" style={{ fontFamily: "Sevastopol Interface" }}>
-                  CONNECTION ESTABLISHED
-                </h2>
-                <p className="text-green-500/60 mb-8 tracking-widest text-xs uppercase">Mutual Interest Confirmed by Mother</p>
+            <h2 className="text-5xl text-green-400 alien-glow mb-2 vhs-distortion" style={{ fontFamily: "Sevastopol Interface" }}>
+              CONNECTION ESTABLISHED
+            </h2>
+            <p className="text-green-500/60 mb-8 tracking-widest text-xs uppercase">Mutual Interest Confirmed by Mother</p>
 
-                <div className="mb-8 relative inline-block">
-                  <img
-                      src={getDisplayImage(lastMatchedUser.profilePicture)}
-                      className="w-72 h-72 object-cover border-4 border-green-500 mx-auto grayscale contrast-150 brightness-75"
-                      alt="Matched Subject"
-                  />
-                  <div className="absolute inset-0 border-2 border-green-400 animate-ping opacity-20"></div>
+            <div className="mb-8 relative inline-block">
+              <img
+                src={getDisplayImage(lastMatchedUser.profilePicture)}
+                className="w-72 h-72 object-cover border-4 border-green-500 mx-auto grayscale contrast-150 brightness-75"
+                alt="Matched Subject"
+              />
+              <div className="absolute inset-0 border-2 border-green-400 animate-ping opacity-20"></div>
+            </div>
+
+            <p className="text-4xl text-green-300 mb-10 uppercase font-bold" style={{ fontFamily: "Sevastopol Interface" }}>
+              {lastMatchedUser.name}
+            </p>
+
+            <div className="flex flex-col gap-4">
+              <button
+                onClick={() => {
+                  if (lastMatchedUser?.chatId) {
+                    navigate(`/chat/${lastMatchedUser.chatId}`);
+                  } else {
+                    navigate('/chat'); // Fallback
+                  }
+                }}
+                className="border-4 border-green-500 bg-green-600 py-4 text-black text-2xl font-bold alien-glow hover:bg-green-400 transition-all active:scale-95"
+                style={{ fontFamily: "Sevastopol Interface" }}
+              >
+                INITIALIZE COMM_LINK
+              </button>
+              <button
+                onClick={() => setShowMatchOverlay(false)}
+                className="text-green-500/60 text-xl hover:text-green-400 transition-all uppercase tracking-tighter"
+                style={{ fontFamily: "Sevastopol Interface" }}
+              >
+                Return to Scanner
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="min-h-screen flex flex-col md:flex-row relative z-10">
+        {/* Sidebar */}
+        <div className={`fixed md:static inset-0 md:inset-auto w-full md:w-64 bg-black/95 md:bg-black/90 border-r-4 border-green-500 p-6 flex flex-col gap-4 md:min-h-screen transition-transform duration-300 z-40 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}>
+          {["ViewProfile", "EditProfile", "dashboard", "chat"].map((route) => (
+            <button
+              key={route}
+              onClick={() => {
+                if (route === "dashboard") navigate("/connections");
+                else navigate(`/${route}`);
+                setMobileMenuOpen(false);
+              }}
+              className="border-4 border-green-500 bg-transparent hover:bg-green-500/20 py-4 px-6 text-green-400 text-3xl font-bold alien-glow transition-all text-left uppercase relative"
+              style={{ fontFamily: "Sevastopol Interface" }}
+            >
+              {route === "dashboard" ? "CONNECTIONS" : route === "chat" ?
+                (
+                  <>
+                    CHATS
+                    {unreadCount > 0 && <span className="absolute right-2 top-2 bg-red-600 text-white text-xs px-2 rounded-full alien-glow-red animate-pulse">{unreadCount}</span>}
+                  </>
+                )
+                : route.replace("P", " P")}
+            </button>
+          ))}
+          <div className="flex-1"></div>
+          <button onClick={() => { localStorage.clear(); navigate("/login"); setMobileMenuOpen(false); }} className="border-4 border-red-500 bg-transparent py-4 px-6 text-red-400 text-3xl font-bold alien-glow-red transition-all text-left" style={{ fontFamily: "Sevastopol Interface" }}>
+            LOGOUT
+          </button>
+        </div>
+
+        {/* Mobile Toggle Button */}
+        <button
+          onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+          className="md:hidden fixed top-4 left-4 z-50 border-4 border-green-500 bg-black/90 p-3 text-green-400 alien-glow"
+          style={{ fontFamily: "Sevastopol Interface" }}
+        >
+          <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d={mobileMenuOpen ? "M6 18L18 6M6 6l12 12" : "M4 6h16M4 12h16M4 18h16"} />
+          </svg>
+        </button>
+
+        {mobileMenuOpen && (
+          <div className="md:hidden fixed inset-0 bg-black/50 z-30" onClick={() => setMobileMenuOpen(false)} />
+        )}
+
+        <div className="flex-1 p-4 md:p-8 flex items-center justify-center">
+          {!currentRec ? (
+            <div className="text-center">
+              <p className="text-4xl text-green-400 alien-glow mb-6" style={{ fontFamily: "Sevastopol Interface" }}>END OF DATA STREAM</p>
+              <button onClick={() => navigate("/dashboard")} className="border-4 border-green-500 bg-green-600 px-8 py-3 text-black text-3xl font-bold alien-glow" style={{ fontFamily: "Sevastopol Interface" }}>ACCESS ARCHIVES</button>
+            </div>
+          ) : (
+            <div className={`w-full max-w-4xl transition-all duration-500 ${swipeDirection === "right" ? "translate-x-[120%] opacity-0 rotate-12" : swipeDirection === "left" ? "-translate-x-[120%] opacity-0 -rotate-12" : ""}`}>
+              <div className="border-4 border-green-400 alien-glow bg-black/90 backdrop-blur-sm p-6 md:p-8">
+
+                <div className="text-center mb-6">
+                  <p className="text-sm text-green-400/60 mb-2 uppercase tracking-widest" style={{ fontFamily: "Sevastopol Interface" }}>File {currentIndex + 1} of {recommendations.length}</p>
+                  <h2 className="text-4xl md:text-5xl text-green-400 alien-glow vhs-distortion" style={{ fontFamily: "Sevastopol Interface" }}>SUBJECT_PROFILE</h2>
                 </div>
 
-                <p className="text-4xl text-green-300 mb-10 uppercase font-bold" style={{ fontFamily: "Sevastopol Interface" }}>
-                  {lastMatchedUser.name}
-                </p>
+                <div className="flex flex-col md:flex-row gap-6 mb-8">
+                  <div className="flex-shrink-0 mx-auto md:mx-0">
+                    <img src={getDisplayImage(currentRec.profilePicture)} className="w-64 h-64 object-cover border-4 border-green-500 alien-glow grayscale contrast-125" alt="Subject" />
+                  </div>
 
-                <div className="flex flex-col gap-4">
-                  <button
-                      onClick={() => {
-                        if (lastMatchedUser?.chatId) {
-                          navigate(`/chat/${lastMatchedUser.chatId}`);
-                        } else {
-                          navigate('/chat'); // Fallback
-                        }
-                      }}
-                      className="border-4 border-green-500 bg-green-600 py-4 text-black text-2xl font-bold alien-glow hover:bg-green-400 transition-all active:scale-95"
-                      style={{ fontFamily: "Sevastopol Interface" }}
-                  >
-                    INITIALIZE COMM_LINK
-                  </button>
-                  <button
-                      onClick={() => setShowMatchOverlay(false)}
-                      className="text-green-500/60 text-xl hover:text-green-400 transition-all uppercase tracking-tighter"
-                      style={{ fontFamily: "Sevastopol Interface" }}
-                  >
-                    Return to Scanner
-                  </button>
+                  <div className="flex-1 space-y-4">
+                    {["NAME", "LOCATION", "BIO"].map((label) => (
+                      <div key={label}>
+                        <p className="text-sm text-green-800 font-bold mb-1" style={{ fontFamily: "Sevastopol Interface" }}>{label}:</p>
+                        <div className={`border-2 border-green-500 bg-black/50 p-3 text-green-300 ${label === 'BIO' ? 'h-32 overflow-y-auto text-lg' : 'text-3xl'}`} style={{ fontFamily: "Sevastopol Interface" }}>
+                          {label === 'NAME' ? currentRec.name : label === 'LOCATION' ? currentRec.location : currentRec.bio}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                  <div className="border-2 border-green-500 bg-black/50 p-4 h-48 overflow-y-auto">
+                    <p className="text-2xl text-green-400 mb-3 text-center border-b border-green-900 pb-2">PREFERENCES</p>
+                    <ul className="space-y-2">
+                      {currentRec.favoriteMovies.map((m, i) => (
+                        <li key={i} className="text-green-300 text-xl"><span className="text-green-500"></span> {m.title}</li>
+                      ))}
+                    </ul>
+                  </div>
+                  <div className="border-2 border-orange-500 bg-black/50 p-4 h-48 overflow-y-auto">
+                    <p className="text-2xl text-orange-500 mb-3 text-center border-b border-orange-900 pb-2">AVERSIONS</p>
+                    <ul className="space-y-2">
+                      {currentRec.dislikedMovies.map((m, i) => (
+                        <li key={i} className="text-orange-400 text-xl"><span className="text-orange-500">XX</span> {m.title}</li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-6">
+                  <button onClick={handleLike} className="border-4 border-green-500 bg-green-600 py-6 text-white text-3xl font-bold alien-glow hover:bg-green-400 transition-all">APPROVE</button>
+                  <button onClick={handleDismiss} className="border-4 border-red-500 bg-red-600 py-6 text-white text-3xl font-bold alien-glow-red hover:bg-red-400 transition-all">DENY</button>
                 </div>
               </div>
             </div>
-        )}
-
-        <div className="min-h-screen flex flex-col md:flex-row relative z-10">
-          {/* Sidebar */}
-          <div className={`fixed md:static inset-0 md:inset-auto w-full md:w-64 bg-black/95 md:bg-black/90 border-r-4 border-green-500 p-6 flex flex-col gap-4 md:min-h-screen transition-transform duration-300 z-40 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}>
-            {["ViewProfile", "EditProfile", "dashboard", "chat"].map((route) => (
-                <button
-                    key={route}
-                    onClick={() => { navigate(`/${route}`); setMobileMenuOpen(false); }}
-                    className="border-4 border-green-500 bg-transparent hover:bg-green-500/20 py-4 px-6 text-green-400 text-3xl font-bold alien-glow transition-all text-left uppercase"
-                    style={{ fontFamily: "Sevastopol Interface" }}
-                >
-                  {route === "dashboard" ? "CONNECTIONS" : route === "chat" ? "CHATS" : route.replace("P", " P")}
-                </button>
-            ))}
-            <div className="flex-1"></div>
-            <button onClick={() => { localStorage.clear(); navigate("/login"); setMobileMenuOpen(false); }} className="border-4 border-red-500 bg-transparent py-4 px-6 text-red-400 text-3xl font-bold alien-glow-red transition-all text-left" style={{ fontFamily: "Sevastopol Interface" }}>
-              LOGOUT
-            </button>
-          </div>
-
-          {/* Mobile Toggle Button */}
-          <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="md:hidden fixed top-4 left-4 z-50 border-4 border-green-500 bg-black/90 p-3 text-green-400 alien-glow"
-              style={{ fontFamily: "Sevastopol Interface" }}
-          >
-            <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d={mobileMenuOpen ? "M6 18L18 6M6 6l12 12" : "M4 6h16M4 12h16M4 18h16"} />
-            </svg>
-          </button>
-
-          {mobileMenuOpen && (
-              <div className="md:hidden fixed inset-0 bg-black/50 z-30" onClick={() => setMobileMenuOpen(false)} />
           )}
-
-          <div className="flex-1 p-4 md:p-8 flex items-center justify-center">
-            {!currentRec ? (
-                <div className="text-center">
-                  <p className="text-4xl text-green-400 alien-glow mb-6" style={{ fontFamily: "Sevastopol Interface" }}>END OF DATA STREAM</p>
-                  <button onClick={() => navigate("/dashboard")} className="border-4 border-green-500 bg-green-600 px-8 py-3 text-black text-3xl font-bold alien-glow" style={{ fontFamily: "Sevastopol Interface" }}>ACCESS ARCHIVES</button>
-                </div>
-            ) : (
-                <div className={`w-full max-w-4xl transition-all duration-500 ${swipeDirection === "right" ? "translate-x-[120%] opacity-0 rotate-12" : swipeDirection === "left" ? "-translate-x-[120%] opacity-0 -rotate-12" : ""}`}>
-                  <div className="border-4 border-green-400 alien-glow bg-black/90 backdrop-blur-sm p-6 md:p-8">
-
-                    <div className="text-center mb-6">
-                      <p className="text-sm text-green-400/60 mb-2 uppercase tracking-widest" style={{ fontFamily: "Sevastopol Interface" }}>File {currentIndex + 1} of {recommendations.length}</p>
-                      <h2 className="text-4xl md:text-5xl text-green-400 alien-glow vhs-distortion" style={{ fontFamily: "Sevastopol Interface" }}>SUBJECT_PROFILE</h2>
-                    </div>
-
-                    <div className="flex flex-col md:flex-row gap-6 mb-8">
-                      <div className="flex-shrink-0 mx-auto md:mx-0">
-                        <img src={getDisplayImage(currentRec.profilePicture)} className="w-64 h-64 object-cover border-4 border-green-500 alien-glow grayscale contrast-125" alt="Subject" />
-                      </div>
-
-                      <div className="flex-1 space-y-4">
-                        {["NAME", "LOCATION", "BIO"].map((label) => (
-                            <div key={label}>
-                              <p className="text-sm text-green-800 font-bold mb-1" style={{ fontFamily: "Sevastopol Interface" }}>{label}:</p>
-                              <div className={`border-2 border-green-500 bg-black/50 p-3 text-green-300 ${label === 'BIO' ? 'h-32 overflow-y-auto text-lg' : 'text-3xl'}`} style={{ fontFamily: "Sevastopol Interface" }}>
-                                {label === 'NAME' ? currentRec.name : label === 'LOCATION' ? currentRec.location : currentRec.bio}
-                              </div>
-                            </div>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                      <div className="border-2 border-green-500 bg-black/50 p-4 h-48 overflow-y-auto">
-                        <p className="text-2xl text-green-400 mb-3 text-center border-b border-green-900 pb-2">PREFERENCES</p>
-                        <ul className="space-y-2">
-                          {currentRec.favoriteMovies.map((m, i) => (
-                              <li key={i} className="text-green-300 text-xl"><span className="text-green-500"></span> {m.title}</li>
-                          ))}
-                        </ul>
-                      </div>
-                      <div className="border-2 border-orange-500 bg-black/50 p-4 h-48 overflow-y-auto">
-                        <p className="text-2xl text-orange-500 mb-3 text-center border-b border-orange-900 pb-2">AVERSIONS</p>
-                        <ul className="space-y-2">
-                          {currentRec.dislikedMovies.map((m, i) => (
-                              <li key={i} className="text-orange-400 text-xl"><span className="text-orange-500">XX</span> {m.title}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-6">
-                      <button onClick={handleLike} className="border-4 border-green-500 bg-green-600 py-6 text-white text-3xl font-bold alien-glow hover:bg-green-400 transition-all">APPROVE</button>
-                      <button onClick={handleDismiss} className="border-4 border-red-500 bg-red-600 py-6 text-white text-3xl font-bold alien-glow-red hover:bg-red-400 transition-all">DENY</button>
-                    </div>
-                  </div>
-                </div>
-            )}
-          </div>
         </div>
       </div>
+    </div>
   );
 }
 

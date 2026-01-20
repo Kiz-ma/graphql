@@ -1,96 +1,138 @@
 package com.matchme.service;
 
-import com.matchme.entity.ConnectionStatus;
-import com.matchme.entity.ConnectionStatus.Status;
+import com.matchme.entity.Connection;
 import com.matchme.entity.User;
-import com.matchme.exception.NotFoundException;
-import com.matchme.repository.ConnectionStatusRepository;
+import com.matchme.enums.ConnectionStatus;
+import com.matchme.repository.ConnectionRepository;
 import com.matchme.repository.UserRepository;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class ConnectionService {
 
-    private final ConnectionStatusRepository connectionStatusRepository;
+    private final ConnectionRepository connectionRepository;
     private final UserRepository userRepository;
+    private final ChatMessageService chatMessageService;
 
-    private static final String USER_NOT_FOUND = "Target user not found.";
-
-    // --- Helper to fetch the canonicalized status ---
-    private Optional<ConnectionStatus> findCanonicalStatus(User u1, User u2) {
-        if (u1.getId() > u2.getId()) {
-            User temp = u1;
-            u1 = u2;
-            u2 = temp;
-        }
-        return connectionStatusRepository.findByUserAAndUserB(u1, u2);
-    }
-
-    // --- 1. POST: Request a connection (Swipe Right) ---
+    /**
+     * Retrieves all User entities that the current user has a 'ACCEPTED' status
+     * with.
+     */
     @Transactional
-    public ConnectionStatus requestConnection(Long initiatorId, Long targetId) {
-        User initiator = userRepository.findById(initiatorId)
-                .orElseThrow(() -> new NotFoundException("Initiator not found"));
-        User target = userRepository.findById(targetId)
-                .orElseThrow(() -> new NotFoundException(USER_NOT_FOUND));
+    public List<User> getConnectedUsers(Long currentUserId) {
+        // Find all connections where user is A or B and status is ACCEPTED
+        List<Connection> connections = connectionRepository.findAllConnectionsByUserId(currentUserId);
 
-        Optional<ConnectionStatus> existingStatusOpt = findCanonicalStatus(initiator, target);
-
-        if (existingStatusOpt.isPresent()) {
-            ConnectionStatus status = existingStatusOpt.get();
-           if (status.getStatus() == Status.PENDING && status.getUserB().getId() == initiatorId) {
-                status.setStatus(Status.CONNECTED);
-                status.setUpdatedAt(LocalDateTime.now());
-                return connectionStatusRepository.save(status);
-            }
-            return status;
-        }
-
-        ConnectionStatus newStatus = new ConnectionStatus();
-        newStatus.canonicalizeUsers(initiator, target);
-        newStatus.setStatus(Status.PENDING);
-        return connectionStatusRepository.save(newStatus);
+        return connections.stream()
+                .filter(c -> c.getStatus() == ConnectionStatus.ACCEPTED)
+                .map(c -> c.getRequester().getId() == currentUserId ? c.getResponder() : c.getRequester())
+                .collect(Collectors.toList());
     }
 
-   @Transactional
-    public void dismissConnection(Long initiatorId, Long targetId) {
-        User initiator = userRepository.findById(initiatorId)
-                .orElseThrow(() -> new NotFoundException("Initiator not found"));
-        User target = userRepository.findById(targetId)
-                .orElseThrow(() -> new NotFoundException(USER_NOT_FOUND));
+    @Transactional
+    public List<User> getPendingRequests(Long currentUserId) {
+        User user = userRepository.findById(currentUserId).orElseThrow();
+        List<Connection> requests = connectionRepository.findAllByResponderAndStatus(user, ConnectionStatus.PENDING);
 
-        Optional<ConnectionStatus> statusOpt = findCanonicalStatus(initiator, target);
+        return requests.stream()
+                .map(Connection::getRequester)
+                .collect(Collectors.toList());
+    }
 
-        if (statusOpt.isEmpty()) {
-            ConnectionStatus dismissedStatus = new ConnectionStatus();
-            dismissedStatus.canonicalizeUsers(initiator, target);
-            if (dismissedStatus.getUserA().getId() == initiatorId) {
-                dismissedStatus.setStatus(Status.DISMISSED_BY_A);
-            } else {
-                dismissedStatus.setStatus(Status.DISMISSED_BY_B);
-            }
-            connectionStatusRepository.save(dismissedStatus);
-            return;
+    @Transactional
+    public List<User> getPendingOutgoingRequests(Long currentUserId) {
+        User user = userRepository.findById(currentUserId).orElseThrow();
+        List<Connection> requests = connectionRepository.findAllByRequesterAndStatus(user, ConnectionStatus.PENDING);
+
+        return requests.stream()
+                .map(Connection::getResponder)
+                .collect(Collectors.toList());
+    }
+
+    @Transactional
+    public void createConnectionRequest(User requester, User responder) {
+        Optional<Connection> existing = connectionRepository.findConnectionBetweenUsers(requester, responder);
+
+        if (existing.isEmpty()) {
+            Connection connection = Connection.builder()
+                    .requester(requester)
+                    .responder(responder)
+                    .status(ConnectionStatus.PENDING)
+                    .build();
+            connectionRepository.save(connection);
         }
+    }
 
-        ConnectionStatus status = statusOpt.get();
+    @Transactional
+    public void requestConnection(Long requesterId, Long responderId) {
+        User req = userRepository.findById(requesterId).orElseThrow();
+        User res = userRepository.findById(responderId).orElseThrow();
+        createConnectionRequest(req, res);
+    }
 
-        if (status.getStatus() == Status.CONNECTED) {
-            status.setStatus(status.getUserA().getId() == initiatorId ? Status.DISMISSED_BY_A : Status.DISMISSED_BY_B);
-            status.setUpdatedAt(LocalDateTime.now());
-            connectionStatusRepository.save(status);
-            return;
+    @Transactional
+    public Connection createMutualMatch(User user1, User user2) {
+        Optional<Connection> existing = connectionRepository.findConnectionBetweenUsers(user1, user2);
+
+        if (existing.isPresent()) {
+            Connection connection = existing.get();
+            connection.setStatus(ConnectionStatus.ACCEPTED);
+            return connectionRepository.save(connection);
+        } else {
+            Connection connection = Connection.builder()
+                    .requester(user1)
+                    .responder(user2)
+                    .status(ConnectionStatus.ACCEPTED)
+                    .build();
+            Connection saved = connectionRepository.save(connection);
+
+            chatMessageService.sendSystemMessage(user1.getId(), user2.getId(),
+                    "CRITICAL: MUTUAL CONNECTION ESTABLISHED.");
+
+            return saved;
         }
+    }
 
-        if (status.getStatus() == Status.PENDING) {
-            status.setStatus(Status.REJECTED);
-            connectionStatusRepository.save(status);
+    @Transactional
+    public void acceptConnection(Long acceptorId, Long requesterId) {
+        User acceptor = userRepository.findById(acceptorId).orElseThrow();
+        User requester = userRepository.findById(requesterId).orElseThrow();
+
+        Connection connection = connectionRepository.findByRequesterAndResponder(requester, acceptor)
+                .orElseThrow(() -> new EntityNotFoundException("No pending request found from user " + requesterId));
+
+        if (connection.getStatus() == ConnectionStatus.PENDING) {
+            connection.setStatus(ConnectionStatus.ACCEPTED);
+            connectionRepository.save(connection);
+            chatMessageService.sendSystemMessage(requesterId, acceptorId, "Connection Accepted!");
         }
+    }
+
+    @Transactional
+    public void rejectConnection(Long rejectorId, Long requesterId) {
+        User rejector = userRepository.findById(rejectorId).orElseThrow();
+        User requester = userRepository.findById(requesterId).orElseThrow();
+
+        Connection connection = connectionRepository.findByRequesterAndResponder(requester, rejector)
+                .orElseThrow(() -> new EntityNotFoundException("No pending request found"));
+
+        connectionRepository.delete(connection);
+    }
+
+    @Transactional
+    public void dismissConnection(Long userId, Long targetId) {
+        User u1 = userRepository.findById(userId).orElseThrow();
+        User u2 = userRepository.findById(targetId).orElseThrow();
+
+        connectionRepository.findConnectionBetweenUsers(u1, u2)
+                .ifPresent(connectionRepository::delete);
     }
 }

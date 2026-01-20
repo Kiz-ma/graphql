@@ -6,7 +6,7 @@ import Step3Confirmation from "./ProfileSetup-windows/Step3Confirmation";
 import AlienBackground from "../components/alien-background";
 import { userService } from "../api/userService.ts";
 import "../styles/crt-effect.css";
-import type {ProfileData, Movie} from "../types/types.ts";
+import type { ProfileData, Movie } from "../types/types.ts";
 
 function EditProfile() {
   const navigate = useNavigate();
@@ -22,6 +22,7 @@ function EditProfile() {
     profilePicture: null,
     favoriteMovies: [],
     dislikedMovies: [],
+    favoriteGenres: [],
   });
 
   useEffect(() => {
@@ -58,7 +59,8 @@ function EditProfile() {
           bio: data.bio || "",
           profilePicture: data.profilePictureUrl || null, // Keeping the filename string for now
           favoriteMovies: likedObjects,
-          dislikedMovies: dislikedObjects
+          dislikedMovies: dislikedObjects,
+          favoriteGenres: data.favoriteGenres || []
         });
 
         setHasProfile(true);
@@ -188,27 +190,11 @@ function EditProfile() {
     <>
       <AlienBackground />
       <div
-        className={`min-h-screen p-8 relative z-10 ${
-          submitting ? "opacity-50 pointer-events-none" : ""
-        }`}
+        className={`min-h-screen p-8 relative z-10 ${submitting ? "opacity-50 pointer-events-none" : ""
+          }`}
       >
         <div className="max-w-7xl mx-auto">
-          {/* Header */}
-          <div className="mb-8 flex justify-between items-center">
-            <p
-              className="text-3xl text-green-400 alien-glow font-sevastopol"
-              style={{ fontFamily: "Sevastopol Interface" }}
-            >
-              RECONFIGURING PROFILE - Step {currentStep} of 3
-            </p>
-            <button
-              onClick={() => navigate("/dashboard")}
-              className="border-4 border-red-500 bg-red-900/50 p-2 text-red-300 alien-glow-red font-sevastopol"
-              style={{ fontFamily: "Sevastopol Interface" }}
-            >
-              ABORT
-            </button>
-          </div>
+          {/* Header Removed */}
 
           {currentStep === 1 && (
             <Step1BasicInfo

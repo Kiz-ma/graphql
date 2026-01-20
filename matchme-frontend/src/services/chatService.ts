@@ -76,23 +76,21 @@ class ChatService {
 
   async getUserById(userId: number): Promise<ChatUser> {
     try {
-      // When you implement /api/users/{id} endpoint, use:
-      // const response = await axiosInstance.get(`/api/users/${userId}`);
-      // return response.data;
-
-      // Temporary: Return basic user info with placeholder
+      const response = await axiosInstance.get(`/api/users/${userId}`);
+      const userData = response.data;
       return {
-        id: userId,
-        name: `User ${userId}`,
-        profilePicture: `https://i.pravatar.cc/150?img=${userId}`,
-        isOnline: false, // Will be updated by socket events
+        id: userData.id,
+        name: userData.name, // API returns pre-formatted name
+        profilePicture: userData.profilePictureUrl || "", // API field is profilePictureUrl
+        isOnline: false, // Online status handled by WebSocket presence events if implemented
       };
     } catch (error) {
       console.error("Error loading user:", error);
+      // Return a safe fallback rather than mock random data
       return {
         id: userId,
         name: `User ${userId}`,
-        profilePicture: `https://i.pravatar.cc/150?img=${userId}`,
+        profilePicture: "",
         isOnline: false,
       };
     }

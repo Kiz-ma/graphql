@@ -14,4 +14,11 @@ export interface ProfileData {
     profilePicture: File | string | null;
     favoriteMovies: Movie[];
     dislikedMovies: Movie[];
+    favoriteGenres: string[];
+}
+
+export interface UserBasicDto {
+    id: number;
+    name: string;
+    profilePictureUrl: string | null;
 }
