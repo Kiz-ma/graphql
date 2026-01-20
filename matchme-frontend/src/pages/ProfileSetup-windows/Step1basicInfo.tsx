@@ -102,7 +102,7 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1Props) {
           </div>
 
           <label
-            className="cursor-pointer border-2 md:border-4 border-green-500 bg-green-900/30 hover:bg-green-600 hover:text-black text-green-400 px-4 md:px-6 py-2 font-bold transition-all text-sm md:text-base"
+            className="cursor-pointer border-2 md:border-4 border-green-500 bg-green-900/30 hover:bg-green-600 hover:text-black text-green-400 px-4 md:px-6 py-2 font-bold transition-all text-sm md:text-base text-center w-full"
             style={{ fontFamily: "Sevastopol Interface" }}
           >
             SELECT IMAGE
@@ -113,10 +113,35 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1Props) {
               className="hidden"
             />
           </label>
+
+          {/* Remove Photo Button */}
+          {(profileData.profilePicture || imagePreview) && !profileData.removePhoto && (
+            <button
+              onClick={() => {
+                setProfileData({ ...profileData, removePhoto: true });
+                setImagePreview(null);
+              }}
+              className="mt-2 border-2 md:border-4 border-red-500 bg-red-900/30 hover:bg-red-600 text-red-400 px-4 md:px-6 py-2 font-bold transition-all text-sm md:text-base w-full"
+              style={{ fontFamily: "Sevastopol Interface" }}
+            >
+              REMOVE PHOTO
+            </button>
+          )}
+
+          {profileData.removePhoto && (
+            <button
+              onClick={() => setProfileData({ ...profileData, removePhoto: false })}
+              className="mt-2 border-2 md:border-4 border-blue-500 bg-blue-900/30 hover:bg-blue-600 text-blue-400 px-4 md:px-6 py-2 font-bold transition-all text-sm md:text-base w-full"
+              style={{ fontFamily: "Sevastopol Interface" }}
+            >
+              RESTORE PHOTO
+            </button>
+          )}
         </div>
 
         {/* Right Column: Inputs */}
         <div className="flex-1 space-y-4 md:space-y-6">
+
           {/* Name Input */}
           <div>
             <label

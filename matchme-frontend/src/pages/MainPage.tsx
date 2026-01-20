@@ -14,6 +14,7 @@ interface Recommendation {
   bio: string;
   favoriteMovies: Movie[];
   dislikedMovies: Movie[];
+  distance?: number;
   chatId?: string;
 }
 
@@ -22,9 +23,14 @@ function MainPage() {
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [offset, setOffset] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
   const [animating, setAnimating] = useState(false);
   const [swipeDirection, setSwipeDirection] = useState<"left" | "right" | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [maxDistance, setMaxDistance] = useState(5050); // Default to Anywhere (5050)
+  const [pendingDistance, setPendingDistance] = useState(5050);
 
   // NEW: Match Overlay State
   const [showMatchOverlay, setShowMatchOverlay] = useState(false);
@@ -52,72 +58,88 @@ function MainPage() {
     }
   };
 
-  useEffect(() => {
-    const fetchRecommendations = async () => {
-      try {
-        setLoading(true);
-        const token = localStorage.getItem("authToken");
-        const headers = { Authorization: `Bearer ${token}` };
+  const fetchRecommendations = async (currentOffset: number) => {
+    try {
+      if (currentOffset === 0) setLoading(true);
+      else setLoadingMore(true);
 
-        // Fetch IDs first
-        const recsResp = await fetch("http://localhost:9090/api/match/me", { headers });
-        if (!recsResp.ok) throw new Error("Failed to fetch matches");
+      const token = localStorage.getItem("authToken");
+      const headers = { Authorization: `Bearer ${token}` };
 
-        const candidateIds: number[] = await recsResp.json();
+      // Fetch IDs first
+      const recsResp = await fetch(`http://localhost:9090/api/match/me?offset=${currentOffset}&limit=10&maxDistance=${maxDistance}`, { headers });
+      if (!recsResp.ok) throw new Error("Failed to fetch matches");
 
-        // Hydrate each candidate
-        const enrichedRecs = await Promise.all(
-          candidateIds.map(async (id) => {
-            try {
-              // 1. Fetch Profile Info
-              const profileResp = await fetch(`http://localhost:9090/api/users/${id}/profile`, { headers });
-              const profile = await profileResp.json();
+      const candidateData: { userId: number, distance: number }[] = await recsResp.json();
 
-              // 2. Fetch Basic Info (Name, Pic)
-              const basicResp = await fetch(`http://localhost:9090/api/users/${id}`, { headers });
-              const basic = await basicResp.json();
-
-              // 3. Fetch Bio/Prefs (Movies)
-              const bioResp = await fetch(`http://localhost:9090/api/users/${id}/bio`, { headers });
-              const bioData = await bioResp.json();
-
-
-              const likedMovies = await Promise.all(
-                (bioData.favoriteMovies || []).map((mId: number) => fetchMovieDetails(mId))
-              );
-              // Note: The original code mapped dislikedMovies. The new bioDto has favoriteMovies. 
-              // We'll trust the bioData struct. 
-              // Wait, bioDto has favoriteMovies, favoriteGenres... it doesn't have dislikedMovies explicitly in the DTO shown earlier?
-              // The UserBioDto had: favoriteMovies, favoriteGenres, favoriteDecades, favoriteActors, favoriteDirectors.
-              // It seems Disliked Movies might be missing from the new public Bio endpoint?
-              // checking logic...
-
-              return {
-                id: basic.id,
-                name: basic.name,
-                profilePicture: basic.profilePictureUrl,
-                location: profile.location || "Deep Space",
-                bio: profile.bio || "No bio available",
-                favoriteMovies: likedMovies,
-                dislikedMovies: [], // Backend Bio DTO didn't seem to expose disliked movies? We might need to adjust or accept empty.
-              } as Recommendation;
-            } catch (err) {
-              console.error("Error processing candidate:", err);
-              return null;
-            }
-          })
-        );
-
-        setRecommendations(enrichedRecs.filter(Boolean) as Recommendation[]);
-      } catch (err) {
-        console.error("Fetch error:", err);
-        setRecommendations([]);
-      } finally {
-        setLoading(false);
+      if (candidateData.length === 0) {
+        setHasMore(false);
+        return;
       }
-    };
-    fetchRecommendations();
-  }, []);
+
+      // Hydrate each candidate
+      const enrichedRecs = await Promise.all(
+        candidateData.map(async (item) => {
+          const id = item.userId;
+          try {
+            // 1. Fetch Profile Info
+            const profileResp = await fetch(`http://localhost:9090/api/users/${id}/profile`, { headers });
+            const profile = await profileResp.json();
+
+            // 2. Fetch Basic Info (Name, Pic)
+            const basicResp = await fetch(`http://localhost:9090/api/users/${id}`, { headers });
+            const basic = await basicResp.json();
+
+            // 3. Fetch Bio/Prefs (Movies)
+            const bioResp = await fetch(`http://localhost:9090/api/users/${id}/bio`, { headers });
+            const bioData = await bioResp.json();
+
+            const likedMovies = await Promise.all(
+              (bioData.favoriteMovies || []).map((mId: number) => fetchMovieDetails(mId))
+            );
+
+            return {
+              id: basic.id,
+              name: basic.name,
+              profilePicture: basic.profilePictureUrl,
+              location: profile.location || "Unknown Location",
+              bio: profile.bio || "No bio available",
+              favoriteMovies: likedMovies,
+              dislikedMovies: [],
+              distance: item.distance
+            } as Recommendation;
+          } catch (err) {
+            console.error("Error processing candidate:", err);
+            return null;
+          }
+        })
+      );
+
+      const finalRecs = enrichedRecs.filter(Boolean) as Recommendation[];
+      setRecommendations(prev => [...prev, ...finalRecs]);
+      if (finalRecs.length < 10) setHasMore(false);
+    } catch (err) {
+      console.error("Fetch error:", err);
+    } finally {
+      setLoading(false);
+      setLoadingMore(false);
+    }
+  };
+
+  useEffect(() => {
+    // Reset and fetch whenever maxDistance changes
+    setRecommendations([]);
+    setOffset(0);
+    setCurrentIndex(0);
+    setHasMore(true);
+    fetchRecommendations(0);
+  }, [maxDistance]);
+
+  const handleLoadMore = () => {
+    const nextOffset = offset + 10;
+    setOffset(nextOffset);
+    fetchRecommendations(nextOffset);
+  };
 
   const handleLike = async () => {
     if (animating || currentIndex >= recommendations.length) return;
@@ -206,7 +228,7 @@ function MainPage() {
     <div className="min-h-screen bg-black flex items-center justify-center aesthetic-effect-crt">
       <AlienBackground />
       <p className="text-4xl text-green-400 alien-glow animate-pulse font-mono" style={{ fontFamily: "Sevastopol Interface" }}>
-        SCANNING FOR LIFE SIGNS...
+        Finding your matches...
       </p>
     </div>
   );
@@ -222,15 +244,15 @@ function MainPage() {
             <div className="absolute top-0 left-0 w-full h-1 bg-green-500 animate-pulse"></div>
 
             <h2 className="text-5xl text-green-400 alien-glow mb-2 vhs-distortion" style={{ fontFamily: "Sevastopol Interface" }}>
-              CONNECTION ESTABLISHED
+              IT'S A MATCH!
             </h2>
-            <p className="text-green-500/60 mb-8 tracking-widest text-xs uppercase">Mutual Interest Confirmed by Mother</p>
+            <p className="text-green-500/60 mb-8 tracking-widest text-xs uppercase">Mutual Interest Confirmed</p>
 
             <div className="mb-8 relative inline-block">
               <img
                 src={getDisplayImage(lastMatchedUser.profilePicture)}
                 className="w-72 h-72 object-cover border-4 border-green-500 mx-auto grayscale contrast-150 brightness-75"
-                alt="Matched Subject"
+                alt="Matched User"
               />
               <div className="absolute inset-0 border-2 border-green-400 animate-ping opacity-20"></div>
             </div>
@@ -251,14 +273,14 @@ function MainPage() {
                 className="border-4 border-green-500 bg-green-600 py-4 text-black text-2xl font-bold alien-glow hover:bg-green-400 transition-all active:scale-95"
                 style={{ fontFamily: "Sevastopol Interface" }}
               >
-                INITIALIZE COMM_LINK
+                Send Message
               </button>
               <button
                 onClick={() => setShowMatchOverlay(false)}
                 className="text-green-500/60 text-xl hover:text-green-400 transition-all uppercase tracking-tighter"
                 style={{ fontFamily: "Sevastopol Interface" }}
               >
-                Return to Scanner
+                Keep Browsing
               </button>
             </div>
           </div>
@@ -289,6 +311,33 @@ function MainPage() {
                 : route.replace("P", " P")}
             </button>
           ))}
+
+          {/* Search Radius Slider */}
+          <div className="mt-4 border-4 border-green-900 bg-black/50 p-4">
+            <label
+              className="block text-green-500 text-xs font-bold mb-2 uppercase tracking-widest"
+              style={{ fontFamily: "Sevastopol Interface" }}
+            >
+              SEARCH RADIUS: {pendingDistance > 5000 ? "ANYWHERE" : `${pendingDistance} KM`}
+            </label>
+            <input
+              type="range"
+              min="50"
+              max="5050"
+              step="50"
+              value={pendingDistance}
+              onChange={(e) => setPendingDistance(parseInt(e.target.value))}
+              className="w-full accent-green-500 h-1 bg-green-900 rounded-lg appearance-none cursor-pointer mb-4"
+            />
+            <button
+              onClick={() => setMaxDistance(pendingDistance)}
+              className="w-full border-2 border-green-500 bg-green-900/30 hover:bg-green-600 text-green-300 hover:text-black py-1 font-bold text-xs uppercase tracking-tighter"
+              style={{ fontFamily: "Sevastopol Interface" }}
+            >
+              APPLY SCAN PARAMETERS
+            </button>
+          </div>
+
           <div className="flex-1"></div>
           <button onClick={() => { localStorage.clear(); navigate("/login"); setMobileMenuOpen(false); }} className="border-4 border-red-500 bg-transparent py-4 px-6 text-red-400 text-3xl font-bold alien-glow-red transition-all text-left" style={{ fontFamily: "Sevastopol Interface" }}>
             LOGOUT
@@ -313,8 +362,26 @@ function MainPage() {
         <div className="flex-1 p-4 md:p-8 flex items-center justify-center">
           {!currentRec ? (
             <div className="text-center">
-              <p className="text-4xl text-green-400 alien-glow mb-6" style={{ fontFamily: "Sevastopol Interface" }}>END OF DATA STREAM</p>
-              <button onClick={() => navigate("/dashboard")} className="border-4 border-green-500 bg-green-600 px-8 py-3 text-black text-3xl font-bold alien-glow" style={{ fontFamily: "Sevastopol Interface" }}>ACCESS ARCHIVES</button>
+              {hasMore ? (
+                <>
+                  <p className="text-4xl text-green-400 alien-glow mb-6" style={{ fontFamily: "Sevastopol Interface" }}>
+                    {loadingMore ? "DOWNLOADING MORE DATA..." : "STILL SCANNING..."}
+                  </p>
+                  <button
+                    onClick={handleLoadMore}
+                    disabled={loadingMore}
+                    className="border-4 border-green-500 bg-green-600 px-8 py-3 text-black text-3xl font-bold alien-glow hover:bg-green-400 transition-all disabled:opacity-50"
+                    style={{ fontFamily: "Sevastopol Interface" }}
+                  >
+                    {loadingMore ? "LOADING..." : "LOAD MORE"}
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="text-4xl text-green-400 alien-glow mb-6" style={{ fontFamily: "Sevastopol Interface" }}>No more users found</p>
+                  <button onClick={() => navigate("/connections")} className="border-4 border-green-500 bg-green-600 px-8 py-3 text-black text-3xl font-bold alien-glow" style={{ fontFamily: "Sevastopol Interface" }}>View Connections</button>
+                </>
+              )}
             </div>
           ) : (
             <div className={`w-full max-w-4xl transition-all duration-500 ${swipeDirection === "right" ? "translate-x-[120%] opacity-0 rotate-12" : swipeDirection === "left" ? "-translate-x-[120%] opacity-0 -rotate-12" : ""}`}>
@@ -322,20 +389,23 @@ function MainPage() {
 
                 <div className="text-center mb-6">
                   <p className="text-sm text-green-400/60 mb-2 uppercase tracking-widest" style={{ fontFamily: "Sevastopol Interface" }}>File {currentIndex + 1} of {recommendations.length}</p>
-                  <h2 className="text-4xl md:text-5xl text-green-400 alien-glow vhs-distortion" style={{ fontFamily: "Sevastopol Interface" }}>SUBJECT_PROFILE</h2>
+                  <h2 className="text-4xl md:text-5xl text-green-400 alien-glow vhs-distortion" style={{ fontFamily: "Sevastopol Interface" }}>PROFILE DETAILS</h2>
                 </div>
 
                 <div className="flex flex-col md:flex-row gap-6 mb-8">
                   <div className="flex-shrink-0 mx-auto md:mx-0">
-                    <img src={getDisplayImage(currentRec.profilePicture)} className="w-64 h-64 object-cover border-4 border-green-500 alien-glow grayscale contrast-125" alt="Subject" />
+                    <img src={getDisplayImage(currentRec.profilePicture)} className="w-64 h-64 object-cover border-4 border-green-500 alien-glow grayscale contrast-125" alt="Profile" />
                   </div>
 
                   <div className="flex-1 space-y-4">
-                    {["NAME", "LOCATION", "BIO"].map((label) => (
+                    {["NAME", "LOCATION", "DISTANCE", "BIO"].map((label) => (
                       <div key={label}>
                         <p className="text-sm text-green-800 font-bold mb-1" style={{ fontFamily: "Sevastopol Interface" }}>{label}:</p>
                         <div className={`border-2 border-green-500 bg-black/50 p-3 text-green-300 ${label === 'BIO' ? 'h-32 overflow-y-auto text-lg' : 'text-3xl'}`} style={{ fontFamily: "Sevastopol Interface" }}>
-                          {label === 'NAME' ? currentRec.name : label === 'LOCATION' ? currentRec.location : currentRec.bio}
+                          {label === 'NAME' ? currentRec.name :
+                            label === 'LOCATION' ? currentRec.location :
+                              label === 'DISTANCE' ? (currentRec.distance !== null && currentRec.distance !== undefined ? `${Math.round(currentRec.distance)} KM` : "UNKNOWN") :
+                                currentRec.bio}
                         </div>
                       </div>
                     ))}
@@ -362,8 +432,8 @@ function MainPage() {
                 </div>
 
                 <div className="grid grid-cols-2 gap-6">
-                  <button onClick={handleLike} className="border-4 border-green-500 bg-green-600 py-6 text-white text-3xl font-bold alien-glow hover:bg-green-400 transition-all">APPROVE</button>
-                  <button onClick={handleDismiss} className="border-4 border-red-500 bg-red-600 py-6 text-white text-3xl font-bold alien-glow-red hover:bg-red-400 transition-all">DENY</button>
+                  <button onClick={handleLike} className="border-4 border-green-500 bg-green-600 py-6 text-white text-3xl font-bold alien-glow hover:bg-green-400 transition-all">LIKE</button>
+                  <button onClick={handleDismiss} className="border-4 border-red-500 bg-red-600 py-6 text-white text-3xl font-bold alien-glow-red hover:bg-red-400 transition-all">SKIP</button>
                 </div>
               </div>
             </div>

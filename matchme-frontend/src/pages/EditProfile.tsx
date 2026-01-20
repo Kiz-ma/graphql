@@ -89,6 +89,8 @@ function EditProfile() {
         latitude: profileData.latitude,
         longitude: profileData.longitude,
         bio: profileData.bio,
+        maxDistance: profileData.maxDistance,
+        removePhoto: profileData.removePhoto,
         favoriteMovies: profileData.favoriteMovies.map(m => Number(m.id)),
         dislikedMovies: profileData.dislikedMovies.map(m => Number(m.id))
       };

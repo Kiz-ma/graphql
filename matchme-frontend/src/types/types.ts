@@ -15,6 +15,8 @@ export interface ProfileData {
     favoriteMovies: Movie[];
     dislikedMovies: Movie[];
     favoriteGenres: string[];
+    removePhoto?: boolean;
+    maxDistance?: number;
 }
 
 export interface UserBasicDto {

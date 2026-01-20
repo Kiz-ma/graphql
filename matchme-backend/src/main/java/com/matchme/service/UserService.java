@@ -7,6 +7,7 @@ import com.matchme.dto.UserRegistrationDto;
 import com.matchme.entity.User;
 import com.matchme.entity.UserPreferences;
 import com.matchme.entity.UserProfile;
+import com.matchme.exception.ConflictException;
 import com.matchme.exception.NotFoundException;
 import com.matchme.repository.UserInteractionRepository;
 import com.matchme.repository.UserPreferencesRepository;
@@ -69,8 +70,10 @@ public class UserService implements UserDetailsService {
 
         if (prefs == null) {
             return new MatchUserDto(user.getId(), null, null, null, null, null,
-                    null, null, null, null, null, null);
+                    null, null, null, null, null, null, null, null, null);
         }
+
+        UserProfile profile = user.getUserProfile();
 
         return new MatchUserDto(
                 user.getId(),
@@ -90,7 +93,10 @@ public class UserService implements UserDetailsService {
                 prefs.getDislikedDirectors(),
 
                 // --- Location ---
-                prefs.getLocation());
+                prefs.getLocation(),
+                profile != null ? profile.getLatitude() : null,
+                profile != null ? profile.getLongitude() : null,
+                prefs.getMaxDistance());
     }
 
     public User saveUser(User user) {
@@ -105,7 +111,7 @@ public class UserService implements UserDetailsService {
     public User registerUser(UserRegistrationDto dto) {
         String lowerEmail = dto.getEmail().toLowerCase();
         if (existsByEmail(lowerEmail)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Email already in use");
+            throw new ConflictException("Email already in use");
         }
 
         User user = User.builder()
@@ -191,7 +197,9 @@ public class UserService implements UserDetailsService {
         UserPreferences prefs = getOrCreateUserPreferences(user);
 
         // --- 1. Handle the physical file ---
-        if (imageFile != null && !imageFile.isEmpty()) {
+        if (dto.getRemovePhoto() != null && dto.getRemovePhoto()) {
+            profile.setProfilePictureUrl(null);
+        } else if (imageFile != null && !imageFile.isEmpty()) {
             try {
                 // Folder where images will live
                 String uploadDir = "user-photos/";
@@ -251,14 +259,6 @@ public class UserService implements UserDetailsService {
         // --- user preferences ---
         if (dto.getFavoriteMovies() != null)
             prefs.setFavoriteMovies(dto.getFavoriteMovies());
-        if (dto.getDislikedMovies() != null)
-            prefs.setDislikedMovies(dto.getDislikedMovies());
-        if (dto.getFavoriteDirectors() != null)
-            prefs.setFavoriteDirectors(dto.getFavoriteDirectors());
-        if (dto.getDislikedDirectors() != null)
-            prefs.setDislikedDirectors(dto.getDislikedDirectors());
-        if (dto.getFavoriteActors() != null)
-            prefs.setFavoriteActors(dto.getFavoriteActors());
         if (dto.getDislikedActors() != null)
             prefs.setDislikedActors(dto.getDislikedActors());
         if (dto.getWatchlist() != null)
@@ -271,6 +271,8 @@ public class UserService implements UserDetailsService {
             prefs.setFavoriteGenres(dto.getFavoriteGenres());
         if (dto.getDislikedGenres() != null)
             prefs.setDislikedGenres(dto.getDislikedGenres());
+        if (dto.getMaxDistance() != null)
+            prefs.setMaxDistance(dto.getMaxDistance());
 
         if (dto.getEmail() != null && !dto.getEmail().equals(user.getEmail())) {
             if (existsByEmail(dto.getEmail())) {

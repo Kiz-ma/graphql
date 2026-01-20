@@ -1,5 +1,6 @@
 package com.matchme.controller;
 
+import com.matchme.dto.MatchCandidateDto;
 import com.matchme.dto.MatchResultDto;
 import com.matchme.dto.MatchUserDto;
 import com.matchme.entity.User;
@@ -25,19 +26,22 @@ public class MatchController {
 
     @CrossOrigin(origins = "http://localhost:3000")
     @GetMapping("/me")
-    public ResponseEntity<List<Long>> getMatches(
+    public ResponseEntity<List<MatchCandidateDto>> getMatches(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
-            @RequestParam(defaultValue = "10") int limit) {
+            @RequestParam(defaultValue = "10") int limit,
+            @RequestParam(defaultValue = "0") int offset,
+            @RequestParam(required = false) Integer maxDistance) {
 
         Long currentUserId = userDetails.getUserId();
 
         List<User> candidates = userService.findMatchCandidates(currentUserId);
         MatchUserDto currentUserDto = userService.findUserForMatching(currentUserId);
 
-        List<MatchService.ScoredMatch> scoredMatches = matchService.findMatches(currentUserDto, candidates, limit);
+        List<MatchService.ScoredMatch> scoredMatches = matchService.findMatches(currentUserDto, candidates, limit,
+                offset, maxDistance);
 
-        List<Long> response = scoredMatches.stream()
-                .map(match -> match.getUser().getId())
+        List<MatchCandidateDto> response = scoredMatches.stream()
+                .map(match -> new MatchCandidateDto(match.getUser().getId(), match.getDistance()))
                 .collect(Collectors.toList());
 
         return ResponseEntity.ok(response);

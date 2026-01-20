@@ -6,6 +6,7 @@ import com.matchme.entity.Connection;
 import com.matchme.entity.User;
 import com.matchme.entity.UserInteraction;
 import com.matchme.entity.UserPreferences;
+import com.matchme.entity.UserProfile;
 import com.matchme.enums.InteractionType;
 import com.matchme.repository.UserInteractionRepository;
 import jakarta.transaction.Transactional;
@@ -31,10 +32,14 @@ public class MatchService {
     public static class ScoredMatch {
         private final User user;
         private final int score;
+        private final boolean distanceOk;
+        private final Double distance;
 
-        public ScoredMatch(User user, int score) {
+        public ScoredMatch(User user, int score, boolean distanceOk, Double distance) {
             this.user = user;
             this.score = score;
+            this.distanceOk = distanceOk;
+            this.distance = distance;
         }
 
         public User getUser() {
@@ -44,9 +49,18 @@ public class MatchService {
         public int getScore() {
             return score;
         }
+
+        public boolean isDistanceOk() {
+            return distanceOk;
+        }
+
+        public Double getDistance() {
+            return distance;
+        }
     }
 
-    public List<ScoredMatch> findMatches(MatchUserDto currentUserDto, List<User> candidates, int limit) {
+    public List<ScoredMatch> findMatches(MatchUserDto currentUserDto, List<User> candidates, int limit, int offset,
+            Integer maxDistanceOverride) {
         Set<Long> myMovies = Optional.ofNullable(currentUserDto.favoriteMovies()).map(HashSet::new)
                 .orElseGet(HashSet::new);
         Set<String> myGenres = Optional.ofNullable(currentUserDto.favoriteGenres()).map(HashSet::new)
@@ -69,28 +83,63 @@ public class MatchService {
         Set<Long> myDislikedDirectors = Optional.ofNullable(currentUserDto.dislikedDirectors()).map(HashSet::new)
                 .orElseGet(HashSet::new);
 
-        return candidates.stream()
+        int finalMaxDistance = (maxDistanceOverride != null) ? maxDistanceOverride
+                : (currentUserDto.maxDistance() != null ? currentUserDto.maxDistance() : 50);
+
+        List<ScoredMatch> scoredMatches = candidates.stream()
                 .filter(other -> other.getUserPreferences() != null)
                 .map(other -> {
                     UserPreferences candidatePrefs = other.getUserPreferences();
+                    UserProfile candidateProfile = other.getUserProfile();
+
+                    Double dist = null;
+                    if (currentUserDto.latitude() != null && currentUserDto.longitude() != null
+                            && candidateProfile != null && candidateProfile.getLatitude() != null
+                            && candidateProfile.getLongitude() != null) {
+                        dist = calculateDistance(
+                                currentUserDto.latitude(), currentUserDto.longitude(),
+                                candidateProfile.getLatitude(), candidateProfile.getLongitude());
+                    }
 
                     int score = computeScore(
                             currentUserDto,
                             candidatePrefs,
+                            dist,
                             myMovies, myGenres, myDecades, myActors, myDirectors,
                             myDislikedMovies, myDislikedGenres, myDislikedDecades,
                             myDislikedActors, myDislikedDirectors);
 
-                    return new ScoredMatch(other, score);
+                    // 5001+ km is "Anywhere". If distance is unknown, we allow it.
+                    boolean distanceOk = (finalMaxDistance > 5000) || (dist == null) || (dist <= finalMaxDistance);
+
+                    return new ScoredMatch(other, score, distanceOk, dist);
                 })
-                .sorted((a, b) -> Integer.compare(b.score, a.score))
+                .filter(match -> match.getScore() > 0)
+                .filter(match -> match.isDistanceOk())
+                .sorted((a, b) -> Integer.compare(b.getScore(), a.getScore()))
+                .collect(Collectors.toList());
+
+        return scoredMatches.stream()
+                .skip(offset)
                 .limit(limit)
                 .collect(Collectors.toList());
+    }
+
+    private double calculateDistance(double lat1, double lon1, double lat2, double lon2) {
+        final int R = 6371; // Radius of the earth in km
+        double latDistance = Math.toRadians(lat2 - lat1);
+        double lonDistance = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(latDistance / 2) * Math.sin(latDistance / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                        * Math.sin(lonDistance / 2) * Math.sin(lonDistance / 2);
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
     }
 
     private int computeScore(
             MatchUserDto currentUserDto,
             UserPreferences candidatePrefs,
+            Double distance,
             Set<Long> myMovies, Set<String> myGenres, Set<String> myDecades, Set<Long> myActors, Set<Long> myDirectors,
             Set<Long> myDislikedMovies, Set<String> myDislikedGenres, Set<String> myDislikedDecades,
             Set<Long> myDislikedActors, Set<Long> myDislikedDirectors) {
@@ -106,6 +155,12 @@ public class MatchService {
 
         score -= calculatePenalty(myDislikedMovies, candidatePrefs.getFavoriteMovies(), 10);
         score -= calculatePenalty(myDislikedGenres, candidatePrefs.getFavoriteGenres(), 5);
+
+        // Distance Penalty: max 5 points. 1 point per 1000km.
+        if (distance != null) {
+            int distancePenalty = (int) Math.min(distance / 1000, 5);
+            score -= distancePenalty;
+        }
 
         return score;
     }
@@ -145,7 +200,7 @@ public class MatchService {
             Connection newMatch = connectionService.createMutualMatch(sourceUser, targetUser);
 
             return resultBuilder
-                    .isMutualMatch(true)
+                    .mutualMatch(true)
                     .message("It's a Match!")
                     .matchId(newMatch.getId())
                     .chatId(String.valueOf(targetUserId))
@@ -154,7 +209,7 @@ public class MatchService {
             connectionService.createConnectionRequest(sourceUser, targetUser);
 
             return resultBuilder
-                    .isMutualMatch(false)
+                    .mutualMatch(false)
                     .message("Like recorded.")
                     .build();
         }
@@ -184,7 +239,7 @@ public class MatchService {
         }
 
         return MatchResultDto.builder()
-                .isMutualMatch(false)
+                .mutualMatch(false)
                 .targetUserId(targetUserId)
                 .message("Decline action recorded.")
                 .build();

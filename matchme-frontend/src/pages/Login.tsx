@@ -91,7 +91,7 @@ function Login({ initialMode = true }: LoginProps) {
         errorMessage = err.message;
       }
 
-      setError(errorMessage.toUpperCase());
+      setError(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -108,7 +108,7 @@ function Login({ initialMode = true }: LoginProps) {
               className="text-5xl font-bold text-white mb-1 alien-glow vhs-distortion"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
-              {isLogin ? "Match Me Login" : "Sign Up"}
+              {isLogin ? "Login" : "Sign Up"}
             </h2>
 
             <form onSubmit={handleSubmit} className="space-y-4">
@@ -138,7 +138,7 @@ function Login({ initialMode = true }: LoginProps) {
                   onChange={(e) => setEmail(e.target.value)}
                   required
                   className="text-2xl w-full px-4 py-3 bg-black/50 border border-green-500/50 rounded text-green-300"
-                  placeholder="your@email.com"
+                  placeholder="email@example.com"
                 />
               </div>
 
@@ -231,10 +231,10 @@ function Login({ initialMode = true }: LoginProps) {
                 style={{ fontFamily: "Sevastopol Interface" }}
               >
                 {loading
-                  ? "INITIALIZING..."
+                  ? "Loading..."
                   : isLogin
-                    ? "ENTER"
-                    : "CREATE ACCOUNT"}
+                    ? "Login"
+                    : "Create Account"}
               </button>
             </form>
 
@@ -246,7 +246,7 @@ function Login({ initialMode = true }: LoginProps) {
               >
                 {isLogin
                   ? "New user? Sign Up"
-                  : "Already registered? Access System"}
+                  : "Already registered? Login"}
               </button>
             </div>
           </div>

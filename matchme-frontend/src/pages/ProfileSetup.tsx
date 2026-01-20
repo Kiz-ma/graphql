@@ -61,7 +61,7 @@ function ProfileSetup() {
 
     const token = localStorage.getItem("authToken");
     if (!token) {
-      setErrorMessage("CRITICAL ERROR: No authentication token found.");
+      setErrorMessage("No authentication token found.");
       setLoading(false);
       return;
     }
@@ -74,6 +74,8 @@ function ProfileSetup() {
       latitude: profileData.latitude || null,
       longitude: profileData.longitude || null,
       bio: profileData.bio,
+      maxDistance: profileData.maxDistance || 50,
+      removePhoto: profileData.removePhoto || false,
       favoriteMovies: profileData.favoriteMovies.map((m: Movie) =>
         Number(m.id)
       ),
@@ -109,7 +111,7 @@ function ProfileSetup() {
 
       if (!response.ok) {
         const errorData = await response.text();
-        throw new Error(errorData || "Transmission failed");
+        throw new Error(errorData || "Update failed");
       }
 
       navigate("/MainPage");
@@ -139,7 +141,7 @@ function ProfileSetup() {
               className="mb-4 p-3 md:p-4 bg-red-900/40 border border-red-500 md:border-2 text-red-200 alien-glow text-sm md:text-base"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
-              CRITICAL ERROR: {errorMessage}
+              Error: {errorMessage}
             </div>
           )}
 
@@ -181,7 +183,7 @@ function ProfileSetup() {
                   className="text-green-500 mt-4 text-center animate-pulse text-base md:text-lg"
                   style={{ fontFamily: "Sevastopol Interface" }}
                 >
-                  TRANSMITTING TO SEVASTOPOL SERVER...
+                  Saving profile...
                 </p>
               )}
             </div>
