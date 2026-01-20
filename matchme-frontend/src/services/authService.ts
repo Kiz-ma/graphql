@@ -72,9 +72,8 @@ export const authService = {
     return localStorage.getItem("authToken");
   },
 
-  removeToken: () => {
-    localStorage.removeItem("authToken");
-    localStorage.removeItem("user");
+  logout: () => {
+    localStorage.clear();
     delete axios.defaults.headers.common["Authorization"];
   },
 

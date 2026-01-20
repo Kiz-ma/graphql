@@ -30,12 +30,6 @@ interface EnrichedProfile {
   dislikedMovies: Movie[];
 }
 
-type ConnectionStatus =
-  | "not_connected"
-  | "pending_sent"
-  | "pending_received"
-  | "connected"
-  | "unknown";
 
 function UserProfile() {
   const navigate = useNavigate();
@@ -44,8 +38,6 @@ function UserProfile() {
   const [profileData, setProfileData] = useState<EnrichedProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [connectionStatus, setConnectionStatus] =
-    useState<ConnectionStatus>("unknown");
   const [actionLoading, setActionLoading] = useState(false);
 
   const getDisplayImage = (pic: string | null) => {
@@ -73,59 +65,6 @@ function UserProfile() {
     }
   };
 
-  // Fetch connection status
-  const fetchConnectionStatus = async (
-    targetUserId: string
-  ): Promise<ConnectionStatus> => {
-    try {
-      // Check if connected
-      const connectionsResp = await fetch(
-        "http://localhost:9090/api/connections",
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-
-      if (connectionsResp.ok) {
-        const connections = await connectionsResp.json();
-        if (
-          connections.some((conn: any) => conn.id === parseInt(targetUserId))
-        ) {
-          return "connected";
-        }
-      }
-
-      // Check pending requests (sent and received)
-      const requestsResp = await fetch(
-        "http://localhost:9090/api/connection-requests",
-        {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-
-      if (requestsResp.ok) {
-        const requests = await requestsResp.json();
-        const sentRequest = requests.sent?.some(
-          (req: any) => req.id === parseInt(targetUserId)
-        );
-        const receivedRequest = requests.received?.some(
-          (req: any) => req.id === parseInt(targetUserId)
-        );
-
-        if (sentRequest) return "pending_sent";
-        if (receivedRequest) return "pending_received";
-      }
-
-      return "not_connected";
-    } catch (err) {
-      console.error("Error fetching connection status:", err);
-      return "unknown";
-    }
-  };
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -139,7 +78,7 @@ function UserProfile() {
         setLoading(true);
         setError(null);
 
-        const token = localStorage.getItem("token");
+        const token = localStorage.getItem("authToken");
         const headers = {
           Authorization: `Bearer ${token}`,
         };
@@ -170,9 +109,6 @@ function UserProfile() {
           Promise.all((bioData.dislikedMovies || []).map(fetchMovieDetails)),
         ]);
 
-        // Fetch connection status
-        const status = await fetchConnectionStatus(userId);
-        setConnectionStatus(status);
 
         setProfileData({
           id: userData.id,
@@ -194,90 +130,6 @@ function UserProfile() {
     fetchProfile();
   }, [userId]);
 
-  // Handle connection actions
-  const handleSendRequest = async () => {
-    if (!userId) return;
-
-    setActionLoading(true);
-    try {
-      const resp = await fetch(
-        `http://localhost:9090/api/connection-requests/${userId}`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-
-      if (resp.ok) {
-        setConnectionStatus("pending_sent");
-      } else {
-        alert("Failed to send connection request");
-      }
-    } catch (err) {
-      console.error("Error sending request:", err);
-      alert("Error sending connection request");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleAcceptRequest = async () => {
-    if (!userId) return;
-
-    setActionLoading(true);
-    try {
-      const resp = await fetch(
-        `http://localhost:9090/api/connection-requests/${userId}/accept`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-
-      if (resp.ok) {
-        setConnectionStatus("connected");
-      } else {
-        alert("Failed to accept connection request");
-      }
-    } catch (err) {
-      console.error("Error accepting request:", err);
-      alert("Error accepting connection request");
-    } finally {
-      setActionLoading(false);
-    }
-  };
-
-  const handleRejectRequest = async () => {
-    if (!userId) return;
-
-    setActionLoading(true);
-    try {
-      const resp = await fetch(
-        `http://localhost:9090/api/connection-requests/${userId}/reject`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
-          },
-        }
-      );
-
-      if (resp.ok) {
-        setConnectionStatus("not_connected");
-      } else {
-        alert("Failed to reject connection request");
-      }
-    } catch (err) {
-      console.error("Error rejecting request:", err);
-      alert("Error rejecting connection request");
-    } finally {
-      setActionLoading(false);
-    }
-  };
 
   const handleDisconnect = async () => {
     if (!userId) return;
@@ -294,13 +146,14 @@ function UserProfile() {
         {
           method: "DELETE",
           headers: {
-            Authorization: `Bearer ${localStorage.getItem("token")}`,
+            Authorization: `Bearer ${localStorage.getItem("authToken")}`,
           },
         }
       );
 
       if (resp.ok) {
-        setConnectionStatus("not_connected");
+        alert("Link severed. Returning to dashboard.");
+        navigate("/dashboard");
       } else {
         alert("Failed to disconnect");
       }
@@ -327,63 +180,22 @@ function UserProfile() {
       );
     }
 
-    switch (connectionStatus) {
-      case "not_connected":
-        return (
-          <button
-            onClick={handleSendRequest}
-            className="border-4 border-green-500 bg-green-600 hover:bg-green-700 px-8 py-3 text-black hover:text-white text-2xl font-bold alien-glow transition-all transform hover:scale-105 font-sevastopol"
-          >
-            SEND CONNECTION REQUEST
-          </button>
-        );
-
-      case "pending_sent":
-        return (
-          <div className="border-4 border-yellow-500 bg-yellow-900/50 px-8 py-3 text-yellow-300 text-2xl font-bold alien-glow font-sevastopol">
-            CONNECTION REQUEST SENT
-          </div>
-        );
-
-      case "pending_received":
-        return (
-          <div className="flex gap-4">
-            <button
-              onClick={handleAcceptRequest}
-              className="border-4 border-green-500 bg-green-600 hover:bg-green-700 px-6 py-3 text-black hover:text-white text-xl font-bold alien-glow transition-all font-sevastopol"
-            >
-              ACCEPT REQUEST
-            </button>
-            <button
-              onClick={handleRejectRequest}
-              className="border-4 border-red-500 bg-red-600 hover:bg-red-700 px-6 py-3 text-black hover:text-white text-xl font-bold alien-glow-red transition-all font-sevastopol"
-            >
-              REJECT REQUEST
-            </button>
-          </div>
-        );
-
-      case "connected":
-        return (
-          <div className="flex gap-4">
-            <button
-              onClick={handleStartChat}
-              className="border-4 border-blue-500 bg-blue-600 hover:bg-blue-700 px-8 py-3 text-black hover:text-white text-2xl font-bold alien-glow transition-all transform hover:scale-105 font-sevastopol"
-            >
-              START CHAT
-            </button>
-            <button
-              onClick={handleDisconnect}
-              className="border-4 border-red-500 bg-red-900/50 hover:bg-red-700 px-6 py-3 text-red-300 hover:text-white text-xl font-bold alien-glow-red transition-all font-sevastopol"
-            >
-              DISCONNECT
-            </button>
-          </div>
-        );
-
-      default:
-        return null;
-    }
+    return (
+      <div className="flex gap-4">
+        <button
+          onClick={handleStartChat}
+          className="border-4 border-blue-500 bg-blue-600 hover:bg-blue-700 px-8 py-3 text-black hover:text-white text-2xl font-bold alien-glow transition-all transform hover:scale-105 font-sevastopol"
+        >
+          START CHAT
+        </button>
+        <button
+          onClick={handleDisconnect}
+          className="border-4 border-red-500 bg-red-900/50 hover:bg-red-700 px-6 py-3 text-red-300 hover:text-white text-xl font-bold alien-glow-red transition-all font-sevastopol"
+        >
+          DISCONNECT
+        </button>
+      </div>
+    );
   };
 
   if (loading) {
@@ -545,29 +357,6 @@ function UserProfile() {
                   </div>
                 </div>
 
-                {/* Connection Status Indicator */}
-                <div className="pt-4">
-                  <p className="font-bold text-2xl mb-2 text-green-400 font-sevastopol">
-                    Connection Status:
-                  </p>
-                  <div
-                    className={`border-4 p-3 rounded-lg text-xl font-sevastopol ${
-                      connectionStatus === "connected"
-                        ? "border-green-500 bg-green-900/30 text-green-300"
-                        : connectionStatus === "pending_sent" ||
-                          connectionStatus === "pending_received"
-                        ? "border-yellow-500 bg-yellow-900/30 text-yellow-300"
-                        : "border-gray-500 bg-gray-900/30 text-gray-300"
-                    }`}
-                  >
-                    {connectionStatus === "connected" && "✓ CONNECTED"}
-                    {connectionStatus === "pending_sent" && "⏳ REQUEST SENT"}
-                    {connectionStatus === "pending_received" &&
-                      "📨 REQUEST RECEIVED"}
-                    {connectionStatus === "not_connected" && "○ NOT CONNECTED"}
-                    {connectionStatus === "unknown" && "? UNKNOWN STATUS"}
-                  </div>
-                </div>
               </div>
             </div>
           </div>

@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { authService } from "../services/authService";
 import AlienBackground from "../components/alien-background";
 import "../styles/crt-effect.css";
 import type { Movie } from "../types/types.ts";
@@ -70,7 +71,7 @@ function MainPage() {
       const recsResp = await fetch(`http://localhost:9090/api/match/me?offset=${currentOffset}&limit=10&maxDistance=${maxDistance}`, { headers });
       if (!recsResp.ok) throw new Error("Failed to fetch matches");
 
-      const candidateData: { userId: number, distance: number }[] = await recsResp.json();
+      const candidateData: any[] = await recsResp.json();
 
       if (candidateData.length === 0) {
         setHasMore(false);
@@ -80,32 +81,23 @@ function MainPage() {
       // Hydrate each candidate
       const enrichedRecs = await Promise.all(
         candidateData.map(async (item) => {
-          const id = item.userId;
           try {
-            // 1. Fetch Profile Info
-            const profileResp = await fetch(`http://localhost:9090/api/users/${id}/profile`, { headers });
-            const profile = await profileResp.json();
-
-            // 2. Fetch Basic Info (Name, Pic)
-            const basicResp = await fetch(`http://localhost:9090/api/users/${id}`, { headers });
-            const basic = await basicResp.json();
-
-            // 3. Fetch Bio/Prefs (Movies)
-            const bioResp = await fetch(`http://localhost:9090/api/users/${id}/bio`, { headers });
-            const bioData = await bioResp.json();
-
             const likedMovies = await Promise.all(
-              (bioData.favoriteMovies || []).map((mId: number) => fetchMovieDetails(mId))
+              (item.favoriteMovies || []).map((mId: number) => fetchMovieDetails(mId))
+            );
+
+            const dislikedMovies = await Promise.all(
+              (item.dislikedMovies || []).map((mId: number) => fetchMovieDetails(mId))
             );
 
             return {
-              id: basic.id,
-              name: basic.name,
-              profilePicture: basic.profilePictureUrl,
-              location: profile.location || "Unknown Location",
-              bio: profile.bio || "No bio available",
+              id: item.userId,
+              name: item.name,
+              profilePicture: item.profilePictureUrl,
+              location: item.location || "Unknown Location",
+              bio: item.bio || "No bio available",
               favoriteMovies: likedMovies,
-              dislikedMovies: [],
+              dislikedMovies: dislikedMovies,
               distance: item.distance
             } as Recommendation;
           } catch (err) {
@@ -339,7 +331,7 @@ function MainPage() {
           </div>
 
           <div className="flex-1"></div>
-          <button onClick={() => { localStorage.clear(); navigate("/login"); setMobileMenuOpen(false); }} className="border-4 border-red-500 bg-transparent py-4 px-6 text-red-400 text-3xl font-bold alien-glow-red transition-all text-left" style={{ fontFamily: "Sevastopol Interface" }}>
+          <button onClick={() => { authService.logout(); navigate("/login"); setMobileMenuOpen(false); }} className="border-4 border-red-500 bg-transparent py-4 px-6 text-red-400 text-3xl font-bold alien-glow-red transition-all text-left" style={{ fontFamily: "Sevastopol Interface" }}>
             LOGOUT
           </button>
         </div>

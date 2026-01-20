@@ -259,8 +259,16 @@ public class UserService implements UserDetailsService {
         // --- user preferences ---
         if (dto.getFavoriteMovies() != null)
             prefs.setFavoriteMovies(dto.getFavoriteMovies());
+        if (dto.getDislikedMovies() != null)
+            prefs.setDislikedMovies(dto.getDislikedMovies());
+        if (dto.getFavoriteActors() != null)
+            prefs.setFavoriteActors(dto.getFavoriteActors());
         if (dto.getDislikedActors() != null)
             prefs.setDislikedActors(dto.getDislikedActors());
+        if (dto.getFavoriteDirectors() != null)
+            prefs.setFavoriteDirectors(dto.getFavoriteDirectors());
+        if (dto.getDislikedDirectors() != null)
+            prefs.setDislikedDirectors(dto.getDislikedDirectors());
         if (dto.getWatchlist() != null)
             prefs.setWatchlist(dto.getWatchlist());
         if (dto.getFavoriteDecades() != null)

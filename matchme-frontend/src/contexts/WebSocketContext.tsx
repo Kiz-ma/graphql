@@ -8,6 +8,7 @@ interface WebSocketContextType {
     isConnected: boolean;
     sendMessage: (recipientId: number, content: string) => void;
     markAsRead: (senderId: number) => void;
+    disconnectSocket: () => void;
 }
 
 const WebSocketContext = createContext<WebSocketContextType | null>(null);
@@ -17,55 +18,33 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const [isConnected, setIsConnected] = useState(false);
     const stompClientRef = useRef<Client | null>(null);
 
-    useEffect(() => {
+    const disconnectSocket = () => {
+        if (stompClientRef.current) {
+            console.log('🔌 Manually disconnecting WebSocket...');
+            stompClientRef.current.deactivate();
+            stompClientRef.current = null;
+            setClient(null);
+            setIsConnected(false);
+        }
+    };
+
+    const connectSocket = () => {
         const token = authService.getToken();
-        if (!token) return;
+        if (!token) {
+            console.warn('⚠️ No token found, skipping WebSocket connection');
+            return;
+        }
 
-        // Create SockJS client
-        // Reconnect function to be called after login/register when token changes
-        const reconnectSocket = () => {
-            if (stompClientRef.current) { // Use stompClientRef.current instead of client state
-                stompClientRef.current.deactivate();
-                // Re-initialize the client with the new token if necessary, or just reactivate
-                // For simplicity, just reactivating here. A more robust solution might re-create the client.
-                const newToken = authService.getToken(); // Get potentially new token
-                if (newToken) {
-                    stompClientRef.current.connectHeaders = { Authorization: `Bearer ${newToken}` };
-                }
-                stompClientRef.current.activate();
-            } else {
-                // If client doesn't exist, create a new one
-                const newStompClient = new Client({
-                    webSocketFactory: () => new SockJS(`http://localhost:9090/ws?token=${encodeURIComponent(token)}`),
-                    connectHeaders: {
-                        Authorization: `Bearer ${token}`
-                    },
-                    reconnectDelay: 5000,
-                    onConnect: () => {
-                        console.log('✅ Connected to WebSocket');
-                        setIsConnected(true);
-                    },
-                    onStompError: (frame) => {
-                        console.error('❌ Broker reported error: ' + frame.headers['message']);
-                        console.error('Additional details: ' + frame.body);
-                    },
-                    onDisconnect: () => {
-                        console.log('Disconnected from WebSocket');
-                        setIsConnected(false);
-                    }
-                });
-                newStompClient.activate();
-                stompClientRef.current = newStompClient;
-                setClient(newStompClient);
-            }
-        };
-        // expose globally for login component
-        (window as any).reconnectSocket = reconnectSocket;
+        if (stompClientRef.current?.active) {
+            console.log('📡 WebSocket already active, deactivating old connection first');
+            stompClientRef.current.deactivate();
+        }
 
-        // Note: For Stomp 5+, allow using factory 
+        console.log('🌐 Initializing WebSocket connection...');
         const stompClient = new Client({
             webSocketFactory: () => {
-                const url = `http://localhost:9090/ws?token=${encodeURIComponent(token)}`;
+                const currentToken = authService.getToken();
+                const url = `http://localhost:9090/ws?token=${encodeURIComponent(currentToken || '')}`;
                 console.log('🌐 Creating SockJS connection to:', url);
                 return new SockJS(url);
             },
@@ -76,21 +55,16 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             debug: (str) => {
                 console.log('📡 STOMP Debug:', str);
             },
-            onConnect: (frame) => {
-                console.log('✅ Connected to WebSocket. Transport:', stompClient.webSocket?.binaryType || 'unknown');
-                console.log('Full connect frame:', frame);
+            onConnect: () => {
+                console.log('✅ Connected to WebSocket');
                 setIsConnected(true);
             },
-            onStompError: (frame) => {
-                console.error('❌ Broker reported error: ' + frame.headers['message']);
-                console.debug('Additional details: ' + frame.body);
+            onStompError: () => {
+                console.error('❌ Broker reported error');
             },
-            onWebSocketClose: (evt) => {
-                console.warn('⚠️ WebSocket closed:', evt);
+            onWebSocketClose: () => {
+                console.warn('⚠️ WebSocket closed');
                 setIsConnected(false);
-            },
-            onWebSocketError: (evt) => {
-                console.error('🚫 WebSocket error observed:', evt);
             },
             onDisconnect: () => {
                 console.log('🔌 Disconnected from WebSocket');
@@ -101,11 +75,17 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         stompClient.activate();
         stompClientRef.current = stompClient;
         setClient(stompClient);
+    };
+
+    useEffect(() => {
+        connectSocket();
+
+        // expose globally for login/logout
+        (window as any).reconnectSocket = connectSocket;
+        (window as any).disconnectSocket = disconnectSocket;
 
         return () => {
-            if (stompClient.active) {
-                stompClient.deactivate();
-            }
+            disconnectSocket();
         };
     }, []);
 
@@ -118,7 +98,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             });
             console.log("✅ Message published to /app/chat.send");
         } else {
-            console.error("⚠️ Cannot send message, socket not connected. Ref:", stompClientRef.current);
+            console.error("⚠️ Cannot send message, socket not connected.");
         }
     };
 
@@ -132,7 +112,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     };
 
     return (
-        <WebSocketContext.Provider value={{ client, isConnected, sendMessage, markAsRead }}>
+        <WebSocketContext.Provider value={{ client, isConnected, sendMessage, markAsRead, disconnectSocket }}>
             {children}
         </WebSocketContext.Provider>
     );

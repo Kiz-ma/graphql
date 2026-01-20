@@ -6,9 +6,9 @@ import com.matchme.entity.User;
 import com.matchme.entity.UserProfile;
 import com.matchme.entity.UserPreferences;
 import com.matchme.repository.ConnectionRepository;
-import com.matchme.repository.UserInteractionRepository;
 import com.matchme.security.UserDetailsImpl;
 import com.matchme.service.UserService;
+import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -28,11 +28,11 @@ import java.util.Optional;
 @RequestMapping("/api")
 @RequiredArgsConstructor
 @Slf4j
+@Transactional
 public class UserController {
 
     private final UserService userService;
     private final ConnectionRepository connectionRepository;
-    private final UserInteractionRepository userInteractionRepository;
 
     @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/users/register")
@@ -147,32 +147,10 @@ public class UserController {
         User currentUser = userService.findById(currentUserId).orElseThrow();
         Optional<Connection> connection = connectionRepository.findConnectionBetweenUsers(currentUser, targetUser);
 
-        if (connection.isPresent()) {
-            return targetUser; // Connected or Pending -> Allow
+        if (connection.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "ACCESS DENIED: No active connection found.");
         }
 
-        // If not connected, are they "Recommended"?
-        // Typically this means the user saw them in the feed.
-        // We can check if they have been DISMISSED or BLOCKED. If so, return 404.
-        // If they are purely "new" to me, I should be able to see them (as a potential
-        // recommendation).
-        // Check UserInteractions
-        // If I have DECLINED them, I shouldn't see them? Requirements: "Once a
-        // potential user is dismissed, they should not be recommended again."
-        // But if I somehow have the ID, should I get 404?
-        // Prompt says "Profiles are viewable... only if... They are recommended".
-        // This suggests if they are NOT in my recommendation list, 404.
-        // But re-calculating recommendations is expensive.
-        // I will allow access ONLY IF no negative interaction exists.
-
-        boolean hasDeclined = userInteractionRepository.existsBySourceUserIdAndTargetUserIdAndType(
-                currentUserId, targetId, com.matchme.enums.InteractionType.DECLINE);
-
-        if (hasDeclined) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND); // Treat as invisible
-        }
-
-        // If no connection and no decline, assume they MIGHT be recommended.
         return targetUser;
     }
 
@@ -213,6 +191,11 @@ public class UserController {
                 .favoriteDecades(prefs != null ? prefs.getFavoriteDecades() : Collections.emptyList())
                 .favoriteActors(prefs != null ? prefs.getFavoriteActors() : Collections.emptyList())
                 .favoriteDirectors(prefs != null ? prefs.getFavoriteDirectors() : Collections.emptyList())
+                .dislikedMovies(prefs != null ? prefs.getDislikedMovies() : Collections.emptyList())
+                .dislikedGenres(prefs != null ? prefs.getDislikedGenres() : Collections.emptyList())
+                .dislikedDecades(prefs != null ? prefs.getDislikedDecades() : Collections.emptyList())
+                .dislikedActors(prefs != null ? prefs.getDislikedActors() : Collections.emptyList())
+                .dislikedDirectors(prefs != null ? prefs.getDislikedDirectors() : Collections.emptyList())
                 .build();
     }
 }

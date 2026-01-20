@@ -11,8 +11,7 @@ function ProtectedRoute() {
     }
 
     const handleLogout = () => {
-        authService.removeToken();
-        localStorage.removeItem("user");
+        authService.logout();
         navigate("/login");
     };
 

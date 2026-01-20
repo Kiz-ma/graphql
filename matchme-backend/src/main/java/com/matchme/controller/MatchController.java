@@ -4,6 +4,8 @@ import com.matchme.dto.MatchCandidateDto;
 import com.matchme.dto.MatchResultDto;
 import com.matchme.dto.MatchUserDto;
 import com.matchme.entity.User;
+import com.matchme.entity.UserProfile;
+import com.matchme.entity.UserPreferences;
 import com.matchme.security.UserDetailsImpl;
 import com.matchme.service.MatchService;
 import com.matchme.service.UserService;
@@ -13,6 +15,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -41,7 +44,21 @@ public class MatchController {
                 offset, maxDistance);
 
         List<MatchCandidateDto> response = scoredMatches.stream()
-                .map(match -> new MatchCandidateDto(match.getUser().getId(), match.getDistance()))
+                .map(match -> {
+                    User user = match.getUser();
+                    UserProfile profile = user.getUserProfile();
+                    UserPreferences prefs = user.getUserPreferences();
+
+                    return new MatchCandidateDto(
+                            user.getId(),
+                            match.getDistance(),
+                            profile.getFirstName() + " " + profile.getLastName(),
+                            profile.getProfilePictureUrl(),
+                            profile.getLocation(),
+                            profile.getBio(),
+                            prefs != null ? prefs.getFavoriteMovies() : Collections.emptyList(),
+                            prefs != null ? prefs.getDislikedMovies() : Collections.emptyList());
+                })
                 .collect(Collectors.toList());
 
         return ResponseEntity.ok(response);

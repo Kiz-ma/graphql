@@ -7,8 +7,8 @@ function Navbar() {
 
 
   const handleLogout = () => {
-    authService.removeToken();
-    localStorage.removeItem("user")
+    authService.logout();
+    (window as any).disconnectSocket?.();
     navigation("/login");
   };
 

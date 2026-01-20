@@ -17,4 +17,9 @@ public class UserBioDto {
     private List<String> favoriteDecades;
     private List<Long> favoriteActors;
     private List<Long> favoriteDirectors;
+    private List<Long> dislikedMovies;
+    private List<String> dislikedGenres;
+    private List<String> dislikedDecades;
+    private List<Long> dislikedActors;
+    private List<Long> dislikedDirectors;
 }

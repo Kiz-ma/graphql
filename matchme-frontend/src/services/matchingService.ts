@@ -121,7 +121,7 @@ class MatchingService {
 
     // Real API call
     try {
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("authToken");
       const response = await fetch(`${this.baseURL}/profiles/next`, {
         method: "GET",
         headers: {
@@ -169,7 +169,7 @@ class MatchingService {
 
     // Real API call
     try {
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("authToken");
       const response = await fetch(`${this.baseURL}/swipe/like`, {
         method: "POST",
         headers: {
@@ -201,7 +201,7 @@ class MatchingService {
 
     // Real API call
     try {
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("authToken");
       const response = await fetch(`${this.baseURL}/swipe/dislike`, {
         method: "POST",
         headers: {
@@ -229,7 +229,7 @@ class MatchingService {
 
     // Real API call
     try {
-      const token = localStorage.getItem("token");
+      const token = localStorage.getItem("authToken");
       const response = await fetch(`${this.baseURL}/matches`, {
         method: "GET",
         headers: {
