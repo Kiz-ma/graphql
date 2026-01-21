@@ -165,3 +165,53 @@ Follow these steps to verify that user emails are strictly protected.
 #### Search Movies/Actors
 - **GET** `/api/movies/search?query=Alien`
 - **GET** `/api/movies/actors/search?query=Sigourney`
+
+---
+
+## Matching Algorithm
+
+MATCH-ME uses a weighted scoring system to calculate compatibility between users. A score must be **greater than 0** and the user must be within the set **distance radius** for a recommendation to be generated.
+
+### Scoring Logic
+Points are awarded or deducted based on shared interests and preferences:
+
+| Criteria | Points | Description |
+| :--- | :--- | :--- |
+| **Shared Movie** | +5 | Awarded for each movie both users have in their "Favorites" list. |
+| **Shared Genre** | +3 | Awarded for each genre both users have in their "Favorites" list. |
+| **Location Match** | +15 | Awarded if both users have the exact same location string. |
+| **Conflict: Movie** | -10 | Deducted if a candidate's favorite movie is in your "Disliked" list. |
+| **Conflict: Genre** | -5 | Deducted if a candidate's favorite genre is in your "Disliked" list. |
+| **Distance** | -1 per 1000km | Penalty increases with distance, capped at -5 points. |
+
+### Distance & Proximity Filtering
+- **Standard Radius**: Defaults to 50km if not specified.
+- **"Anywhere" Mode**: Setting search radius above 5000km disables distance filtering entirely.
+- **Calculation**: Uses the Haversine formula to determine precise distance between coordinates.
+
+### Logic Example
+**User A (Current User)**: 
+- Favorites: [Alien, Matrix], [Sci-Fi, Action]
+- Dislikes: [Horror]
+- Location: Sevastopol Station
+
+**User B (Candidate)**:
+- Favorites: [Alien, Blade Runner], [Sci-Fi, Noir]
+- Location: Sevastopol Station
+- Distance: 0km
+
+**Calculation**:
+- Shared Movie: Alien (+5)
+- Shared Genre: Sci-Fi (+3)
+- Location Match: Sevastopol (+15)
+- **Total Score: 23** (High Compatibility)
+
+**User C (Candidate)**:
+- Favorites: [The Exorcist], [Horror]
+- Distance: 5500km
+
+**Calculation**:
+- Shared Interests: None
+- Conflict: User A dislikes Horror, User C likes Horror (-5)
+- Distance Penalty: 5500km (-5)
+- **Total Score: -10** (Filtered out - will not appear in feed)
