@@ -5,7 +5,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
 
-
 @CrossOrigin(origins = "http://localhost:3000")
 @RestController
 @RequestMapping("/api/movies")
@@ -22,8 +21,18 @@ public class MovieController {
         return movieService.searchMovie(query);
     }
 
+    @GetMapping("/actors/search")
+    public Map<String, Object> searchActors(@RequestParam String query) {
+        return movieService.searchActor(query);
+    }
+
     @GetMapping("/{id}")
     public Map<String, Object> getMovieDetails(@PathVariable Long id) {
         return movieService.getMovieDetails(id);
+    }
+
+    @GetMapping("/actors/{id}")
+    public Map<String, Object> getActorDetails(@PathVariable Long id) {
+        return movieService.getActorDetails(id);
     }
 }

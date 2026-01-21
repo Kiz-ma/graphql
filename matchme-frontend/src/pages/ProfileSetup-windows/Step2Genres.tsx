@@ -16,16 +16,32 @@ const GENRES = [
 
 function Step2Genres({ profileData, setProfileData, onNext, onBack }: Step2GenresProps) {
 
-    const toggleGenre = (genre: string) => {
-        let newGenres = [...profileData.favoriteGenres];
-        if (newGenres.includes(genre)) {
-            newGenres = newGenres.filter((g) => g !== genre);
+    const toggleFavorite = (genre: string) => {
+        let newFavs = [...profileData.favoriteGenres];
+        if (newFavs.includes(genre)) {
+            newFavs = newFavs.filter((g) => g !== genre);
         } else {
-            // Optional: Limit to 5 or so? Let's keep it open or limit to 10.
-            // User didn't specify, but let's allow multiple.
-            newGenres.push(genre);
+            // Remove from dislikes if present
+            const newDislikes = profileData.dislikedGenres.filter(g => g !== genre);
+            newFavs.push(genre);
+            setProfileData({ ...profileData, favoriteGenres: newFavs, dislikedGenres: newDislikes });
+            return;
         }
-        setProfileData({ ...profileData, favoriteGenres: newGenres });
+        setProfileData({ ...profileData, favoriteGenres: newFavs });
+    };
+
+    const toggleDisliked = (genre: string) => {
+        let newDislikes = [...profileData.dislikedGenres];
+        if (newDislikes.includes(genre)) {
+            newDislikes = newDislikes.filter((g) => g !== genre);
+        } else {
+            // Remove from favorites if present
+            const newFavs = profileData.favoriteGenres.filter(g => g !== genre);
+            newDislikes.push(genre);
+            setProfileData({ ...profileData, favoriteGenres: newFavs, dislikedGenres: newDislikes });
+            return;
+        }
+        setProfileData({ ...profileData, dislikedGenres: newDislikes });
     };
 
     return (
@@ -34,31 +50,60 @@ function Step2Genres({ profileData, setProfileData, onNext, onBack }: Step2Genre
                 className="text-2xl md:text-3xl lg:text-5xl mb-4 md:mb-6 text-green-400 text-center alien-glow"
                 style={{ fontFamily: "Sevastopol Interface" }}
             >
-                SELECT PREFERRED GENRES
+                CONFIGURE GENRE PREFERENCES
             </h2>
 
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-8">
-                {GENRES.map((genre) => {
-                    const isSelected = profileData.favoriteGenres.includes(genre);
-                    return (
-                        <button
-                            key={genre}
-                            onClick={() => toggleGenre(genre)}
-                            className={`
-                p-4 border-2 transition-all text-lg md:text-xl font-bold uppercase tracking-wider
-                ${isSelected
-                                    ? "bg-green-600 border-green-400 text-black alien-glow"
-                                    : "bg-black/50 border-green-800 text-green-700 hover:border-green-500 hover:text-green-400"}
-              `}
-                            style={{ fontFamily: "Sevastopol Interface" }}
-                        >
-                            {genre}
-                        </button>
-                    );
-                })}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                {/* Favorites */}
+                <div>
+                    <h3 className="text-xl md:text-2xl mb-4 text-green-500 font-bold uppercase tracking-widest border-l-4 border-green-500 pl-3" style={{ fontFamily: "Sevastopol Interface" }}>
+                        LIKED GENRES
+                    </h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {GENRES.map((genre) => {
+                            const isLiked = profileData.favoriteGenres.includes(genre);
+                            return (
+                                <button
+                                    key={`fav-${genre}`}
+                                    onClick={() => toggleFavorite(genre)}
+                                    className={`p-3 border-2 transition-all text-sm md:text-lg font-bold uppercase tracking-wider ${isLiked
+                                        ? "bg-green-600 border-green-400 text-black alien-glow"
+                                        : "bg-black/50 border-green-800 text-green-700 hover:border-green-500 hover:text-green-400"}`}
+                                    style={{ fontFamily: "Sevastopol Interface" }}
+                                >
+                                    {genre}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+
+                {/* Dislikes */}
+                <div>
+                    <h3 className="text-xl md:text-2xl mb-4 text-orange-500 font-bold uppercase tracking-widest border-l-4 border-orange-500 pl-3" style={{ fontFamily: "Sevastopol Interface" }}>
+                        DISLIKED GENRES
+                    </h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {GENRES.map((genre) => {
+                            const isDisliked = profileData.dislikedGenres.includes(genre);
+                            return (
+                                <button
+                                    key={`dis-${genre}`}
+                                    onClick={() => toggleDisliked(genre)}
+                                    className={`p-3 border-2 transition-all text-sm md:text-lg font-bold uppercase tracking-wider ${isDisliked
+                                        ? "bg-orange-600 border-orange-400 text-black alien-glow-red"
+                                        : "bg-black/50 border-orange-950 text-orange-900 hover:border-orange-500 hover:text-orange-400"}`}
+                                    style={{ fontFamily: "Sevastopol Interface" }}
+                                >
+                                    {genre}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-3 md:gap-4 mt-4 md:mt-8">
+            <div className="flex flex-col sm:flex-row gap-3 md:gap-4 mt-8 md:mt-12">
                 <button
                     onClick={onBack}
                     className="border-2 md:border-4 border-green-500 px-6 md:px-8 py-2 md:py-3 text-green-400 hover:bg-green-500 hover:text-black font-bold transition-colors text-base md:text-lg"

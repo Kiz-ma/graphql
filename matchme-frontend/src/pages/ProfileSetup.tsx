@@ -5,8 +5,9 @@ import Step2Movies from "./ProfileSetup-windows/Step2Movies";
 import Step3Confirmation from "./ProfileSetup-windows/Step3Confirmation";
 import AlienBackground from "../components/alien-background";
 import "../styles/crt-effect.css";
-import type { ProfileData, Movie } from "../types/types";
+import type { ProfileData, Movie, Actor } from "../types/types";
 import Step2Genres from "./ProfileSetup-windows/Step2Genres";
+import Step3Actors from "./ProfileSetup-windows/Step3Actors";
 
 function ProfileSetup() {
   const navigate = useNavigate();
@@ -22,6 +23,9 @@ function ProfileSetup() {
     favoriteMovies: [],
     dislikedMovies: [],
     favoriteGenres: [],
+    dislikedGenres: [],
+    favoriteActors: [],
+    dislikedActors: [],
   });
 
   useEffect(() => {
@@ -48,7 +52,7 @@ function ProfileSetup() {
   }, []);
 
   const handleNext = () => {
-    if (currentStep < 4) setCurrentStep(currentStep + 1);
+    if (currentStep < 5) setCurrentStep(currentStep + 1);
   };
 
   const handleBack = () => {
@@ -83,6 +87,9 @@ function ProfileSetup() {
         Number(m.id)
       ),
       favoriteGenres: profileData.favoriteGenres,
+      dislikedGenres: profileData.dislikedGenres,
+      favoriteActors: profileData.favoriteActors.map((a: Actor) => Number(a.id)),
+      dislikedActors: profileData.dislikedActors.map((a: Actor) => Number(a.id)),
     };
 
     // 2. Build FormData
@@ -132,7 +139,7 @@ function ProfileSetup() {
               className="text-xl md:text-2xl lg:text-3xl text-green-400 alien-glow text-center md:text-left"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
-              Step {currentStep} of 4: Profile Setup
+              Step {currentStep} of 5: Profile Setup
             </p>
           </div>
 
@@ -172,6 +179,15 @@ function ProfileSetup() {
           )}
 
           {currentStep === 4 && (
+            <Step3Actors
+              profileData={profileData}
+              setProfileData={setProfileData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+
+          {currentStep === 5 && (
             <div className={loading ? "opacity-50 pointer-events-none" : ""}>
               <Step3Confirmation
                 profileData={profileData}

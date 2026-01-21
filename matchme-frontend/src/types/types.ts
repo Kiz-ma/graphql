@@ -5,6 +5,12 @@ export interface Movie {
     year?: number | string;
 }
 
+export interface Actor {
+    id: string | number;
+    name: string;
+    profilePath: string;
+}
+
 export interface ProfileData {
     name: string;
     location: string;
@@ -15,6 +21,9 @@ export interface ProfileData {
     favoriteMovies: Movie[];
     dislikedMovies: Movie[];
     favoriteGenres: string[];
+    dislikedGenres: string[];
+    favoriteActors: Actor[];
+    dislikedActors: Actor[];
     removePhoto?: boolean;
     maxDistance?: number;
 }

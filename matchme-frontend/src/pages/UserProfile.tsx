@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import AlienBackground from "../components/alien-background";
 import "../styles/crt-effect.css";
-import type { Movie } from "../types/types.ts";
+import type { Movie, Actor } from "../types/types.ts";
 
 interface UserData {
   id: number;
@@ -20,6 +20,10 @@ interface ProfileData {
 interface BioData {
   favoriteMovies: number[];
   dislikedMovies: number[];
+  favoriteGenres: string[];
+  dislikedGenres: string[];
+  favoriteActors: number[];
+  dislikedActors: number[];
 }
 
 interface EnrichedProfile {
@@ -30,6 +34,10 @@ interface EnrichedProfile {
   bio: string;
   favoriteMovies: Movie[];
   dislikedMovies: Movie[];
+  favoriteGenres: string[];
+  dislikedGenres: string[];
+  favoriteActors: Actor[];
+  dislikedActors: Actor[];
   isOnline: boolean;
   lastSeen: string | null;
 }
@@ -67,6 +75,22 @@ function UserProfile() {
       };
     } catch {
       return { id, title: `Unknown ID: ${id}`, posterUrl: "", year: "N/A" };
+    }
+  };
+
+  const fetchActorDetails = async (id: number): Promise<Actor> => {
+    try {
+      const resp = await fetch(`http://localhost:9090/api/movies/actors/${id}`);
+      if (!resp.ok)
+        return { id, name: `Unknown ID: ${id}`, profilePath: "" };
+      const actorData = await resp.json();
+      return {
+        id: actorData.id,
+        name: actorData.name,
+        profilePath: actorData.profile_path ? `https://image.tmdb.org/t/p/w300${actorData.profile_path}` : "https://via.placeholder.com/300x450?text=No+Photo"
+      };
+    } catch {
+      return { id, name: `Unknown ID: ${id}`, profilePath: "" };
     }
   };
 
@@ -108,10 +132,12 @@ function UserProfile() {
         const profileDataResp: ProfileData = await profileResp.json();
         const bioData: BioData = await bioResp.json();
 
-        // Fetch movie details
-        const [likedMovies, dislikedMovies] = await Promise.all([
+        // Fetch details
+        const [likedMovies, dislikedMovies, favActors, dislikedActors] = await Promise.all([
           Promise.all((bioData.favoriteMovies || []).map(fetchMovieDetails)),
           Promise.all((bioData.dislikedMovies || []).map(fetchMovieDetails)),
+          Promise.all((bioData.favoriteActors || []).map(fetchActorDetails)),
+          Promise.all((bioData.dislikedActors || []).map(fetchActorDetails)),
         ]);
 
 
@@ -123,6 +149,10 @@ function UserProfile() {
           bio: profileDataResp.bio,
           favoriteMovies: likedMovies,
           dislikedMovies: dislikedMovies,
+          favoriteGenres: bioData.favoriteGenres || [],
+          dislikedGenres: bioData.dislikedGenres || [],
+          favoriteActors: favActors,
+          dislikedActors: dislikedActors,
           isOnline: userData.online,
           lastSeen: userData.lastSeen,
         });
@@ -269,109 +299,145 @@ function UserProfile() {
             </h2>
 
             <div className="flex gap-8 mb-8">
-              {/* Left Side - Profile Picture and Movies */}
-              <div className="flex-shrink-0 w-[350px]">
+              {/* Left Side - Profile Picture and Content */}
+              <div className="flex-shrink-0 w-[400px]">
                 <div className="mb-8">
                   <p className="font-bold text-3xl mb-4 text-green-400 font-sevastopol">
                     Profile Picture:
                   </p>
                   <img
                     src={getDisplayImage(profileData.profilePicture)}
-                    className="w-64 h-64 object-cover border-4 border-green-500 alien-glow"
+                    className="w-full h-80 object-cover border-4 border-green-500 alien-glow"
                     alt="User Profile"
                   />
                 </div>
 
-                <div className="space-y-6">
-                  {/* Liked Movies Section */}
+                {/* Movies Section */}
+                <div className="space-y-8 mb-8">
                   <div>
-                    <p className="text-3xl text-green-400 font-sevastopol mb-2">
+                    <p className="text-3xl text-green-400 font-sevastopol mb-3 border-b-2 border-green-900 pb-1">
                       LIKED MOVIES:
                     </p>
                     {profileData.favoriteMovies.length > 0 ? (
                       <ul className="list-disc list-inside space-y-2">
-                        {profileData.favoriteMovies.map(
-                          (movie: Movie, index: number) => (
-                            <li
-                              key={index}
-                              className="text-xl text-green-300 font-sevastopol"
-                            >
-                              {movie.title} ({movie.year})
-                            </li>
-                          )
-                        )}
+                        {profileData.favoriteMovies.map((movie: Movie, index: number) => (
+                          <li key={index} className="text-xl text-green-300 font-sevastopol">
+                            {movie.title} ({movie.year})
+                          </li>
+                        ))}
                       </ul>
                     ) : (
-                      <p className="text-lg text-green-300/50 font-sevastopol italic">
-                        No liked movies
-                      </p>
+                      <p className="text-lg text-green-300/50 font-sevastopol italic pl-4">No Liked Movies</p>
                     )}
                   </div>
 
-                  {/* Disliked Movies Section */}
                   <div>
-                    <p className="text-3xl text-orange-500 alien-glow-red font-sevastopol mb-2">
+                    <p className="text-3xl text-orange-500 alien-glow-red font-sevastopol mb-3 border-b-2 border-orange-900 pb-1">
                       DISLIKED MOVIES:
                     </p>
                     {profileData.dislikedMovies.length > 0 ? (
                       <ul className="list-disc list-inside space-y-2">
-                        {profileData.dislikedMovies.map(
-                          (movie: Movie, index: number) => (
-                            <li
-                              key={index}
-                              className="text-xl text-orange-400 alien-glow-red font-sevastopol"
-                            >
-                              {movie.title} ({movie.year})
-                            </li>
-                          )
-                        )}
+                        {profileData.dislikedMovies.map((movie: Movie, index: number) => (
+                          <li key={index} className="text-xl text-orange-400 alien-glow-red font-sevastopol">
+                            {movie.title} ({movie.year})
+                          </li>
+                        ))}
                       </ul>
                     ) : (
-                      <p className="text-lg text-orange-300/50 font-sevastopol italic">
-                        No disliked movies
-                      </p>
+                      <p className="text-lg text-orange-300/50 font-sevastopol italic pl-4">No Aversions recorded</p>
+                    )}
+                  </div>
+                </div>
+
+                {/* Actors Section */}
+                <div className="space-y-8">
+                  <div>
+                    <p className="text-3xl text-green-400 font-sevastopol mb-3 border-b-2 border-green-900 pb-1">
+                      FAVORITE ACTORS:
+                    </p>
+                    {profileData.favoriteActors.length > 0 ? (
+                      <ul className="list-disc list-inside space-y-2">
+                        {profileData.favoriteActors.map((actor: Actor, index: number) => (
+                          <li key={index} className="text-xl text-green-300 font-sevastopol">
+                            {actor.name}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-lg text-green-300/50 font-sevastopol italic pl-4">None Selected</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <p className="text-3xl text-orange-500 alien-glow-red font-sevastopol mb-3 border-b-2 border-orange-900 pb-1">
+                      DISLIKED ACTORS:
+                    </p>
+                    {profileData.dislikedActors.length > 0 ? (
+                      <ul className="list-disc list-inside space-y-2">
+                        {profileData.dislikedActors.map((actor: Actor, index: number) => (
+                          <li key={index} className="text-xl text-orange-400 alien-glow-red font-sevastopol">
+                            {actor.name}
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <p className="text-lg text-orange-300/50 font-sevastopol italic pl-4">None Selected</p>
                     )}
                   </div>
                 </div>
               </div>
 
-              {/* Right Side - Info Fields */}
-              <div className="flex-1 space-y-6 min-w-0">
-                <div>
-                  <div className="flex items-center gap-4 mb-2">
-                    <p className="font-bold text-3xl text-green-400 font-sevastopol">
-                      Name:
-                    </p>
-                    <div className={`w-4 h-4 rounded-full ${profileData.isOnline ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.8)]" : "bg-gray-600"}`} title={profileData.isOnline ? "Online" : "Offline"} />
+              {/* Right Side - Genres and Bio */}
+              <div className="flex-1 space-y-8 min-w-0">
+                {/* Basic Info */}
+                <div className="space-y-4">
+                  <div className="flex items-center gap-4">
+                    <p className="font-bold text-4xl text-green-400 font-sevastopol">Name:</p>
+                    <div className={`w-6 h-6 rounded-full ${profileData.isOnline ? "bg-green-500 shadow-[0_0_12px_rgba(34,197,94,0.9)]" : "bg-gray-600"}`} title={profileData.isOnline ? "Online" : "Offline"} />
                     {!profileData.isOnline && profileData.lastSeen && (
-                      <span className="text-lg text-green-700 font-sevastopol italic">
+                      <span className="text-xl text-green-800 font-sevastopol italic">
                         (LAST SEEN: {new Date(profileData.lastSeen).toLocaleString()})
                       </span>
                     )}
                   </div>
-                  <div className="border-4 border-green-500 p-4 bg-black/50 rounded-lg text-2xl w-full text-green-300 font-sevastopol">
+                  <div className="border-4 border-green-500 p-6 bg-black/50 text-4xl text-green-300 font-sevastopol alien-glow">
                     {profileData.name}
                   </div>
                 </div>
 
                 <div>
-                  <p className="font-bold text-3xl mb-2 text-green-400 font-sevastopol">
-                    Location:
-                  </p>
-                  <div className="border-4 border-green-500 p-4 bg-black/50 rounded-lg text-2xl w-full text-green-300 font-sevastopol">
+                  <p className="font-bold text-3xl mb-3 text-green-400 font-sevastopol">Location:</p>
+                  <div className="border-4 border-green-500 p-4 bg-black/50 text-2xl text-green-300 font-sevastopol">
                     {profileData.location}
                   </div>
                 </div>
 
-                <div>
-                  <p className="font-bold text-3xl mb-2 text-green-400 font-sevastopol">
-                    Bio:
-                  </p>
-                  <div className="border-4 border-green-500 p-4 bg-black/50 rounded-lg text-xl h-[300px] w-full overflow-y-auto text-green-300 font-sevastopol whitespace-pre-wrap">
-                    {profileData.bio || "No bio provided"}
+                {/* Genres Grid */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                  <div>
+                    <p className="text-2xl text-green-400 font-sevastopol mb-3 border-b-2 border-green-900 pb-1 uppercase tracking-tighter">Liked Genres:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {profileData.favoriteGenres.length > 0 ? profileData.favoriteGenres.map(g => (
+                        <span key={g} className="px-3 py-1 border-2 border-green-500 bg-green-900/30 text-green-300 text-lg font-sevastopol uppercase tracking-widest">{g}</span>
+                      )) : <span className="text-green-800 italic font-sevastopol">N/A</span>}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-2xl text-orange-500 alien-glow-red font-sevastopol mb-3 border-b-2 border-orange-900 pb-1 uppercase tracking-tighter">Disliked Genres:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {profileData.dislikedGenres.length > 0 ? profileData.dislikedGenres.map(g => (
+                        <span key={g} className="px-3 py-1 border-2 border-orange-500 bg-orange-900/30 text-orange-400 text-lg font-sevastopol uppercase tracking-widest alien-glow-red">{g}</span>
+                      )) : <span className="text-orange-900 italic font-sevastopol">None</span>}
+                    </div>
                   </div>
                 </div>
 
+                <div>
+                  <p className="font-bold text-3xl mb-3 text-green-400 font-sevastopol">Bio:</p>
+                  <div className="border-4 border-green-500 p-6 bg-black/50 h-[350px] overflow-y-auto text-2xl text-green-300 font-sevastopol whitespace-pre-wrap leading-relaxed">
+                    {profileData.bio || "ACCESSING NEURAL FILES... BIO DATA MISSING."}
+                  </div>
+                </div>
               </div>
             </div>
           </div>

@@ -6,8 +6,9 @@ import Step3Confirmation from "./ProfileSetup-windows/Step3Confirmation";
 import AlienBackground from "../components/alien-background";
 import { userService } from "../api/userService.ts";
 import "../styles/crt-effect.css";
-import type { ProfileData, Movie } from "../types/types.ts";
+import type { ProfileData, Movie, Actor } from "../types/types.ts";
 import Step2Genres from "./ProfileSetup-windows/Step2Genres";
+import Step3Actors from "./ProfileSetup-windows/Step3Actors";
 
 function EditProfile() {
   const navigate = useNavigate();
@@ -24,6 +25,9 @@ function EditProfile() {
     favoriteMovies: [],
     dislikedMovies: [],
     favoriteGenres: [],
+    dislikedGenres: [],
+    favoriteActors: [],
+    dislikedActors: [],
   });
 
   useEffect(() => {
@@ -45,10 +49,23 @@ function EditProfile() {
           };
         };
 
-        // Enrich the ID lists into Full Movie Object lists
-        const [likedObjects, dislikedObjects] = await Promise.all([
+        const fetchActorDetails = async (id: number): Promise<Actor> => {
+          const resp = await fetch(`http://localhost:9090/api/movies/actors/${id}`);
+          if (!resp.ok) throw new Error("Actor not found");
+          const actorData = await resp.json();
+          return {
+            id: actorData.id,
+            name: actorData.name,
+            profilePath: actorData.profile_path ? `https://image.tmdb.org/t/p/w300${actorData.profile_path}` : "https://via.placeholder.com/300x450?text=No+Photo"
+          };
+        };
+
+        // Enrich the ID lists into Full Object lists
+        const [likedObjects, dislikedObjects, favActorObjects, dislikedActorObjects] = await Promise.all([
           Promise.all((data.favoriteMovies || []).map(fetchMovieDetails)),
-          Promise.all((data.dislikedMovies || []).map(fetchMovieDetails))
+          Promise.all((data.dislikedMovies || []).map(fetchMovieDetails)),
+          Promise.all((data.favoriteActors || []).map(fetchActorDetails)),
+          Promise.all((data.dislikedActors || []).map(fetchActorDetails))
         ]);
 
         // Populate the state
@@ -58,10 +75,13 @@ function EditProfile() {
           latitude: data.latitude,
           longitude: data.longitude,
           bio: data.bio || "",
-          profilePicture: data.profilePictureUrl || null, // Keeping the filename string for now
+          profilePicture: data.profilePictureUrl || null,
           favoriteMovies: likedObjects,
           dislikedMovies: dislikedObjects,
-          favoriteGenres: data.favoriteGenres || []
+          favoriteGenres: data.favoriteGenres || [],
+          dislikedGenres: data.dislikedGenres || [],
+          favoriteActors: favActorObjects,
+          dislikedActors: dislikedActorObjects
         });
 
         setHasProfile(true);
@@ -94,7 +114,10 @@ function EditProfile() {
         removePhoto: profileData.removePhoto,
         favoriteMovies: profileData.favoriteMovies.map(m => Number(m.id)),
         dislikedMovies: profileData.dislikedMovies.map(m => Number(m.id)),
-        favoriteGenres: profileData.favoriteGenres
+        favoriteGenres: profileData.favoriteGenres,
+        dislikedGenres: profileData.dislikedGenres,
+        favoriteActors: profileData.favoriteActors.map(a => Number(a.id)),
+        dislikedActors: profileData.dislikedActors.map(a => Number(a.id))
       };
 
       formData.append("data", new Blob([JSON.stringify(profileDto)], {
@@ -128,7 +151,7 @@ function EditProfile() {
   };
 
   const handleNext = () => {
-    if (currentStep < 4) {
+    if (currentStep < 5) {
       setCurrentStep(currentStep + 1);
     }
   };
@@ -224,6 +247,14 @@ function EditProfile() {
             />
           )}
           {currentStep === 4 && (
+            <Step3Actors
+              profileData={profileData}
+              setProfileData={setProfileData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 5 && (
             <Step3Confirmation
               profileData={profileData}
               onSubmit={handleSubmit}

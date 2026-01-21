@@ -4,7 +4,7 @@ import { authService } from "../services/authService";
 import { useWebSocket } from "../contexts/WebSocketContext";
 import AlienBackground from "../components/alien-background";
 import "../styles/crt-effect.css";
-import type { Movie } from "../types/types.ts";
+import type { Movie, Actor } from "../types/types.ts";
 
 // const USE_MOCK_DATA = false;
 
@@ -16,6 +16,10 @@ interface Recommendation {
   bio: string;
   favoriteMovies: Movie[];
   dislikedMovies: Movie[];
+  favoriteGenres: string[];
+  dislikedGenres: string[];
+  favoriteActors: Actor[];
+  dislikedActors: Actor[];
   distance?: number;
   chatId?: string;
 }
@@ -57,6 +61,21 @@ function MainPage() {
       };
     } catch {
       return { id, title: `ID: ${id}`, posterUrl: "", year: "N/A" };
+    }
+  };
+
+  const fetchActorDetails = async (id: number): Promise<Actor> => {
+    try {
+      const resp = await fetch(`http://localhost:9090/api/movies/actors/${id}`);
+      if (!resp.ok) return { id: id.toString(), name: `ID: ${id}`, profilePath: "" };
+      const actorData = await resp.json();
+      return {
+        id: actorData.id.toString(),
+        name: actorData.name,
+        profilePath: actorData.profile_path ? `https://image.tmdb.org/t/p/w300${actorData.profile_path}` : "https://via.placeholder.com/300x450?text=No+Photo",
+      };
+    } catch {
+      return { id: id.toString(), name: `ID: ${id}`, profilePath: "" };
     }
   };
 
@@ -102,13 +121,12 @@ function MainPage() {
             const profileData = await profileResp.json();
             const bioData = await bioResp.json();
 
-            const likedMovies = await Promise.all(
-              (bioData.favoriteMovies || []).map((mId: number) => fetchMovieDetails(mId))
-            );
-
-            const dislikedMovies = await Promise.all(
-              (bioData.dislikedMovies || []).map((mId: number) => fetchMovieDetails(mId))
-            );
+            const [likedMovies, dislikedMovies, favActors, dislikedActors] = await Promise.all([
+              Promise.all((bioData.favoriteMovies || []).map((mId: number) => fetchMovieDetails(mId))),
+              Promise.all((bioData.dislikedMovies || []).map((mId: number) => fetchMovieDetails(mId))),
+              Promise.all((bioData.favoriteActors || []).map((aId: number) => fetchActorDetails(aId))),
+              Promise.all((bioData.dislikedActors || []).map((aId: number) => fetchActorDetails(aId))),
+            ]);
 
             // Client-side distance calculation
             let distance = 0;
@@ -132,6 +150,10 @@ function MainPage() {
               bio: profileData.bio || "No bio available",
               favoriteMovies: likedMovies,
               dislikedMovies: dislikedMovies,
+              favoriteGenres: bioData.favoriteGenres || [],
+              dislikedGenres: bioData.dislikedGenres || [],
+              favoriteActors: favActors,
+              dislikedActors: dislikedActors,
               distance: distance
             } as Recommendation;
           } catch (err) {
@@ -420,21 +442,68 @@ function MainPage() {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-                  <div className="border-2 border-green-500 bg-black/50 p-4 h-48 overflow-y-auto">
-                    <p className="text-2xl text-green-400 mb-3 text-center border-b border-green-900 pb-2">PREFERENCES</p>
-                    <ul className="space-y-2">
-                      {currentRec.favoriteMovies.map((m, i) => (
-                        <li key={i} className="text-green-300 text-xl"><span className="text-green-500"></span> {m.title}</li>
-                      ))}
-                    </ul>
+                  <div className="border-2 border-green-500 bg-black/50 p-4 h-64 overflow-y-auto">
+                    <p className="text-2xl text-green-400 mb-3 text-center border-b border-green-900 pb-2 font-sevastopol">POSITIVE PARAMETERS</p>
+                    <div className="space-y-4">
+                      {currentRec.favoriteGenres.length > 0 && (
+                        <div>
+                          <p className="text-xs text-green-600 uppercase font-bold mb-1">Genres:</p>
+                          <div className="flex flex-wrap gap-1">
+                            {currentRec.favoriteGenres.map(g => (
+                              <span key={g} className="text-green-300 text-sm border border-green-500 px-1">{g}</span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {(currentRec.favoriteMovies.length > 0 || currentRec.favoriteActors.length > 0) && (
+                        <ul className="space-y-1">
+                          {currentRec.favoriteMovies.map((m, i) => (
+                            <li key={`movie-${i}`} className="text-green-300 text-lg flex items-start gap-2">
+                              <span className="text-green-500 mt-1">▶</span>
+                              <span>{m.title}</span>
+                            </li>
+                          ))}
+                          {currentRec.favoriteActors.map((a, i) => (
+                            <li key={`actor-${i}`} className="text-green-300 text-lg flex items-start gap-2">
+                              <span className="text-green-400 mt-1">★</span>
+                              <span>{a.name}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   </div>
-                  <div className="border-2 border-orange-500 bg-black/50 p-4 h-48 overflow-y-auto">
-                    <p className="text-2xl text-orange-500 mb-3 text-center border-b border-orange-900 pb-2">AVERSIONS</p>
-                    <ul className="space-y-2">
-                      {currentRec.dislikedMovies.map((m, i) => (
-                        <li key={i} className="text-orange-400 text-xl"><span className="text-orange-500">XX</span> {m.title}</li>
-                      ))}
-                    </ul>
+
+                  <div className="border-2 border-orange-500 bg-black/50 p-4 h-64 overflow-y-auto">
+                    <p className="text-2xl text-orange-500 mb-3 text-center border-b border-orange-900 pb-2 font-sevastopol">NEGATIVE PARAMETERS</p>
+                    <div className="space-y-4">
+                      {currentRec.dislikedGenres.length > 0 && (
+                        <div>
+                          <p className="text-xs text-orange-700 uppercase font-bold mb-1">Genres:</p>
+                          <div className="flex flex-wrap gap-1">
+                            {currentRec.dislikedGenres.map(g => (
+                              <span key={g} className="text-orange-400 text-sm border border-orange-500 px-1 alien-glow-red">{g}</span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {(currentRec.dislikedMovies.length > 0 || currentRec.dislikedActors.length > 0) && (
+                        <ul className="space-y-1">
+                          {currentRec.dislikedMovies.map((m, i) => (
+                            <li key={`dmovie-${i}`} className="text-orange-400 text-lg flex items-start gap-2 alien-glow-red">
+                              <span className="text-orange-600 mt-1">✖</span>
+                              <span>{m.title}</span>
+                            </li>
+                          ))}
+                          {currentRec.dislikedActors.map((a, i) => (
+                            <li key={`dactor-${i}`} className="text-orange-400 text-lg flex items-start gap-2 alien-glow-red">
+                              <span className="text-orange-700 mt-1">☣</span>
+                              <span>{a.name}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
                   </div>
                 </div>
 
