@@ -31,7 +31,9 @@ public class MatchService {
 
     public boolean isRecommended(User currentUser, User targetUser) {
         MatchUserDto currentUserDto = userService.findUserForMatching(currentUser.getId());
-        List<ScoredMatch> matches = findMatches(currentUserDto, List.of(targetUser), 1, 0, null);
+        // Allow recommended check to succeed regardless of distance (user might have
+        // increased slider temporarily)
+        List<ScoredMatch> matches = findMatches(currentUserDto, List.of(targetUser), 1, 0, 20000);
         return !matches.isEmpty();
     }
 

@@ -5,6 +5,7 @@ import AlienBackground from "../components/alien-background";
 import "../styles/crt-effect.css";
 import { userService } from "../api/userService.ts";
 import type { ProfileData, Movie, Actor } from "../types/types.ts";
+import { API_BASE_URL } from "../config";
 
 function ViewProfile() {
   const navigate = useNavigate();
@@ -16,7 +17,7 @@ function ViewProfile() {
     if (pic instanceof File) {
       return URL.createObjectURL(pic);
     }
-    return `http://localhost:9090/user-photos/${pic}`;
+    return `${API_BASE_URL}/user-photos/${pic}`;
   };
 
   useEffect(() => {
@@ -26,7 +27,7 @@ function ViewProfile() {
         const data = await userService.getMyProfile();
 
         const fetchMovieDetails = async (id: number): Promise<Movie> => {
-          const resp = await fetch(`http://localhost:9090/api/movies/${id}`);
+          const resp = await fetch(`${API_BASE_URL}/api/movies/${id}`);
           if (!resp.ok) return { id, title: `Unknown ID: ${id}`, posterUrl: "", year: "N/A" };
           const movieData = await resp.json();
           return {
@@ -38,7 +39,7 @@ function ViewProfile() {
         };
 
         const fetchActorDetails = async (id: number): Promise<Actor> => {
-          const resp = await fetch(`http://localhost:9090/api/movies/actors/${id}`);
+          const resp = await fetch(`${API_BASE_URL}/api/movies/actors/${id}`);
           if (!resp.ok) return { id: id.toString(), name: `ID: ${id}`, profilePath: "" };
           const actorData = await resp.json();
           return {

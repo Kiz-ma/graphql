@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../config";
 import { authService } from "../services/authService";
 import AlienBackground from "../components/alien-background";
 import "../styles/crt-effect.css";
@@ -18,7 +19,7 @@ function Connections() {
     const getDisplayImage = (pic: string | null) => {
         if (!pic) return "/default-alien-avatar.png";
         if (pic.startsWith("http")) return pic;
-        return `http://localhost:9090/user-photos/${pic}`;
+        return `${API_BASE_URL}/user-photos/${pic}`;
     };
 
     const fetchList = async (endpoint: string, setter: (users: UserBasicDto[]) => void) => {
@@ -48,9 +49,9 @@ function Connections() {
     const refreshAll = async () => {
         setLoading(true);
         await Promise.all([
-            fetchList("http://localhost:9090/api/connections", setConnectedUsers),
-            fetchList("http://localhost:9090/api/connections/requests", setIncomingRequests),
-            fetchList("http://localhost:9090/api/connections/outgoing", setOutgoingRequests)
+            fetchList(`${API_BASE_URL}/api/connections`, setConnectedUsers),
+            fetchList(`${API_BASE_URL}/api/connections/requests`, setIncomingRequests),
+            fetchList(`${API_BASE_URL}/api/connections/outgoing`, setOutgoingRequests)
         ]);
         setLoading(false);
     };
@@ -62,7 +63,7 @@ function Connections() {
     const handleDisconnect = async (id: number) => {
         if (!confirm("Are you sure you want to sever this link?")) return;
         const token = localStorage.getItem("authToken");
-        await fetch(`http://localhost:9090/api/connections/${id}`, {
+        await fetch(`${API_BASE_URL}/api/connections/${id}`, {
             method: "DELETE",
             headers: { Authorization: `Bearer ${token}` }
         });
@@ -71,7 +72,7 @@ function Connections() {
 
     const handleAccept = async (id: number) => {
         const token = localStorage.getItem("authToken");
-        await fetch(`http://localhost:9090/api/connections/accept/${id}`, {
+        await fetch(`${API_BASE_URL}/api/connections/accept/${id}`, {
             method: "POST",
             headers: { Authorization: `Bearer ${token}` }
         });
@@ -80,7 +81,7 @@ function Connections() {
 
     const handleReject = async (id: number) => {
         const token = localStorage.getItem("authToken");
-        await fetch(`http://localhost:9090/api/connections/reject/${id}`, {
+        await fetch(`${API_BASE_URL}/api/connections/reject/${id}`, {
             method: "POST",
             headers: { Authorization: `Bearer ${token}` }
         });

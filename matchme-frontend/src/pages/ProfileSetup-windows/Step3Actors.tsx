@@ -1,5 +1,6 @@
 import type { ProfileData, Actor } from "../../types/types";
 import { useState } from "react";
+import { API_BASE_URL } from "../../config";
 
 interface Step3Props {
     profileData: ProfileData;
@@ -24,7 +25,7 @@ function Step3Actors({
         try {
             setSearching(true);
             const response = await fetch(
-                `http://localhost:9090/api/movies/actors/search?query=${encodeURIComponent(
+                `${API_BASE_URL}/api/movies/actors/search?query=${encodeURIComponent(
                     searchQuery
                 )}`
             );
@@ -101,7 +102,7 @@ function Step3Actors({
                 className="text-2xl md:text-3xl lg:text-5xl mb-4 md:mb-6 text-green-400 text-center alien-glow"
                 style={{ fontFamily: "Sevastopol Interface" }}
             >
-                SELECT ACTORS (5 LIKES / 5 DISLIKES)
+                SELECT ACTORS (MAX 5)
             </h2>
 
             {/* Search Bar */}
@@ -198,8 +199,7 @@ function Step3Actors({
                 <button onClick={onBack} className="border-2 md:border-4 border-green-500 px-6 md:px-8 py-2 md:py-3 text-green-400 hover:bg-green-500 hover:text-black font-bold transition-colors text-base md:text-lg" style={{ fontFamily: "Sevastopol Interface" }}>BACK</button>
                 <button
                     onClick={onNext}
-                    disabled={profileData.favoriteActors.length !== 5 || profileData.dislikedActors.length !== 5}
-                    className="flex-1 border-2 md:border-4 border-green-500 bg-green-600 px-6 md:px-8 py-2 md:py-3 text-black font-bold disabled:opacity-30 hover:bg-green-500 transition-all text-base md:text-lg"
+                    className="flex-1 border-2 md:border-4 border-green-500 bg-green-600 px-6 md:px-8 py-2 md:py-3 text-black font-bold hover:bg-green-500 transition-all text-base md:text-lg"
                     style={{ fontFamily: "Sevastopol Interface" }}
                 >
                     PROCEED TO CONFIRMATION

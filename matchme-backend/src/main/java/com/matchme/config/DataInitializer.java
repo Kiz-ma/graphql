@@ -54,9 +54,9 @@ public class DataInitializer implements CommandLineRunner {
 
         // REAL TMDB IDs for Actors
         private static final List<Long> ACTOR_IDS = List.of(
-                        287L, 1158L, 3896L, 18911L, 31L, 103L, 2227L, 1283L, // Brad Pitt, Al Pacino, Liam Neeson, Julia
-                                                                             // Roberts, Tom Hanks, Mark Hamill,
-                                                                             // Harrison Ford, Helena Bonham Carter
+                        287L, 1158L, 3896L, 1204L, 31L, 103L, 2227L, 1283L, // Brad Pitt, Al Pacino, Liam Neeson, Julia
+                                                                            // Roberts, Tom Hanks, Mark Hamill,
+                                                                            // Harrison Ford, Helena Bonham Carter
                         139L, 204L, 500L, 192L, 62L, 73421L, 11701L, 1373737L // Uma Thurman, Clint Eastwood, Tom
                                                                               // Cruise, Morgan Freeman, Bruce Willis,
                                                                               // Paul Walker, Angelina Jolie, Robert
@@ -166,18 +166,43 @@ public class DataInitializer implements CommandLineRunner {
                 // 3. Save User (Cascades profile)
                 user = userService.saveUser(user);
 
+                // Helper to ensure 5 items and no overlaps
+                List<Long> finalFavMovies = fillRest(favMovies, MOVIE_IDS, 5, Collections.emptyList());
+                List<Long> finalDisMovies = fillRest(disMovies, MOVIE_IDS, 5, finalFavMovies);
+
+                List<Long> finalFavActors = getRandomSubset(ACTOR_IDS, 5);
+                List<Long> finalDisActors = getRandomSubsetExcluding(ACTOR_IDS, 3, finalFavActors); // Actors can be 3
+                                                                                                    // for now, or 5?
+                                                                                                    // User said "those
+                                                                                                    // both being 5 out
+                                                                                                    // of 5" likely
+                                                                                                    // referring to
+                                                                                                    // movies/actors.
+                                                                                                    // Let's aim for 5/5
+                                                                                                    // for actors too to
+                                                                                                    // be
+                                                                                                    // safe/consistent?
+                                                                                                    // The UI implies 5.
+                // Re-reading: "You can't create a profile without those both being 5 out of 5".
+                // Usually refers to Step2Movies and Step3Actors.
+                // Let's upgrade Actors to 5/5 as well for safety.
+
+                finalFavActors = getRandomSubset(ACTOR_IDS, 5);
+                finalDisActors = getRandomSubsetExcluding(ACTOR_IDS, 5, finalFavActors);
+
                 // 4. Create Preferences
                 UserPreferences prefs = UserPreferences.builder()
                                 .user(user)
                                 .location(profile.getLocation())
-                                .favoriteGenres(favGenres != null ? favGenres : getRandomSubset(GENRES, 5))
-                                .dislikedGenres(disGenres != null ? disGenres : getRandomSubset(GENRES, 3))
-                                .favoriteMovies(favMovies != null ? favMovies : getRandomSubset(MOVIE_IDS, 5))
-                                .dislikedMovies(disMovies != null ? disMovies : getRandomSubset(MOVIE_IDS, 3))
+                                .favoriteGenres(fillRest(favGenres, GENRES, 5, Collections.emptyList()))
+                                .dislikedGenres(fillRest(disGenres, GENRES, 3,
+                                                favGenres != null ? favGenres : Collections.emptyList()))
+                                .favoriteMovies(finalFavMovies)
+                                .dislikedMovies(finalDisMovies)
                                 .favoriteDecades(favDecades != null ? favDecades : getRandomSubset(DECADES, 3))
                                 .dislikedDecades(getRandomSubset(DECADES, 2))
-                                .favoriteActors(getRandomSubset(ACTOR_IDS, 5))
-                                .dislikedActors(getRandomSubset(ACTOR_IDS, 3))
+                                .favoriteActors(finalFavActors)
+                                .dislikedActors(finalDisActors)
                                 .favoriteDirectors(getRandomSubset(DIRECTOR_IDS, 3))
                                 .dislikedDirectors(getRandomSubset(DIRECTOR_IDS, 2))
                                 .build();
@@ -219,32 +244,75 @@ public class DataInitializer implements CommandLineRunner {
 
                 user = userService.saveUser(user);
 
+                // Smart Random Selection: Ensure no overlap between Favs and Dislikes
+                List<Long> shuffledMovies = new ArrayList<>(MOVIE_IDS);
+                Collections.shuffle(shuffledMovies, RANDOM);
+                List<Long> favMovies = shuffledMovies.subList(0, 5);
+                List<Long> disMovies = shuffledMovies.subList(5, 10);
+
+                List<Long> shuffledActors = new ArrayList<>(ACTOR_IDS);
+                Collections.shuffle(shuffledActors, RANDOM);
+                List<Long> favActors = shuffledActors.subList(0, 5);
+                List<Long> disActors = shuffledActors.subList(5, 10);
+
                 UserPreferences prefs = UserPreferences.builder()
                                 .user(user)
                                 .location(profile.getLocation())
                                 .favoriteGenres(getRandomSubset(GENRES, 5))
-                                .dislikedGenres(getRandomSubset(GENRES, 5))
-                                .favoriteMovies(getRandomSubset(MOVIE_IDS, 5))
-                                .dislikedMovies(getRandomSubset(MOVIE_IDS, 5))
+                                .dislikedGenres(getRandomSubset(GENRES, 5)) // Actually this might overlap? Fixing
+                                                                            // genres too just in case
+                                // For genres:
+                                .favoriteMovies(favMovies)
+                                .dislikedMovies(disMovies)
                                 .favoriteDecades(getRandomSubset(DECADES, 3))
                                 .dislikedDecades(getRandomSubset(DECADES, 2))
-                                .favoriteActors(getRandomSubset(ACTOR_IDS, 5))
-                                .dislikedActors(getRandomSubset(ACTOR_IDS, 5))
+                                .favoriteActors(favActors)
+                                .dislikedActors(disActors)
                                 .favoriteDirectors(getRandomSubset(DIRECTOR_IDS, 5))
                                 .dislikedDirectors(getRandomSubset(DIRECTOR_IDS, 3))
                                 .build();
+
+                // Fix Genres overlap for random users
+                List<String> shuffledGenres = new ArrayList<>(GENRES);
+                Collections.shuffle(shuffledGenres, RANDOM);
+                prefs.setFavoriteGenres(shuffledGenres.subList(0, 5));
+                prefs.setDislikedGenres(shuffledGenres.subList(5, Math.min(8, shuffledGenres.size()))); // 3 dislikes
 
                 user.setUserPreferences(prefs);
                 this.userPreferencesRepository.save(prefs);
         }
 
         // --- Utilities ---
+
+        // Helper to fill a list to 'size' with random items from 'source', excluding
+        // 'exclude'
+        private <T> List<T> fillRest(List<T> current, List<T> source, int targetSize, List<T> exclude) {
+                List<T> result = current != null ? new ArrayList<>(current) : new ArrayList<>();
+                List<T> pool = new ArrayList<>(source);
+                pool.removeAll(result);
+                if (exclude != null)
+                        pool.removeAll(exclude);
+                Collections.shuffle(pool, RANDOM);
+
+                while (result.size() < targetSize && !pool.isEmpty()) {
+                        result.add(pool.remove(0));
+                }
+                return result;
+        }
+
         private <T> List<T> getRandomSubset(List<T> sourceList, int size) {
                 if (size <= 0)
                         return new ArrayList<>();
                 List<T> copy = new ArrayList<>(sourceList);
                 Collections.shuffle(copy, RANDOM);
                 return copy.subList(0, Math.min(size, copy.size()));
+        }
+
+        private <T> List<T> getRandomSubsetExcluding(List<T> sourceList, int size, List<T> exclude) {
+                List<T> pool = new ArrayList<>(sourceList);
+                pool.removeAll(exclude);
+                Collections.shuffle(pool, RANDOM);
+                return pool.subList(0, Math.min(size, pool.size()));
         }
 
         private LocalDate generateRandomDOB() {

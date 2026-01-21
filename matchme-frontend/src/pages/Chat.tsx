@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { chatService } from "../services/chatService";
 import { authService } from "../services/authService";
 import { useWebSocket } from "../contexts/WebSocketContext";
+import { API_BASE_URL } from "../config";
 import AlienBackground from "../components/alien-background";
 import "../styles/crt-effect.css";
 import type { Chat, Message, ChatUser } from "../types/chat.types";
@@ -63,7 +64,7 @@ function ChatPage() {
   const getDisplayImage = (pic: string | null | undefined) => {
     if (!pic) return "/default-alien-avatar.png";
     if (pic.startsWith("http")) return pic;
-    return `http://localhost:9090/user-photos/${pic}`;
+    return `${API_BASE_URL}/user-photos/${pic}`;
   };
 
   useEffect(() => {

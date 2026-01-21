@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ProfileData } from "../../types/types";
+import { API_BASE_URL } from "../../config";
 
 interface Step1Props {
   profileData: ProfileData;
@@ -33,7 +34,7 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1Props) {
     const pic = profileData.profilePicture;
     if (!pic) return "/default-alien-avatar.png";
     if (pic instanceof File) return URL.createObjectURL(pic);
-    return `http://localhost:9090/user-photos/${pic}`;
+    return `${API_BASE_URL}/user-photos/${pic}`;
   };
 
   const handleLocationSearch = async () => {

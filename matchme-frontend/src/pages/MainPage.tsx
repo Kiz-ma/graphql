@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { API_BASE_URL } from "../config";
 import { authService } from "../services/authService";
 import { useWebSocket } from "../contexts/WebSocketContext";
 import AlienBackground from "../components/alien-background";
@@ -45,12 +46,12 @@ function MainPage() {
   const getDisplayImage = (pic: string | null) => {
     if (!pic) return "/default-alien-avatar.png";
     if (pic.startsWith('http')) return pic;
-    return `http://localhost:9090/user-photos/${pic}`;
+    return `${API_BASE_URL}/user-photos/${pic}`;
   };
 
   const fetchMovieDetails = async (id: number): Promise<Movie> => {
     try {
-      const resp = await fetch(`http://localhost:9090/api/movies/${id}`);
+      const resp = await fetch(`${API_BASE_URL}/api/movies/${id}`);
       if (!resp.ok) return { id, title: `ID: ${id}`, posterUrl: "", year: "N/A" };
       const movieData = await resp.json();
       return {
@@ -66,7 +67,7 @@ function MainPage() {
 
   const fetchActorDetails = async (id: number): Promise<Actor> => {
     try {
-      const resp = await fetch(`http://localhost:9090/api/movies/actors/${id}`);
+      const resp = await fetch(`${API_BASE_URL}/api/movies/actors/${id}`);
       if (!resp.ok) return { id: id.toString(), name: `ID: ${id}`, profilePath: "" };
       const actorData = await resp.json();
       return {
@@ -88,7 +89,7 @@ function MainPage() {
       const headers = { Authorization: `Bearer ${token}` };
 
       // Fetch IDs first
-      const recsResp = await fetch(`http://localhost:9090/api/match/me?offset=${currentOffset}&limit=10&maxDistance=${maxDistance}`, { headers });
+      const recsResp = await fetch(`${API_BASE_URL}/api/match/me?offset=${currentOffset}&limit=10&maxDistance=${maxDistance}`, { headers });
       if (!recsResp.ok) throw new Error("Failed to fetch matches");
 
       const candidateData: number[] = await recsResp.json();
@@ -99,7 +100,7 @@ function MainPage() {
       }
 
       // 0. Fetch my own profile to get my coordinates for distance calculation
-      const myProfileResp = await fetch("http://localhost:9090/api/me/profile", { headers });
+      const myProfileResp = await fetch(`${API_BASE_URL}/api/me/profile`, { headers });
       const myProfile = myProfileResp.ok ? await myProfileResp.json() : null;
 
       // Hydrate each candidate
@@ -107,9 +108,9 @@ function MainPage() {
         candidateData.map(async (userId) => {
           try {
             const [userResp, profileResp, bioResp] = await Promise.all([
-              fetch(`http://localhost:9090/api/users/${userId}`, { headers: { Authorization: `Bearer ${token}` } }),
-              fetch(`http://localhost:9090/api/users/${userId}/profile`, { headers: { Authorization: `Bearer ${token}` } }),
-              fetch(`http://localhost:9090/api/users/${userId}/bio`, { headers: { Authorization: `Bearer ${token}` } })
+              fetch(`${API_BASE_URL}/api/users/${userId}`, { headers: { Authorization: `Bearer ${token}` } }),
+              fetch(`${API_BASE_URL}/api/users/${userId}/profile`, { headers: { Authorization: `Bearer ${token}` } }),
+              fetch(`${API_BASE_URL}/api/users/${userId}/bio`, { headers: { Authorization: `Bearer ${token}` } })
             ]);
 
             if (!userResp.ok || !profileResp.ok || !bioResp.ok) {
@@ -197,7 +198,7 @@ function MainPage() {
 
     try {
       const token = localStorage.getItem("authToken");
-      const resp = await fetch(`http://localhost:9090/api/match/like/${currentRec.id}`, {
+      const resp = await fetch(`${API_BASE_URL}/api/match/like/${currentRec.id}`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -233,7 +234,7 @@ function MainPage() {
 
     try {
       const token = localStorage.getItem("authToken");
-      await fetch(`http://localhost:9090/api/match/decline/${currentRec.id}`, {
+      await fetch(`${API_BASE_URL}/api/match/decline/${currentRec.id}`, {
         method: "POST",
         headers: { Authorization: `Bearer ${token}` },
       });
@@ -428,7 +429,7 @@ function MainPage() {
                   </div>
 
                   <div className="flex-1 space-y-4">
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4 w-full">
+                    <div className="grid grid-cols-2 lg:grid-cols-3 gap-2 md:gap-4 w-full">
                       {["NAME", "LOCATION", "DISTANCE"].map((label) => (
                         <div key={label} className="w-full">
                           <p className="text-xs md:text-sm text-green-400 font-bold mb-1" style={{ fontFamily: "Sevastopol Interface" }}>{label}:</p>
@@ -439,11 +440,12 @@ function MainPage() {
                           </div>
                         </div>
                       ))}
-                      <div className="col-span-2 lg:col-span-1 w-full">
-                        <p className="text-xs md:text-sm text-green-400 font-bold mb-1" style={{ fontFamily: "Sevastopol Interface" }}>BIO:</p>
-                        <div className="border-2 border-green-500 bg-black/50 p-2 text-green-300 text-sm md:text-lg font-sevastopol h-16 md:h-24 overflow-y-auto whitespace-pre-wrap">
-                          {currentRec.bio}
-                        </div>
+                    </div>
+
+                    <div className="w-full mt-4">
+                      <p className="text-xs md:text-sm text-green-400 font-bold mb-1" style={{ fontFamily: "Sevastopol Interface" }}>BIO:</p>
+                      <div className="border-2 border-green-500 bg-black/50 p-2 text-green-300 text-sm md:text-lg font-sevastopol h-32 md:h-48 overflow-y-auto whitespace-pre-wrap">
+                        {currentRec.bio}
                       </div>
                     </div>
                   </div>
@@ -464,18 +466,32 @@ function MainPage() {
                         </div>
                       )}
                       {(currentRec.favoriteMovies.length > 0 || currentRec.favoriteActors.length > 0) && (
-                        <ul className="space-y-1">
-                          {currentRec.favoriteMovies.map((m, i) => (
-                            <li key={`movie-${i}`} className="text-green-300 text-lg flex items-start gap-2">
-                              <span>{m.title}</span>
-                            </li>
-                          ))}
-                          {currentRec.favoriteActors.map((a, i) => (
-                            <li key={`actor-${i}`} className="text-green-300 text-lg flex items-start gap-2">
-                              <span>{a.name}</span>
-                            </li>
-                          ))}
-                        </ul>
+                        <div className="space-y-4">
+                          {currentRec.favoriteMovies.length > 0 && (
+                            <div>
+                              <p className="text-xs text-green-400 uppercase font-bold mb-1">Movies:</p>
+                              <ul className="space-y-1">
+                                {currentRec.favoriteMovies.map((m, i) => (
+                                  <li key={`movie-${i}`} className="text-green-300 text-lg flex items-start gap-2">
+                                    <span>{m.title}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                          {currentRec.favoriteActors.length > 0 && (
+                            <div>
+                              <p className="text-xs text-green-400 uppercase font-bold mb-1">Actors:</p>
+                              <ul className="space-y-1">
+                                {currentRec.favoriteActors.map((a, i) => (
+                                  <li key={`actor-${i}`} className="text-green-300 text-lg flex items-start gap-2">
+                                    <span>{a.name}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>
@@ -494,18 +510,32 @@ function MainPage() {
                         </div>
                       )}
                       {(currentRec.dislikedMovies.length > 0 || currentRec.dislikedActors.length > 0) && (
-                        <ul className="space-y-1">
-                          {currentRec.dislikedMovies.map((m, i) => (
-                            <li key={`dmovie-${i}`} className="text-orange-400 text-lg flex items-start gap-2 alien-glow-red">
-                              <span>{m.title}</span>
-                            </li>
-                          ))}
-                          {currentRec.dislikedActors.map((a, i) => (
-                            <li key={`dactor-${i}`} className="text-orange-400 text-lg flex items-start gap-2 alien-glow-red">
-                              <span>{a.name}</span>
-                            </li>
-                          ))}
-                        </ul>
+                        <div className="space-y-4">
+                          {currentRec.dislikedMovies.length > 0 && (
+                            <div>
+                              <p className="text-xs text-orange-400 alien-glow-red uppercase font-bold mb-1">Movies:</p>
+                              <ul className="space-y-1">
+                                {currentRec.dislikedMovies.map((m, i) => (
+                                  <li key={`dmovie-${i}`} className="text-orange-400 text-lg flex items-start gap-2 alien-glow-red">
+                                    <span>{m.title}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                          {currentRec.dislikedActors.length > 0 && (
+                            <div>
+                              <p className="text-xs text-orange-400 alien-glow-red uppercase font-bold mb-1">Actors:</p>
+                              <ul className="space-y-1">
+                                {currentRec.dislikedActors.map((a, i) => (
+                                  <li key={`dactor-${i}`} className="text-orange-400 text-lg flex items-start gap-2 alien-glow-red">
+                                    <span>{a.name}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+                        </div>
                       )}
                     </div>
                   </div>

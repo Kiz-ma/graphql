@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { API_BASE_URL } from "../config";
 
 export interface RegisterRequest {
     username: string;
@@ -6,7 +7,7 @@ export interface RegisterRequest {
     password?: string;
 }
 
-const API_URL = 'http://localhost:9090/api/users';
+const API_URL = `${API_BASE_URL}/api/users`;
 
 export const registerUser = async (formData: RegisterRequest) => {
     console.log("Sending to 9090:", formData);
@@ -18,7 +19,7 @@ export const userService = {
     getMyProfile: async () => {
         const token = localStorage.getItem("authToken");
 
-        const response = await axios.get("http://localhost:9090/api/me", {
+        const response = await axios.get(`${API_BASE_URL}/api/me`, {
             headers: { Authorization: `Bearer ${token}` }
         });
         return response.data;
@@ -26,7 +27,7 @@ export const userService = {
 
     getUserBasic: async (id: number) => {
         const token = localStorage.getItem("authToken");
-        const response = await axios.get(`http://localhost:9090/api/users/${id}`, {
+        const response = await axios.get(`${API_BASE_URL}/api/users/${id}`, {
             headers: { Authorization: `Bearer ${token}` }
         });
         return response.data;
@@ -34,7 +35,7 @@ export const userService = {
 
     getUserProfile: async (id: number) => {
         const token = localStorage.getItem("authToken");
-        const response = await axios.get(`http://localhost:9090/api/users/${id}/profile`, {
+        const response = await axios.get(`${API_BASE_URL}/api/users/${id}/profile`, {
             headers: { Authorization: `Bearer ${token}` }
         });
         return response.data;
@@ -42,7 +43,7 @@ export const userService = {
 
     getUserBio: async (id: number) => {
         const token = localStorage.getItem("authToken");
-        const response = await axios.get(`http://localhost:9090/api/users/${id}/bio`, {
+        const response = await axios.get(`${API_BASE_URL}/api/users/${id}/bio`, {
             headers: { Authorization: `Bearer ${token}` }
         });
         return response.data;

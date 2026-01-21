@@ -1,4 +1,5 @@
 import type { ProfileData, Movie, Actor } from "../../types/types.ts";
+import { API_BASE_URL } from "../../config";
 
 interface Step3Props {
   profileData: ProfileData;
@@ -12,7 +13,7 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
     if (pic instanceof File) {
       return URL.createObjectURL(pic);
     }
-    return `http://localhost:9090/user-photos/${pic}`;
+    return `${API_BASE_URL}/user-photos/${pic}`;
   };
 
   return (

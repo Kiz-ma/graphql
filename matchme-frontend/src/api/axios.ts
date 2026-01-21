@@ -1,9 +1,10 @@
 import axios from "axios";
 import { authService } from "../services/authService";
+import { API_BASE_URL } from "../config";
 
 
 const axiosInstance = axios.create({
-  baseURL: "http://localhost:9090",
+  baseURL: API_BASE_URL,
   timeout: 10000,
 });
 

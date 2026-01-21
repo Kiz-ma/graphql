@@ -1,4 +1,5 @@
 import axios from "axios";
+import { API_BASE_URL } from "../config";
 
 interface LoginCredentials {
   email: string;
@@ -19,8 +20,8 @@ interface AuthResponse {
   userId: number;
 }
 
-const USER_API = "http://localhost:9090/api/users";
-const AUTH_API = "http://localhost:9090/api/auth";
+const USER_API = `${API_BASE_URL}/api/users`;
+const AUTH_API = `${API_BASE_URL}/api/auth`;
 
 const USE_MOCK = false;
 

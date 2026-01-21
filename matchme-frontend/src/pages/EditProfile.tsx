@@ -10,6 +10,7 @@ import "../styles/crt-effect.css";
 import type { ProfileData, Movie, Actor } from "../types/types.ts";
 import Step2Genres from "./ProfileSetup-windows/Step2Genres";
 import Step3Actors from "./ProfileSetup-windows/Step3Actors";
+import { API_BASE_URL } from "../config";
 
 function EditProfile() {
   const navigate = useNavigate();
@@ -17,6 +18,7 @@ function EditProfile() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [hasProfile, setHasProfile] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
 
   const [profileData, setProfileData] = useState<ProfileData>({
     name: "",
@@ -38,26 +40,34 @@ function EditProfile() {
         const data = await userService.getMyProfile();
 
         const fetchMovieDetails = async (id: number): Promise<Movie> => {
-          const resp = await fetch(`http://localhost:9090/api/movies/${id}`);
-          if (!resp.ok) throw new Error("Movie not found");
-          const movieData = await resp.json();
-          return {
-            id: movieData.id,
-            title: movieData.title,
-            posterUrl: `https://image.tmdb.org/t/p/w300${movieData.poster_path}`,
-            year: movieData.release_date ? new Date(movieData.release_date).getFullYear() : "N/A"
-          };
+          try {
+            const resp = await fetch(`${API_BASE_URL}/api/movies/${id}`);
+            if (!resp.ok) throw new Error("Movie not found");
+            const movieData = await resp.json();
+            return {
+              id: movieData.id,
+              title: movieData.title,
+              posterUrl: `https://image.tmdb.org/t/p/w300${movieData.poster_path}`,
+              year: movieData.release_date ? new Date(movieData.release_date).getFullYear().toString() : "N/A"
+            };
+          } catch {
+            return { id: id.toString(), title: `Unknown Movie (${id})`, posterUrl: "", year: "N/A" };
+          }
         };
 
         const fetchActorDetails = async (id: number): Promise<Actor> => {
-          const resp = await fetch(`http://localhost:9090/api/movies/actors/${id}`);
-          if (!resp.ok) throw new Error("Actor not found");
-          const actorData = await resp.json();
-          return {
-            id: actorData.id,
-            name: actorData.name,
-            profilePath: actorData.profile_path ? `https://image.tmdb.org/t/p/w300${actorData.profile_path}` : "https://via.placeholder.com/300x450?text=No+Photo"
-          };
+          try {
+            const resp = await fetch(`${API_BASE_URL}/api/movies/actors/${id}`);
+            if (!resp.ok) throw new Error("Actor not found");
+            const actorData = await resp.json();
+            return {
+              id: actorData.id.toString(),
+              name: actorData.name,
+              profilePath: actorData.profile_path ? `https://image.tmdb.org/t/p/w300${actorData.profile_path}` : "https://via.placeholder.com/300x450?text=No+Photo"
+            };
+          } catch {
+            return { id: id.toString(), name: `Unknown Actor (${id})`, profilePath: "" };
+          }
         };
 
         const [likedObjects, dislikedObjects, favActorObjects, dislikedActorObjects] = await Promise.all([
@@ -124,7 +134,7 @@ function EditProfile() {
         formData.append("image", profileData.profilePicture);
       }
 
-      const response = await fetch("http://localhost:9090/api/me", {
+      const response = await fetch(`${API_BASE_URL}/api/me`, {
         method: "PATCH",
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -134,8 +144,12 @@ function EditProfile() {
 
       if (!response.ok) throw new Error("Update failed");
 
-      alert("SYSTEM UPDATE COMPLETE: Profile Reconfigured.");
-      navigate("/ViewProfile");
+      // Show success UI then navigate
+      setShowSuccess(true);
+      setTimeout(() => {
+        navigate("/ViewProfile");
+      }, 1500);
+
     } catch (error) {
       console.error("Submission error:", error);
       alert("CRITICAL ERROR: Transmission failed.");
@@ -156,6 +170,20 @@ function EditProfile() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-black">
         <p className="text-4xl text-green-400 alien-glow animate-pulse font-sevastopol uppercase">INITIALIZING NEURAL LINK...</p>
+      </div>
+    );
+  }
+
+  if (showSuccess) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-black z-50 fixed inset-0">
+        <AlienBackground />
+        <h1 className="text-5xl md:text-7xl text-green-400 alien-glow font-sevastopol uppercase mb-4 animate-bounce">
+          SUCCESS
+        </h1>
+        <p className="text-2xl text-green-600 font-sevastopol uppercase tracking-widest animate-pulse">
+          PROFILE RECONFIGURED
+        </p>
       </div>
     );
   }

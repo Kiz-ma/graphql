@@ -4,6 +4,7 @@ import { authService } from "../services/authService";
 import Step1BasicInfo from "./ProfileSetup-windows/Step1basicInfo";
 import Step2Movies from "./ProfileSetup-windows/Step2Movies";
 import Step3Confirmation from "./ProfileSetup-windows/Step3Confirmation";
+import { API_BASE_URL } from "../config";
 import AlienBackground from "../components/alien-background";
 import "../styles/crt-effect.css";
 import type { ProfileData, Movie, Actor } from "../types/types";
@@ -35,7 +36,7 @@ function ProfileSetup() {
       if (!token) return;
 
       try {
-        const response = await fetch("http://localhost:9090/api/me", {
+        const response = await fetch(`${API_BASE_URL}/api/me`, {
           headers: { Authorization: `Bearer ${token}` },
         });
         if (response.ok) {
@@ -95,7 +96,7 @@ function ProfileSetup() {
     }
 
     try {
-      const response = await fetch("http://localhost:9090/api/me", {
+      const response = await fetch(`${API_BASE_URL}/api/me`, {
         method: "PATCH",
         headers: { Authorization: `Bearer ${token}` },
         body: formData,

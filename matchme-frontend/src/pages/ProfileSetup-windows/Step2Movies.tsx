@@ -1,5 +1,6 @@
 import type { ProfileData, Movie } from "../../types/types";
 import { useState } from "react";
+import { API_BASE_URL } from "../../config";
 
 interface Step2Props {
   profileData: ProfileData;
@@ -24,7 +25,7 @@ function Step2Movies({
     try {
       setSearching(true);
       const response = await fetch(
-        `http://localhost:9090/api/movies/search?query=${encodeURIComponent(
+        `${API_BASE_URL}/api/movies/search?query=${encodeURIComponent(
           searchQuery
         )}`
       );

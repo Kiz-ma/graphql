@@ -4,6 +4,7 @@ import { authService } from "../services/authService";
 import AlienBackground from "../components/alien-background";
 import "../styles/crt-effect.css";
 import type { Movie, Actor } from "../types/types.ts";
+import { API_BASE_URL } from "../config";
 
 interface UserData {
   id: number;
@@ -57,12 +58,12 @@ function UserProfile() {
   const getDisplayImage = (pic: string | null) => {
     if (!pic) return "/default-alien-avatar.png";
     if (pic.startsWith("http")) return pic;
-    return `http://localhost:9090/user-photos/${pic}`;
+    return `${API_BASE_URL}/user-photos/${pic}`;
   };
 
   const fetchMovieDetails = async (id: number): Promise<Movie> => {
     try {
-      const resp = await fetch(`http://localhost:9090/api/movies/${id}`);
+      const resp = await fetch(`${API_BASE_URL}/api/movies/${id}`);
       if (!resp.ok)
         return { id, title: `Unknown ID: ${id}`, posterUrl: "", year: "N/A" };
       const movieData = await resp.json();
@@ -81,7 +82,7 @@ function UserProfile() {
 
   const fetchActorDetails = async (id: number): Promise<Actor> => {
     try {
-      const resp = await fetch(`http://localhost:9090/api/movies/actors/${id}`);
+      const resp = await fetch(`${API_BASE_URL}/api/movies/actors/${id}`);
       if (!resp.ok)
         return { id, name: `Unknown ID: ${id}`, profilePath: "" };
       const actorData = await resp.json();
@@ -113,9 +114,9 @@ function UserProfile() {
         };
 
         const [userResp, profileResp, bioResp] = await Promise.all([
-          fetch(`http://localhost:9090/api/users/${userId}`, { headers }),
-          fetch(`http://localhost:9090/api/users/${userId}/profile`, { headers }),
-          fetch(`http://localhost:9090/api/users/${userId}/bio`, { headers }),
+          fetch(`${API_BASE_URL}/api/users/${userId}`, { headers }),
+          fetch(`${API_BASE_URL}/api/users/${userId}/profile`, { headers }),
+          fetch(`${API_BASE_URL}/api/users/${userId}/bio`, { headers }),
         ]);
 
         if (!userResp.ok || !profileResp.ok || !bioResp.ok) {
@@ -169,7 +170,7 @@ function UserProfile() {
 
     setActionLoading(true);
     try {
-      const resp = await fetch(`http://localhost:9090/api/connections/${userId}`, {
+      const resp = await fetch(`${API_BASE_URL}/api/connections/${userId}`, {
         method: "DELETE",
         headers: {
           Authorization: `Bearer ${localStorage.getItem("authToken")}`,

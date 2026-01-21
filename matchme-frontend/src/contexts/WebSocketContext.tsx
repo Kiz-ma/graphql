@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState } from 'r
 import { Client } from '@stomp/stompjs';
 import SockJS from 'sockjs-client';
 import { authService } from '../services/authService';
+import { API_BASE_URL } from '../config';
 import type { Message } from '../types/chat.types';
 
 type MessageListener = (message: Message) => void;
@@ -62,7 +63,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const token = authService.getToken();
         if (!token) return;
         try {
-            const response = await fetch("http://localhost:9090/api/chat/unread-count", {
+            const response = await fetch(`${API_BASE_URL}/api/chat/unread-count`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (response.ok) {
@@ -100,7 +101,8 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const stompClient = new Client({
             webSocketFactory: () => {
                 const currentToken = authService.getToken();
-                const url = `http://localhost:9090/ws?token=${encodeURIComponent(currentToken || '')}`;
+                // SockJS requires http/https, not ws/wss
+                const url = `${API_BASE_URL}/ws?token=${encodeURIComponent(currentToken || '')}`;
                 console.log('Creating SockJS connection to:', url);
                 return new SockJS(url);
             },
