@@ -12,9 +12,14 @@ interface WebSocketContextType {
     unreadCount: number;
     sendMessage: (recipientId: number, content: string) => void;
     markAsRead: (senderId: number) => void;
-    disconnectSocket: () => void;
+    disconnectSocket: () => Promise<void>;
     addMessageListener: (listener: MessageListener) => void;
     removeMessageListener: (listener: MessageListener) => void;
+    addStatusListener: (listener: (data: { userId: number, isOnline: boolean, lastSeen?: string }) => void) => void;
+    removeStatusListener: (listener: (data: { userId: number, isOnline: boolean, lastSeen?: string }) => void) => void;
+    addTypingListener: (listener: (data: { userId: number, isTyping: boolean }) => void) => void;
+    removeTypingListener: (listener: (data: { userId: number, isTyping: boolean }) => void) => void;
+    sendTypingStatus: (recipientId: number, isTyping: boolean) => void;
     refreshUnreadCount: () => void;
 }
 
@@ -26,6 +31,8 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const [unreadCount, setUnreadCount] = useState(0);
     const stompClientRef = useRef<Client | null>(null);
     const listenersRef = useRef<Set<MessageListener>>(new Set());
+    const statusListenersRef = useRef<Set<(data: any) => void>>(new Set());
+    const typingListenersRef = useRef<Set<(data: { userId: number, isTyping: boolean }) => void>>(new Set());
 
     const addMessageListener = (listener: MessageListener) => {
         listenersRef.current.add(listener);
@@ -33,6 +40,22 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const removeMessageListener = (listener: MessageListener) => {
         listenersRef.current.delete(listener);
+    };
+
+    const addStatusListener = (listener: (data: any) => void) => {
+        statusListenersRef.current.add(listener);
+    };
+
+    const removeStatusListener = (listener: (data: any) => void) => {
+        statusListenersRef.current.delete(listener);
+    };
+
+    const addTypingListener = (listener: (data: { userId: number, isTyping: boolean }) => void) => {
+        typingListenersRef.current.add(listener);
+    };
+
+    const removeTypingListener = (listener: (data: { userId: number, isTyping: boolean }) => void) => {
+        typingListenersRef.current.delete(listener);
     };
 
     const refreshUnreadCount = async () => {
@@ -51,14 +74,14 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
     };
 
-    const disconnectSocket = () => {
+    const disconnectSocket = async () => {
         if (stompClientRef.current) {
-            console.log('🔌 Manually disconnecting WebSocket...');
-            stompClientRef.current.deactivate();
+            console.log('🔌 Deactivating WebSocket...');
+            await stompClientRef.current.deactivate();
             stompClientRef.current = null;
-            setClient(null);
-            setIsConnected(false);
         }
+        setClient(null);
+        setIsConnected(false);
     };
 
     const connectSocket = () => {
@@ -119,6 +142,28 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                         console.error("Error processing incoming message in context:", err);
                     }
                 });
+
+                // 3. User Status Subscription
+                stompClient.subscribe('/topic/user-status', (status) => {
+                    try {
+                        const statusUpdate = JSON.parse(status.body);
+                        console.log("🟢 Status Update Received:", statusUpdate);
+                        statusListenersRef.current.forEach(listener => listener(statusUpdate));
+                    } catch (err) {
+                        console.error("Error processing status update in context:", err);
+                    }
+                });
+
+                // 4. Typing Status Subscription
+                stompClient.subscribe('/user/queue/typing', (typing) => {
+                    try {
+                        const typingUpdate = JSON.parse(typing.body);
+                        console.log("⌨️ Typing Update Received:", typingUpdate);
+                        typingListenersRef.current.forEach(listener => listener(typingUpdate));
+                    } catch (err) {
+                        console.error("Error processing typing update in context:", err);
+                    }
+                });
             },
             onStompError: () => {
                 console.error('❌ Broker reported error');
@@ -141,11 +186,21 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     useEffect(() => {
         connectSocket();
 
+        // Safety: check every 2 seconds if token is gone
+        const safetyInterval = setInterval(() => {
+            const token = authService.getToken();
+            if (!token && stompClientRef.current?.active) {
+                console.warn('⚠️ Token missing but socket active, auto-disconnecting...');
+                disconnectSocket();
+            }
+        }, 2000);
+
         // expose globally for login/logout
         (window as any).reconnectSocket = connectSocket;
         (window as any).disconnectSocket = disconnectSocket;
 
         return () => {
+            clearInterval(safetyInterval);
             disconnectSocket();
         };
     }, []);
@@ -175,6 +230,15 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         }
     };
 
+    const sendTypingStatus = (recipientId: number, isTyping: boolean) => {
+        if (stompClientRef.current && stompClientRef.current.connected) {
+            stompClientRef.current.publish({
+                destination: '/app/chat.typing',
+                body: JSON.stringify({ recipientId, isTyping })
+            });
+        }
+    };
+
     return (
         <WebSocketContext.Provider value={{
             client,
@@ -185,6 +249,11 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             disconnectSocket,
             addMessageListener,
             removeMessageListener,
+            addStatusListener,
+            removeStatusListener,
+            addTypingListener,
+            removeTypingListener,
+            sendTypingStatus,
             refreshUnreadCount
         }}>
             {children}

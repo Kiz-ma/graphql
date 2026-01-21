@@ -295,10 +295,21 @@ public class UserService implements UserDetailsService {
 
     @Transactional
     public void deleteUser(Long id) {
-        if (!userRepository.existsById(id)) {
+        if (id == null || !userRepository.existsById(id)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "user not found");
         }
         userRepository.deleteById(id);
+    }
+
+    @Transactional
+    public void updateStatus(Long userId, boolean isOnline) {
+        userRepository.findById(userId).ifPresent(user -> {
+            user.setOnline(isOnline);
+            if (!isOnline) {
+                user.setLastSeen(java.time.LocalDateTime.now());
+            }
+            userRepository.save(user);
+        });
     }
 
 }

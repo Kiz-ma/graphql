@@ -26,7 +26,7 @@ axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
-
+      (window as any).disconnectSocket?.();
       authService.logout();
       window.location.href = "/login";
     }

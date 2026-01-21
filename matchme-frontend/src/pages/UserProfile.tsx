@@ -8,6 +8,8 @@ interface UserData {
   id: number;
   name: string;
   profilePictureUrl: string | null;
+  online: boolean;
+  lastSeen: string | null;
 }
 
 interface ProfileData {
@@ -28,6 +30,8 @@ interface EnrichedProfile {
   bio: string;
   favoriteMovies: Movie[];
   dislikedMovies: Movie[];
+  isOnline: boolean;
+  lastSeen: string | null;
 }
 
 
@@ -101,7 +105,7 @@ function UserProfile() {
         }
 
         const userData: UserData = await userResp.json();
-        const profileData: ProfileData = await profileResp.json();
+        const profileDataResp: ProfileData = await profileResp.json();
         const bioData: BioData = await bioResp.json();
 
         // Fetch movie details
@@ -115,10 +119,12 @@ function UserProfile() {
           id: userData.id,
           name: userData.name,
           profilePicture: userData.profilePictureUrl,
-          location: profileData.location,
-          bio: profileData.bio,
+          location: profileDataResp.location,
+          bio: profileDataResp.bio,
           favoriteMovies: likedMovies,
           dislikedMovies: dislikedMovies,
+          isOnline: userData.online,
+          lastSeen: userData.lastSeen,
         });
       } catch (err) {
         console.error("Error fetching profile:", err);
@@ -332,9 +338,17 @@ function UserProfile() {
               {/* Right Side - Info Fields */}
               <div className="flex-1 space-y-6 min-w-0">
                 <div>
-                  <p className="font-bold text-3xl mb-2 text-green-400 font-sevastopol">
-                    Name:
-                  </p>
+                  <div className="flex items-center gap-4 mb-2">
+                    <p className="font-bold text-3xl text-green-400 font-sevastopol">
+                      Name:
+                    </p>
+                    <div className={`w-4 h-4 rounded-full ${profileData.isOnline ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.8)]" : "bg-gray-600"}`} title={profileData.isOnline ? "Online" : "Offline"} />
+                    {!profileData.isOnline && profileData.lastSeen && (
+                      <span className="text-lg text-green-700 font-sevastopol italic">
+                        (LAST SEEN: {new Date(profileData.lastSeen).toLocaleString()})
+                      </span>
+                    )}
+                  </div>
                   <div className="border-4 border-green-500 p-4 bg-black/50 rounded-lg text-2xl w-full text-green-300 font-sevastopol">
                     {profileData.name}
                   </div>

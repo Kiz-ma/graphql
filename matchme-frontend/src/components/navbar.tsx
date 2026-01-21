@@ -6,9 +6,9 @@ function Navbar() {
   const navigation = useNavigate();
 
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await (window as any).disconnectSocket?.();
     authService.logout();
-    (window as any).disconnectSocket?.();
     navigation("/login");
   };
 

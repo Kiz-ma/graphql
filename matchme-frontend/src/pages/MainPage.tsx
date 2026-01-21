@@ -346,7 +346,7 @@ function MainPage() {
           </div>
 
           <div className="flex-1"></div>
-          <button onClick={() => { authService.logout(); navigate("/login"); setMobileMenuOpen(false); }} className="border-4 border-red-500 bg-transparent py-4 px-6 text-red-400 text-3xl font-bold alien-glow-red transition-all text-left" style={{ fontFamily: "Sevastopol Interface" }}>
+          <button onClick={async () => { await (window as any).disconnectSocket?.(); authService.logout(); navigate("/login"); setMobileMenuOpen(false); }} className="border-4 border-red-500 bg-transparent py-4 px-6 text-red-400 text-3xl font-bold alien-glow-red transition-all text-left" style={{ fontFamily: "Sevastopol Interface" }}>
             LOGOUT
           </button>
         </div>

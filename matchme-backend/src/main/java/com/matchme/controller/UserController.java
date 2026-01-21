@@ -183,6 +183,8 @@ public class UserController {
                 .name(name)
                 .profilePictureUrl(user.getUserProfile() != null ? user.getUserProfile().getProfilePictureUrl() : null)
                 .profileLink("/api/users/" + user.getId() + "/profile")
+                .isOnline(user.isOnline())
+                .lastSeen(user.getLastSeen())
                 .build();
     }
 

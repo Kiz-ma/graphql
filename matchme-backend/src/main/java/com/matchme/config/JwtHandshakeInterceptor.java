@@ -65,6 +65,8 @@ public class JwtHandshakeInterceptor implements HandshakeInterceptor {
         // SimpMessageHeaderAccessor
         log.info("WebSocket Handshake Success: Assigning Principal '{}' (UserId: {})", normalizedEmail, user.getId());
         attributes.put("principal", new StompPrincipal(normalizedEmail));
+        attributes.put("userId", user.getId());
+        attributes.put("userEmail", normalizedEmail);
         return true;
     }
 

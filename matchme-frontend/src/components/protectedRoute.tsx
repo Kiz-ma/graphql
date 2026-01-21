@@ -10,7 +10,8 @@ function ProtectedRoute() {
         return <Navigate to="/login" replace />;
     }
 
-    const handleLogout = () => {
+    const handleLogout = async () => {
+        await (window as any).disconnectSocket?.();
         authService.logout();
         navigate("/login");
     };

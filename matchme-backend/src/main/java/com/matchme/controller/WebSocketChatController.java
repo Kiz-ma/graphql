@@ -117,4 +117,51 @@ public class WebSocketChatController {
             log.error("Error processing read receipt", e);
         }
     }
+
+    @MessageMapping("/chat.typing")
+    public void handleTyping(@Payload Map<String, Object> payload, Principal principal) {
+        log.info("DEBUG TYPING RECEIVED: Principal={}, Payload={}",
+                (principal != null ? principal.getName() : "NULL"), payload);
+
+        if (principal == null)
+            return;
+
+        try {
+            Object recipientIdObj = payload.get("recipientId");
+            Object isTypingObj = payload.get("isTyping");
+
+            if (recipientIdObj == null || isTypingObj == null) {
+                log.error("Invalid typing payload: recipientId or isTyping missing");
+                return;
+            }
+
+            Long recipientId = Long.valueOf(recipientIdObj.toString());
+            boolean isTyping = (Boolean) isTypingObj;
+
+            String email = principal.getName();
+            User sender = userService.findByEmail(email)
+                    .orElseThrow(() -> new RuntimeException("User not found: " + email));
+
+            User recipient = userService.findById(recipientId)
+                    .orElseThrow(() -> new RuntimeException("Recipient not found: " + recipientId));
+
+            Map<String, Object> typingUpdate = new HashMap<>();
+            typingUpdate.put("userId", sender.getId());
+            typingUpdate.put("isTyping", isTyping);
+
+            String targetUser = recipient.getEmail().toLowerCase();
+            String destination = "/queue/typing";
+
+            log.info("RELAYING TYPING: {} -> {} on /user/{}{}",
+                    sender.getEmail(), targetUser, targetUser, destination);
+
+            messagingTemplate.convertAndSendToUser(
+                    targetUser,
+                    destination,
+                    typingUpdate);
+
+        } catch (Exception e) {
+            log.error("Error processing typing event", e);
+        }
+    }
 }

@@ -12,4 +12,6 @@ public class UserBasicDto {
     private String name; // First + Last or Username
     private String profilePictureUrl;
     private String profileLink;
+    private boolean isOnline;
+    private java.time.LocalDateTime lastSeen;
 }

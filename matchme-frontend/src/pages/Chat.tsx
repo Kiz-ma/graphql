@@ -9,7 +9,7 @@ import type { Chat, Message, ChatUser } from "../types/chat.types";
 function ChatPage() {
   const { chatId } = useParams<{ chatId?: string }>();
   const navigate = useNavigate();
-  const { client, isConnected, sendMessage, markAsRead, addMessageListener, removeMessageListener } = useWebSocket();
+  const { client, isConnected, sendMessage, markAsRead, addMessageListener, removeMessageListener, addStatusListener, removeStatusListener, addTypingListener, removeTypingListener, sendTypingStatus } = useWebSocket();
 
   const [chats, setChats] = useState<Chat[]>([]);
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
@@ -19,6 +19,9 @@ function ChatPage() {
   const [isLoadingMessages, setIsLoadingMessages] = useState(false);
   const [messageInput, setMessageInput] = useState("");
   const [sending, setSending] = useState(false);
+  const [isPartnerTyping, setIsPartnerTyping] = useState(false);
+  const typingTimeoutRef = useRef<any>(null);
+  const isTypingSentRef = useRef(false);
 
   // Refs to fix stale closures in WebSocket callbacks
   const selectedUserRef = useRef<ChatUser | null>(null);
@@ -112,6 +115,50 @@ function ChatPage() {
       if (receiptSub) receiptSub.unsubscribe();
     };
   }, [client, isConnected, addMessageListener, removeMessageListener]);
+
+  useEffect(() => {
+    const handleStatusUpdate = (data: { userId: number, isOnline: boolean, lastSeen?: string }) => {
+      console.log("Header Status Update:", data);
+      setChats(prev => prev.map(c => {
+        const otherUserId = c.participants.find(p => p !== currentUserId);
+        if (otherUserId === data.userId) {
+          // This only works if we load users for each chat item, which we do in ChatListItem
+          // But ChatListItem has its own state. 
+        }
+        return c;
+      }));
+
+      setSelectedUser(prev => {
+        if (prev && prev.id === data.userId) {
+          return { ...prev, isOnline: data.isOnline, lastSeen: data.lastSeen };
+        }
+        return prev;
+      });
+    };
+
+    addStatusListener(handleStatusUpdate);
+    return () => removeStatusListener(handleStatusUpdate);
+  }, [addStatusListener, removeStatusListener, currentUserId]);
+
+  useEffect(() => {
+    const handleTypingUpdate = (data: { userId: number, isTyping: boolean }) => {
+      console.log("Header Typing Update Received:", data, "PartnerRefId:", selectedUserRef.current?.id);
+      if (selectedUserRef.current && data.userId == selectedUserRef.current.id) {
+        console.log("MATCH! Setting partner typing status to:", data.isTyping);
+        setIsPartnerTyping(data.isTyping);
+      } else {
+        console.log("NO MATCH. DataId:", data.userId, "is NOT PartnerId:", selectedUserRef.current?.id);
+      }
+    };
+
+    addTypingListener(handleTypingUpdate);
+    return () => removeTypingListener(handleTypingUpdate);
+  }, [addTypingListener, removeTypingListener]);
+
+  // Reset typing indicator when switching chats
+  useEffect(() => {
+    setIsPartnerTyping(false);
+  }, [chatId]);
 
   const handleNewMessage = (message: Message) => {
     const currentUser = currentUserIdRef.current;
@@ -293,7 +340,29 @@ function ChatPage() {
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setMessageInput(e.target.value);
+    const value = e.target.value;
+    setMessageInput(value);
+
+    // Typing Logic
+    if (selectedUser && isConnected) {
+      if (!isTypingSentRef.current && value.length > 0) {
+        console.log("📤 Sending Typing START to partner:", selectedUser.id);
+        isTypingSentRef.current = true;
+        sendTypingStatus(selectedUser.id, true);
+      }
+
+      if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+
+      typingTimeoutRef.current = setTimeout(() => {
+        if (isTypingSentRef.current) {
+          console.log("📤 Sending Typing STOP to partner:", selectedUser.id);
+          isTypingSentRef.current = false;
+          sendTypingStatus(selectedUser.id, false);
+        }
+      }, 2000);
+    } else {
+      console.warn("⚠️ Typing Logic Skipped: selectedUser=", !!selectedUser, "isConnected=", isConnected);
+    }
   };
 
   const handleSendMessage = async () => {
@@ -306,6 +375,14 @@ function ChatPage() {
     try {
       setSending(true);
       console.log("Attempting to send message to user:", selectedUser.id);
+
+      // Stop typing immediately when sending
+      if (isTypingSentRef.current) {
+        isTypingSentRef.current = false;
+        sendTypingStatus(selectedUser.id, false);
+        if (typingTimeoutRef.current) clearTimeout(typingTimeoutRef.current);
+      }
+
       sendMessage(selectedUser.id, messageInput.trim());
       setMessageInput("");
     } catch (error) {
@@ -431,14 +508,34 @@ function ChatPage() {
                       >
                         USER: {selectedUser.name.toUpperCase()}
                       </h3>
+                      <div className="flex items-center gap-2">
+                        <div className={`w-3 h-3 rounded-full ${selectedUser.isOnline ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.8)]" : "bg-gray-600"}`} />
+                        <p
+                          className="text-2xl font-bold text-green-400"
+                          style={{ fontFamily: "Sevastopol Interface" }}
+                        >
+                          {selectedUser.isOnline ? (
+                            <span className="text-green-300">ONLINE</span>
+                          ) : (
+                            <span className="text-green-700">
+                              OFFLINE {selectedUser.lastSeen ? `(LAST SEEN: ${new Date(selectedUser.lastSeen).toLocaleString()})` : ""}
+                            </span>
+                          )}
+                        </p>
+                      </div>
                       <p
-                        className="text-2xl font-bold text-green-400"
+                        className="text-lg font-bold text-green-600 opacity-50"
                         style={{ fontFamily: "Sevastopol Interface" }}
                       >
                         SYSTEM LINK: <span className={isConnected ? "text-green-300" : "text-red-500 animate-pulse"}>
                           {isConnected ? "ESTABLISHED" : "SEARCHING..."}
                         </span>
                       </p>
+                      {isPartnerTyping && (
+                        <p className="text-xl font-bold text-blue-400 animate-pulse" style={{ fontFamily: "Sevastopol Interface" }}>
+                          {">"} USER IS GENERATING RESPONSE...
+                        </p>
+                      )}
                     </div>
                   </div>
                 </div>
@@ -525,6 +622,7 @@ function ChatListItem({
   getDisplayImage
 }: ChatListItemProps) {
   const [user, setUser] = useState<ChatUser | null>(null);
+  const { addStatusListener, removeStatusListener } = useWebSocket();
 
   useEffect(() => {
     const loadUser = async () => {
@@ -536,6 +634,20 @@ function ChatListItem({
     };
     loadUser();
   }, [chat, currentUserId]);
+
+  useEffect(() => {
+    const handleStatusUpdate = (data: { userId: number, isOnline: boolean, lastSeen?: string }) => {
+      setUser(prev => {
+        if (prev && prev.id === data.userId) {
+          return { ...prev, isOnline: data.isOnline, lastSeen: data.lastSeen };
+        }
+        return prev;
+      });
+    };
+
+    addStatusListener(handleStatusUpdate);
+    return () => removeStatusListener(handleStatusUpdate);
+  }, [addStatusListener, removeStatusListener]);
 
   if (!user) return null;
 
@@ -559,6 +671,9 @@ function ChatListItem({
               className="w-full h-full object-cover"
             />
           </div>
+          {user.isOnline && (
+            <div className="absolute bottom-0 right-0 w-4 h-4 bg-green-500 border-2 border-black rounded-full shadow-[0_0_8px_rgba(34,197,94,0.8)]" />
+          )}
         </div>
 
         <div className="flex-1 min-w-0">

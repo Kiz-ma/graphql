@@ -82,7 +82,8 @@ class ChatService {
         id: userData.id,
         name: userData.name, // API returns pre-formatted name
         profilePicture: userData.profilePictureUrl || "", // API field is profilePictureUrl
-        isOnline: false, // Online status handled by WebSocket presence events if implemented
+        isOnline: userData.online || false, // Renamed from isOnline in entity to online (getter is isOnline)
+        lastSeen: userData.lastSeen,
       };
     } catch (error) {
       console.error("Error loading user:", error);
