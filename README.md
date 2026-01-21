@@ -21,44 +21,6 @@ docker compose up --build
 
 ---
 
-## Testing Guide & Requirements
-
-Use this checklist to verify the system's compliance with project requirements.
-
-### 1. Core Onboarding & Profile
-- [ ] Registration: Register with email and password.
-- [ ] Onboarding Lock: Recommendations restricted until profile completion (5 Step setup).
-- [ ] Biographical Data: Minimum of 5 data points (Movies, Genres, Actors, Location, Bio) required.
-- [ ] Profile Picture: Set, change, or remove photo.
-- [ ] Privacy: Email addresses only shown to owners; never returned in API calls for others.
-- [ ] Location & Distance: Proximity-based match filtering.
-
-### 2. Matching Logic & Recommendations
-- [ ] Recommendations Root: Application roots to MainPage (matching feed) after login.
-- [ ] Quality Control: verify good matches appear and poor matches do not based on compatibility logic.
-- [ ] Limiting & Sorting: 10 recommendations at a time, prioritized by compatibility.
-- [ ] Dismissals: Dismissed recommendations do not reappear.
-
-### 3. Connections & Social Interaction
-- [ ] Connection Flow: Send, accept, or reject requests.
-- [ ] Visibility Rules: Profile info visible only to recommended, requested, or connected users.
-- [ ] Disconnection: Links can be severed from the user's profile.
-
-### 4. Real-Time Chat System
-- [ ] Restriction: Chat only between connected profiles.
-- [ ] Real-Time Performance: Instant message delivery via WebSockets (No Polling).
-- [ ] Visual Cues: Unread indicators, typing indicators, and online/offline status.
-- [ ] History: Ordered by activity; date and time included; paginated API.
-
-### 5. System Architecture
-- Backend: Java (Spring Boot).
-- Frontend: React with TypeScript.
-- Database: PostgreSQL.
-- Mobile: Fully responsive for phone and desktop.
-- Data Seed: When database is empty on startup, it will seed with 100 users.
-
----
-
 ## Postman Testing: Email Privacy Verification
 
 Follow these steps to verify that user emails are strictly protected.
