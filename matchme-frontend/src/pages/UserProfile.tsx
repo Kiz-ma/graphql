@@ -16,6 +16,7 @@ interface UserData {
 interface ProfileData {
   location: string;
   bio: string;
+  email?: string | null;
 }
 
 interface BioData {
@@ -33,6 +34,7 @@ interface EnrichedProfile {
   profilePicture: string | null;
   location: string;
   bio: string;
+  email?: string | null;
   favoriteMovies: Movie[];
   dislikedMovies: Movie[];
   favoriteGenres: string[];
@@ -139,6 +141,7 @@ function UserProfile() {
           profilePicture: userData.profilePictureUrl,
           location: profileDataResp.location,
           bio: profileDataResp.bio,
+          email: profileDataResp.email,
           favoriteMovies: likedMovies,
           dislikedMovies: dislikedMovies,
           favoriteGenres: bioData.favoriteGenres || [],
@@ -359,6 +362,13 @@ function UserProfile() {
                 <p className="font-bold text-2xl md:text-3xl mb-3 text-green-400 font-sevastopol">Location:</p>
                 <div className="border-2 md:border-4 border-green-500 p-3 md:p-4 bg-black/50 text-xl md:text-2xl text-green-300 font-sevastopol">{profileData.location}</div>
               </div>
+
+              {(profileData.email !== undefined && profileData.email !== null && profileData.email !== "") && (
+                <div>
+                  <p className="font-bold text-2xl md:text-3xl mb-3 text-green-400 font-sevastopol">Identification Email:</p>
+                  <div className="border-2 md:border-4 border-green-500 p-3 md:p-4 bg-black/50 text-xl md:text-2xl text-green-300 font-sevastopol">{profileData.email}</div>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>

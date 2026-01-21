@@ -9,6 +9,7 @@ import lombok.Setter;
 @Builder
 public class UserProfileInfoDto {
     private Long id;
+    private String email;
     private String bio; // About me
     private String location;
     private Double latitude;

@@ -17,6 +17,7 @@ export interface ProfileData {
     latitude?: number;
     longitude?: number;
     bio: string;
+    email?: string | null;
     profilePicture: File | string | null;
     favoriteMovies: Movie[];
     dislikedMovies: Movie[];

@@ -49,13 +49,14 @@ public class UserController {
     @GetMapping("/me")
     public ResponseEntity<UserResponseDto> getMe(@AuthenticationPrincipal UserDetailsImpl userDetails) {
         User user = getUser(userDetails);
-        return ResponseEntity.ok(new UserResponseDto(user.getUserProfile(), user.getUserPreferences()));
+        return ResponseEntity
+                .ok(new UserResponseDto(user.getUserProfile(), user.getUserPreferences(), user.getEmail()));
     }
 
     @GetMapping("/me/profile")
     public ResponseEntity<UserProfileInfoDto> getMyProfileInfo(@AuthenticationPrincipal UserDetailsImpl userDetails) {
         User user = getUser(userDetails);
-        return ResponseEntity.ok(toProfileInfoDto(user));
+        return ResponseEntity.ok(toProfileInfoDto(user, true));
     }
 
     @GetMapping("/me/bio")
@@ -81,7 +82,8 @@ public class UserController {
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
 
         User targetUser = checkAccess(userDetails, id);
-        return ResponseEntity.ok(toProfileInfoDto(targetUser));
+        boolean isSelf = userDetails != null && userDetails.getUserId().equals(id);
+        return ResponseEntity.ok(toProfileInfoDto(targetUser, isSelf));
     }
 
     @GetMapping("/users/{id}/bio")
@@ -104,7 +106,8 @@ public class UserController {
         User currentUser = getUser(userDetails);
         User updated = userService.updateUserProfile(currentUser.getId(), dto, image);
         // Returning full DTO for now as confirmation, or could return specific parts
-        return ResponseEntity.ok(new UserResponseDto(updated.getUserProfile(), updated.getUserPreferences()));
+        return ResponseEntity
+                .ok(new UserResponseDto(updated.getUserProfile(), updated.getUserPreferences(), updated.getEmail()));
     }
 
     // --- Helpers ---
@@ -188,10 +191,11 @@ public class UserController {
                 .build();
     }
 
-    private UserProfileInfoDto toProfileInfoDto(User user) {
+    private UserProfileInfoDto toProfileInfoDto(User user, boolean includeEmail) {
         UserProfile p = user.getUserProfile();
         return UserProfileInfoDto.builder()
                 .id(user.getId())
+                .email(includeEmail ? user.getEmail() : null)
                 .bio(p != null ? p.getBio() : "")
                 .location(p != null ? p.getLocation() : "")
                 .latitude(p != null ? p.getLatitude() : null)
