@@ -28,6 +28,7 @@ export interface ChatUser {
   name: string;
   profilePicture: string;
   isOnline: boolean;
+  lastSeen?: string;
 }
 
 // Socket.io event names (const object instead of enum for erasableSyntaxOnly compatibility)

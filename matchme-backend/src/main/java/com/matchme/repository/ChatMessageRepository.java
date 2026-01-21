@@ -1,6 +1,7 @@
 package com.matchme.repository;
 
 import com.matchme.entity.ChatMessage;
+import com.matchme.entity.User;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -14,30 +15,26 @@ import java.util.List;
 @Repository
 public interface ChatMessageRepository extends JpaRepository<ChatMessage, Long> {
 
-    // Get all messages for a specific chat (ordered chronologically)
-    List<ChatMessage> findByChatIdOrderByTimestampAsc(String chatId);
+    @Query("SELECT m FROM ChatMessage m WHERE (m.sender = :user1 AND m.recipient = :user2) OR (m.sender = :user2 AND m.recipient = :user1) ORDER BY m.timestamp ASC")
+    List<ChatMessage> findChatHistory(@Param("user1") User user1, @Param("user2") User user2);
 
-    // Get messages ordered by timestamp descending (for getting last
-    // message)
-    List<ChatMessage> findByChatIdOrderByTimestampDesc(String chatId, Pageable pageable);
+    @Query("SELECT m FROM ChatMessage m WHERE (m.sender = :user1 AND m.recipient = :user2) OR (m.sender = :user2 AND m.recipient = :user1) ORDER BY m.timestamp DESC")
+    Page<ChatMessage> findChatHistoryPaginated(@Param("user1") User user1, @Param("user2") User user2,
+            Pageable pageable);
 
-    // Get messages with pagination
-    Page<ChatMessage> findByChatId(String chatId, Pageable pageable);
+    @Query("SELECT COUNT(m) FROM ChatMessage m WHERE m.recipient = :recipient AND m.isRead = false")
+    Long countUnreadMessages(@Param("recipient") User recipient);
 
-    // Get unread message count for a user (across all chats)
-    @Query("SELECT COUNT(m) FROM ChatMessage m WHERE m.recipientId = :userId AND m.isRead = false")
-    Long countUnreadMessagesByUserId(@Param("userId") Long userId);
+    @Query("SELECT COUNT(m) FROM ChatMessage m WHERE m.sender = :sender AND m.recipient = :recipient AND m.isRead = false")
+    Long countUnreadMessagesFromUser(@Param("sender") User sender, @Param("recipient") User recipient);
 
-    // Get unread count for a specific chat and user
-    @Query("SELECT COUNT(m) FROM ChatMessage m WHERE m.chatId = :chatId AND m.recipientId = :userId AND m.isRead = false")
-    Long countUnreadMessagesByChatIdAndRecipient(@Param("chatId") String chatId, @Param("userId") Long userId);
-
-    // Mark all messages in a chat as read for a specific user
     @Modifying
-    @Query("UPDATE ChatMessage m SET m.isRead = true WHERE m.chatId = :chatId AND m.recipientId = :userId AND m.isRead = false")
-    void markChatAsRead(@Param("chatId") String chatId, @Param("userId") Long userId);
+    @Query("UPDATE ChatMessage m SET m.isRead = true WHERE m.sender = :sender AND m.recipient = :recipient AND m.isRead = false")
+    void markMessagesAsRead(@Param("sender") User sender, @Param("recipient") User recipient);
 
-    // Get all distinct chat IDs for a user
-    @Query("SELECT DISTINCT m.chatId FROM ChatMessage m WHERE m.senderId = :userId OR m.recipientId = :userId")
-    List<String> findChatIdsByUserId(@Param("userId") Long userId);
+    @Query("SELECT DISTINCT m.sender FROM ChatMessage m WHERE m.recipient = :user")
+    List<User> findSenders(@Param("user") User user);
+
+    @Query("SELECT DISTINCT m.recipient FROM ChatMessage m WHERE m.sender = :user")
+    List<User> findRecipients(@Param("user") User user);
 }

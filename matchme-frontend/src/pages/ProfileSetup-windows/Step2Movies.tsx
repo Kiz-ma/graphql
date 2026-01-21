@@ -180,13 +180,13 @@ function Step2Movies({
                         onClick={() => addToLiked(movie)}
                         className="flex-1 bg-green-900/30 border border-green-500 hover:bg-green-500 hover:text-black transition-all text-xs md:text-base py-1"
                       >
-                        👍
+                        LIKE
                       </button>
                       <button
                         onClick={() => addToDisliked(movie)}
                         className="flex-1 bg-red-900/30 border border-red-500 hover:bg-red-500 hover:text-black transition-all text-xs md:text-base py-1"
                       >
-                        👎
+                        DISLIKE
                       </button>
                     </div>
                   </div>
@@ -221,7 +221,7 @@ function Step2Movies({
                       onClick={() => removeFromLiked(i)}
                       className="text-red-500 flex-shrink-0 text-lg md:text-xl"
                     >
-                      ✕
+                      REMOVE
                     </button>
                   </div>
                 );
@@ -252,7 +252,7 @@ function Step2Movies({
                       onClick={() => removeFromDisliked(i)}
                       className="text-red-500 flex-shrink-0 text-lg md:text-xl"
                     >
-                      ✕
+                      REMOVE
                     </button>
                   </div>
                 );

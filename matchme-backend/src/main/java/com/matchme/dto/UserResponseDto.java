@@ -31,13 +31,14 @@ public class UserResponseDto {
     private List<Long> dislikedDirectors;
     private List<Long> favoriteMovies;
     private List<Long> dislikedMovies;
+    private String email;
     private List<String> favoriteDecades;
     private List<String> dislikedDecades;
     private List<Long> watchlist;
 
-
-    public UserResponseDto(UserProfile profile, UserPreferences userPreferences) {
+    public UserResponseDto(UserProfile profile, UserPreferences userPreferences, String email) {
         this.id = profile.getId();
+        this.email = email;
         this.firstName = profile.getFirstName();
         this.lastName = profile.getLastName();
         this.bio = profile.getBio();

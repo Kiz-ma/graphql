@@ -1,4 +1,5 @@
 import axios from "axios";
+import { authService } from "../services/authService";
 
 
 const axiosInstance = axios.create({
@@ -25,9 +26,8 @@ axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
- 
-      localStorage.removeItem("token");
-      localStorage.removeItem("user");
+      (window as any).disconnectSocket?.();
+      authService.logout();
       window.location.href = "/login";
     }
     return Promise.reject(error);

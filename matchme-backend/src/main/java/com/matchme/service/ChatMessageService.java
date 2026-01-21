@@ -4,14 +4,15 @@ import com.matchme.dto.ChatMessageDto;
 import com.matchme.dto.ChatSummaryDto;
 import com.matchme.dto.SendMessageRequest;
 import com.matchme.entity.ChatMessage;
+import com.matchme.entity.User;
 import com.matchme.repository.ChatMessageRepository;
+import com.matchme.repository.UserRepository;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -22,189 +23,149 @@ import java.util.stream.Collectors;
 @Service
 public class ChatMessageService {
 
-    private final ChatMessageRepository chatMessageRepository;
+        private final ChatMessageRepository chatMessageRepository;
+        private final UserRepository userRepository;
+        private final ConnectionService connectionService;
 
-    @Autowired
-    public ChatMessageService(ChatMessageRepository chatMessageRepository) {
-        this.chatMessageRepository = chatMessageRepository;
-    }
-
-
-    public List<ChatSummaryDto> getUserChatList(Long userId) {
-        try {
-            // Get all chat IDs for the user
-            List<String> chatIds = chatMessageRepository.findChatIdsByUserId(userId);
-
-            List<ChatSummaryDto> chatSummaries = new ArrayList<>();
-
-            for (String chatId : chatIds) {
-                // Get last message for each chat
-                List<ChatMessage> lastMessage = chatMessageRepository
-                        .findByChatIdOrderByTimestampDesc(chatId, PageRequest.of(0, 1));
-
-                if (!lastMessage.isEmpty()) {
-                    ChatMessage last = lastMessage.get(0);
-
-                    // Get unread count for this chat
-                    Long unreadCount = chatMessageRepository
-                            .countUnreadMessagesByChatIdAndRecipient(chatId, userId);
-
-                    // Extract participants from chat ID (format: "chat_userId1_userId2")
-                    List<Long> participants = extractParticipants(chatId);
-
-                    ChatSummaryDto summary = ChatSummaryDto.builder()
-                            .chatId(chatId)
-                            .participants(participants)
-                            .lastMessage(last.getContent()) 
-                            .updatedAt(last.getTimestamp())
-                            .unreadCount(unreadCount)
-                            .build();
-
-                    chatSummaries.add(summary);
-                }
-            }
-
-            // Sort by most recent first
-            chatSummaries.sort((a, b) -> b.getUpdatedAt().compareTo(a.getUpdatedAt()));
-
-            log.info("Retrieved {} chats for user {}", chatSummaries.size(), userId);
-            return chatSummaries;
-
-        } catch (Exception e) {
-            log.error("Error getting chat list for user {}", userId, e);
-            return Collections.emptyList();
-        }
-    }
-
-
-    public boolean isUserInChat(String chatId, Long userId) {
-        List<Long> participants = extractParticipants(chatId);
-        return participants.contains(userId);
-    }
-
-
-    public List<ChatMessageDto> getMessagesPaginated(String chatId, int page, int size) {
-        try {
-
-            Pageable pageable = PageRequest.of(page, size, Sort.by("timestamp").descending());
-
-            Page<ChatMessage> messagePage = chatMessageRepository.findByChatId(chatId, pageable);
-
-            List<ChatMessageDto> messages = messagePage.getContent()
-                    .stream()
-                    .map(this::toDto)
-                    .collect(Collectors.toList());
-
-
-            Collections.reverse(messages);
-
-            log.info("Retrieved {} messages for chatId: {} (page {}, size {})",
-                    messages.size(), chatId, page, size);
-
-            return messages;
-
-        } catch (Exception e) {
-            log.error("Error retrieving messages for chatId: {}", chatId, e);
-            return Collections.emptyList();
-        }
-    }
-
-
-    public ChatMessageDto saveMessage(SendMessageRequest request, Long senderId) {
-        ChatMessage message = ChatMessage.builder()
-                .chatId(request.getChatId())
-                .senderId(senderId)
-                .recipientId(request.getRecipientId())
-                .content(request.getContent())
-                .timestamp(LocalDateTime.now())
-                .isRead(false)
-                .fileUrl(request.getFileUrl())
-                .fileType(request.getFileType())
-                .build();
-
-        ChatMessage saved = chatMessageRepository.save(message);
-        return toDto(saved);
-    }
-
-
-    @Deprecated
-    public List<ChatMessageDto> getMessagesByChatId(String chatId) {
-        return chatMessageRepository.findByChatIdOrderByTimestampAsc(chatId)
-                .stream()
-                .map(this::toDto)
-                .collect(Collectors.toList());
-    }
-
-
-    @Transactional
-    public void markChatAsRead(String chatId, Long userId) {
-        chatMessageRepository.markChatAsRead(chatId, userId);
-    }
-
-    public Long getUnreadCount(Long userId) {
-        return chatMessageRepository.countUnreadMessagesByUserId(userId);
-    }
-
-
-    @Deprecated
-    public List<String> getUserChatIds(Long userId) {
-        return chatMessageRepository.findChatIdsByUserId(userId);
-    }
-
-    private List<Long> extractParticipants(String chatId) {
-        try {
-            // Format: "chatXX_YY" - extract just the numbers
-            if (chatId.startsWith("chat") && chatId.contains("_")) {
-                // Remove "chat" prefix first
-                String withoutPrefix = chatId.substring(4); // Remove "chat"
-                String[] parts = withoutPrefix.split("_");
-
-                List<Long> participants = new ArrayList<>();
-                for (String part : parts) {
-                    try {
-                        participants.add(Long.parseLong(part.trim()));
-                    } catch (NumberFormatException e) {
-                        log.warn("Failed to parse participant ID from: {}", part);
-                    }
-                }
-
-                if (!participants.isEmpty()) {
-                    return participants;
-                }
-            }
-
-            // Fallback: extract from actual messages
-            List<ChatMessage> messages = chatMessageRepository
-                    .findByChatIdOrderByTimestampAsc(chatId);
-
-            if (!messages.isEmpty()) {
-                Set<Long> participantSet = new HashSet<>();
-                for (ChatMessage msg : messages) {
-                    participantSet.add(msg.getSenderId());
-                    participantSet.add(msg.getRecipientId());
-                }
-                return new ArrayList<>(participantSet);
-            }
-
-        } catch (Exception e) {
-            log.warn("Error extracting participants from chatId: {}", chatId, e);
+        public ChatMessageService(ChatMessageRepository chatMessageRepository,
+                        UserRepository userRepository,
+                        @org.springframework.context.annotation.Lazy ConnectionService connectionService) {
+                this.chatMessageRepository = chatMessageRepository;
+                this.userRepository = userRepository;
+                this.connectionService = connectionService;
         }
 
-        return Collections.emptyList();
-    }
+        @Transactional
+        public ChatMessageDto saveMessage(SendMessageRequest request, Long senderId) {
+                User sender = userRepository.findById(senderId)
+                                .orElseThrow(() -> new EntityNotFoundException("Sender not found"));
+                User recipient = userRepository.findById(request.getRecipientId())
+                                .orElseThrow(() -> new EntityNotFoundException("Recipient not found"));
 
+                ChatMessage message = ChatMessage.builder()
+                                .sender(sender)
+                                .recipient(recipient)
+                                .content(request.getContent())
+                                .timestamp(LocalDateTime.now())
+                                .isRead(false)
+                                .build();
 
-    private ChatMessageDto toDto(ChatMessage message) {
-        return ChatMessageDto.builder()
-                .id(message.getId())
-                .chatId(message.getChatId())
-                .senderId(message.getSenderId())
-                .recipientId(message.getRecipientId())
-                .content(message.getContent())
-                .timestamp(message.getTimestamp())
-                .isRead(message.getIsRead()) 
-                .fileUrl(message.getFileUrl())
-                .fileType(message.getFileType())
-                .build();
-    }
+                ChatMessage saved = chatMessageRepository.save(message);
+                return toDto(saved);
+        }
+
+        @Transactional
+        public void sendSystemMessage(Long senderId, Long recipientId, String content) {
+                // System message usually comes from a "system" user, but if we don't have one,
+                // we can use the sender as the source or a special ID if the DB allows.
+                // For now, let's assume it comes from the sender to initiate the thread.
+                try {
+                        User sender = userRepository.findById(senderId).orElseThrow();
+                        User recipient = userRepository.findById(recipientId).orElseThrow();
+
+                        ChatMessage message = ChatMessage.builder()
+                                        .sender(sender)
+                                        .recipient(recipient)
+                                        .content(content)
+                                        .timestamp(LocalDateTime.now())
+                                        .isRead(false)
+                                        .build();
+                        chatMessageRepository.save(message);
+                } catch (Exception e) {
+                        log.error("Failed to send system message", e);
+                }
+        }
+
+        public List<ChatSummaryDto> getUserChatList(Long userId) {
+                User user = userRepository.findById(userId)
+                                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+
+                // Find all distinct users connected via chat OR connection
+                Set<User> partners = new HashSet<>();
+                partners.addAll(chatMessageRepository.findSenders(user));
+                partners.addAll(chatMessageRepository.findRecipients(user));
+
+                // Add all accepted connections (fixes "New Match not showing" bug)
+                partners.addAll(connectionService.getConnectedUsers(userId));
+
+                List<ChatSummaryDto> summaries = new ArrayList<>();
+
+                for (User partner : partners) {
+                        // Get last message
+                        Page<ChatMessage> lastMsgPage = chatMessageRepository.findChatHistoryPaginated(
+                                        user, partner, PageRequest.of(0, 1));
+
+                        String content = "New Connection";
+                        LocalDateTime timestamp = LocalDateTime.MIN; // push to bottom? or top?
+                        // If new match, maybe push to top?
+                        // Let's us creation date of connection? We don't have it handy.
+                        // Let's use MIN for now, so active chats are top.
+
+                        if (lastMsgPage.hasContent()) {
+                                ChatMessage lastMsg = lastMsgPage.getContent().get(0);
+                                content = lastMsg.getContent();
+                                timestamp = lastMsg.getTimestamp();
+                        }
+
+                        // Get unread count from this partner
+                        Long unreadCount = chatMessageRepository.countUnreadMessagesFromUser(partner, user);
+
+                        summaries.add(ChatSummaryDto.builder()
+                                        .chatId(String.valueOf(partner.getId()))
+                                        .participants(Arrays.asList(user.getId(), partner.getId()))
+                                        .lastMessage(content)
+                                        .updatedAt(timestamp)
+                                        .unreadCount(unreadCount)
+                                        .build());
+                }
+
+                summaries.sort((a, b) -> b.getUpdatedAt().compareTo(a.getUpdatedAt()));
+                return summaries;
+        }
+
+        public List<ChatMessageDto> getMessagesPaginated(Long userId, Long partnerId, int page, int size) {
+                User user = userRepository.findById(userId)
+                                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+                User partner = userRepository.findById(partnerId)
+                                .orElseThrow(() -> new EntityNotFoundException("Partner not found"));
+
+                Pageable pageable = PageRequest.of(page, size); // Repository orders by DESC
+                Page<ChatMessage> messagePage = chatMessageRepository.findChatHistoryPaginated(user, partner, pageable);
+
+                List<ChatMessageDto> messages = messagePage.getContent()
+                                .stream()
+                                .map(this::toDto)
+                                .collect(Collectors.toList());
+
+                Collections.reverse(messages); // Return chronological order for UI
+                return messages;
+        }
+
+        @Transactional
+        public void markChatAsRead(Long userId, Long partnerId) {
+                User user = userRepository.findById(userId)
+                                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+                User partner = userRepository.findById(partnerId)
+                                .orElseThrow(() -> new EntityNotFoundException("Partner not found"));
+
+                chatMessageRepository.markMessagesAsRead(partner, user);
+        }
+
+        public Long getUnreadCount(Long userId) {
+                User user = userRepository.findById(userId)
+                                .orElseThrow(() -> new EntityNotFoundException("User not found"));
+                return chatMessageRepository.countUnreadMessages(user);
+        }
+
+        private ChatMessageDto toDto(ChatMessage message) {
+                return ChatMessageDto.builder()
+                                .id(message.getId())
+                                .chatId(null) // Deprecated
+                                .senderId(message.getSender().getId())
+                                .recipientId(message.getRecipient().getId())
+                                .content(message.getContent())
+                                .timestamp(message.getTimestamp())
+                                .isRead(message.isRead())
+                                .build();
+        }
 }

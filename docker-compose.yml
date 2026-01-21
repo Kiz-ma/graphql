@@ -25,19 +25,6 @@ services:
     volumes:
       - ./user-photos:/app/user-photos
 
-  chat-backend:
-    build: ./matchme-frontend/chat-backend
-    container_name: matchme-chat-backend
-    ports:
-      - "3001:3001"
-    environment:
-      PORT: 3001
-      JWT_SECRET: "rvdCGSK96ptEGhoV+F9V5Mf4NBAPUKY4ub+pllPuBdY="
-      FRONTEND_URL: http://localhost:3000
-    volumes:
-      - ./matchme-frontend/chat-backend:/app
-      - /app/node_modules
-
   frontend:
     build: ./matchme-frontend
     container_name: matchme-frontend
@@ -45,7 +32,6 @@ services:
       - "3000:80"
     depends_on:
       - backend
-      - chat-backend
 
 volumes:
   postgres_data:

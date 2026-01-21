@@ -1,6 +1,7 @@
 package com.matchme.controller;
 
 import com.matchme.dto.ConnectionActionDto;
+import com.matchme.entity.User;
 import com.matchme.security.UserDetailsImpl;
 import com.matchme.service.ConnectionService;
 import lombok.RequiredArgsConstructor;
@@ -10,43 +11,79 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-
+import java.util.stream.Collectors;
 
 @RestController
-@RequestMapping("/connections")
+@RequestMapping("/api/connections")
 @RequiredArgsConstructor
 public class ConnectionController {
 
     private final ConnectionService connectionService;
 
-    // --- GET /connections: returns a list of connected profile IDs ---
+    // List ACCEPTED connections
     @CrossOrigin(origins = "http://localhost:3000")
     @GetMapping
     public ResponseEntity<List<Long>> getConnectedUsers(
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
-        // TODO: This requires a method in ConnectionService/Repository to fetch all CONNECTED IDs for the user.
-        // For now, this is a STUB.
 
-        // This should return the IDs of users where the status is CONNECTED and the user is either userA or userB.
-        // List<Long> connectedIds = connectionService.findConnectedIds(userDetails.getUserId());
-        // return ResponseEntity.ok(connectedIds);
-        return ResponseEntity.ok(List.of());
+        List<User> users = connectionService.getConnectedUsers(userDetails.getUserId());
+        return ResponseEntity.ok(toIds(users));
     }
 
-    // --- POST /connections: Request to connect (Swipe Right) ---
+    // List PENDING requests (incoming)
     @CrossOrigin(origins = "http://localhost:3000")
-    @PostMapping
-    public ResponseEntity<String> requestConnection(
+    @GetMapping("/requests")
+    public ResponseEntity<List<Long>> getPendingRequests(
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+
+        List<User> users = connectionService.getPendingRequests(userDetails.getUserId());
+        return ResponseEntity.ok(toIds(users));
+    }
+
+    // List PENDING OUTGOING requests (waiting for response)
+    @CrossOrigin(origins = "http://localhost:3000")
+    @GetMapping("/outgoing")
+    public ResponseEntity<List<Long>> getPendingOutgoingRequests(
+            @AuthenticationPrincipal UserDetailsImpl userDetails) {
+
+        List<User> users = connectionService.getPendingOutgoingRequests(userDetails.getUserId());
+        return ResponseEntity.ok(toIds(users));
+    }
+
+    // Accept request
+    @CrossOrigin(origins = "http://localhost:3000")
+    @PostMapping("/accept/{requesterId}")
+    public ResponseEntity<Void> acceptConnection(
+            @AuthenticationPrincipal UserDetailsImpl userDetails,
+            @PathVariable Long requesterId) {
+
+        connectionService.acceptConnection(userDetails.getUserId(), requesterId);
+        return ResponseEntity.ok().build();
+    }
+
+    // Reject request
+    @CrossOrigin(origins = "http://localhost:3000")
+    @PostMapping("/reject/{requesterId}")
+    public ResponseEntity<Void> rejectConnection(
+            @AuthenticationPrincipal UserDetailsImpl userDetails,
+            @PathVariable Long requesterId) {
+
+        connectionService.rejectConnection(userDetails.getUserId(), requesterId);
+        return ResponseEntity.ok().build();
+    }
+
+    // Explicit Request (if not via Swipe)
+    @CrossOrigin(origins = "http://localhost:3000")
+    @PostMapping("/request")
+    public ResponseEntity<Void> requestConnection(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
             @RequestBody ConnectionActionDto dto) {
 
         connectionService.requestConnection(userDetails.getUserId(), dto.getTargetUserId());
-
-        // Response can be a 200/201 depending on whether it resulted in PENDING or CONNECTED
-        return ResponseEntity.status(HttpStatus.CREATED).body("Connection request processed.");
+        return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 
-    // --- DELETE /connections/{targetId}: Dismiss/Disconnect/Reject ---
+    // Dismiss/Disconnect
     @CrossOrigin(origins = "http://localhost:3000")
     @DeleteMapping("/{targetId}")
     public ResponseEntity<Void> dismissConnection(
@@ -54,7 +91,10 @@ public class ConnectionController {
             @PathVariable Long targetId) {
 
         connectionService.dismissConnection(userDetails.getUserId(), targetId);
-
         return ResponseEntity.noContent().build();
+    }
+
+    private List<Long> toIds(List<User> users) {
+        return users.stream().map(User::getId).collect(Collectors.toList());
     }
 }

@@ -17,9 +17,10 @@ import lombok.*;
 @AllArgsConstructor(access = AccessLevel.PRIVATE)
 @EqualsAndHashCode
 @ToString
-public class User  {
-   @Enumerated(EnumType.STRING)
-   private Role role = Role.USER;
+public class User {
+    @Builder.Default
+    @Enumerated(EnumType.STRING)
+    private Role role = Role.USER;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -37,8 +38,6 @@ public class User  {
     @Column(unique = true, nullable = false)
     private String username;
 
-
-
     @OneToOne(mappedBy = "user", fetch = FetchType.LAZY, cascade = CascadeType.ALL)
     @JsonManagedReference
     @ToString.Exclude
@@ -51,8 +50,14 @@ public class User  {
     @EqualsAndHashCode.Exclude
     private UserPreferences userPreferences;
 
+    @Builder.Default
+    @Column(name = "is_online")
+    private boolean isOnline = false;
+
+    @Column(name = "last_seen")
+    private java.time.LocalDateTime lastSeen;
 
     public boolean isAdmin() {
-     return this.role == Role.ADMIN;
+        return this.role == Role.ADMIN;
     }
 }

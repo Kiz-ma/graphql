@@ -21,6 +21,7 @@ public class UserPreferences {
 
     private String favoriteOfAllTime;
     private String location;
+    private Integer maxDistance;
 
     @OneToOne(fetch = FetchType.LAZY)
     @MapsId

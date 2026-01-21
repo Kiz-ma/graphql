@@ -2,12 +2,12 @@ package com.matchme.service;
 
 import com.matchme.dto.MatchResultDto;
 import com.matchme.dto.MatchUserDto;
-import com.matchme.entity.ConnectionStatus;
+import com.matchme.entity.Connection;
 import com.matchme.entity.User;
 import com.matchme.entity.UserInteraction;
 import com.matchme.entity.UserPreferences;
+import com.matchme.entity.UserProfile;
 import com.matchme.enums.InteractionType;
-import com.matchme.repository.ConnectionStatusRepository;
 import com.matchme.repository.UserInteractionRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -22,28 +22,30 @@ public class MatchService {
 
     private final UserInteractionRepository userInteractionRepository;
     private final UserService userService;
-    private final ConnectionStatusRepository connectionStatusRepository;
-    private final ConnectionStatusService connectionStatusService;
+    private final ConnectionService connectionService;
 
-
-    // Note: If you introduce a separate Match entity later, you would inject MatchRepository here
-
-    /**
-     * Helper method to retrieve a User entity or throw a standard exception.
-     */
     private User findUserById(Long userId) {
-        // Assuming your UserService has a simple findById method
         return userService.findById(userId)
                 .orElseThrow(() -> new NoSuchElementException("User not found with ID: " + userId));
+    }
+
+    public boolean isRecommended(User currentUser, User targetUser) {
+        MatchUserDto currentUserDto = userService.findUserForMatching(currentUser.getId());
+        List<ScoredMatch> matches = findMatches(currentUserDto, List.of(targetUser), 1, 0, null);
+        return !matches.isEmpty();
     }
 
     public static class ScoredMatch {
         private final User user;
         private final int score;
+        private final boolean distanceOk;
+        private final Double distance;
 
-        public ScoredMatch(User user, int score) {
+        public ScoredMatch(User user, int score, boolean distanceOk, Double distance) {
             this.user = user;
             this.score = score;
+            this.distanceOk = distanceOk;
+            this.distance = distance;
         }
 
         public User getUser() {
@@ -53,50 +55,97 @@ public class MatchService {
         public int getScore() {
             return score;
         }
-        // No setters needed as it is immutable once created.
+
+        public boolean isDistanceOk() {
+            return distanceOk;
+        }
+
+        public Double getDistance() {
+            return distance;
+        }
     }
 
-    public List<ScoredMatch> findMatches(MatchUserDto currentUserDto, List<User> candidates, int limit) {
+    public List<ScoredMatch> findMatches(MatchUserDto currentUserDto, List<User> candidates, int limit, int offset,
+            Integer maxDistanceOverride) {
+        Set<Long> myMovies = Optional.ofNullable(currentUserDto.favoriteMovies()).map(HashSet::new)
+                .orElseGet(HashSet::new);
+        Set<String> myGenres = Optional.ofNullable(currentUserDto.favoriteGenres()).map(HashSet::new)
+                .orElseGet(HashSet::new);
+        Set<String> myDecades = Optional.ofNullable(currentUserDto.favoriteDecades()).map(HashSet::new)
+                .orElseGet(HashSet::new);
+        Set<Long> myActors = Optional.ofNullable(currentUserDto.favoriteActors()).map(HashSet::new)
+                .orElseGet(HashSet::new);
+        Set<Long> myDirectors = Optional.ofNullable(currentUserDto.favoriteDirectors()).map(HashSet::new)
+                .orElseGet(HashSet::new);
 
-        // Safely initialize Sets from the DTO. Use Optional.ofNullable for safety.
-        Set<Long> myMovies = Optional.ofNullable(currentUserDto.favoriteMovies()).map(HashSet::new).orElseGet(HashSet::new);
-        Set<String> myGenres = Optional.ofNullable(currentUserDto.favoriteGenres()).map(HashSet::new).orElseGet(HashSet::new);
-        Set<String> myDecades = Optional.ofNullable(currentUserDto.favoriteDecades()).map(HashSet::new).orElseGet(HashSet::new);
-        Set<Long> myActors = Optional.ofNullable(currentUserDto.favoriteActors()).map(HashSet::new).orElseGet(HashSet::new);
-        Set<Long> myDirectors = Optional.ofNullable(currentUserDto.favoriteDirectors()).map(HashSet::new).orElseGet(HashSet::new);
+        Set<Long> myDislikedMovies = Optional.ofNullable(currentUserDto.dislikedMovies()).map(HashSet::new)
+                .orElseGet(HashSet::new);
+        Set<String> myDislikedGenres = Optional.ofNullable(currentUserDto.dislikedGenres()).map(HashSet::new)
+                .orElseGet(HashSet::new);
+        Set<String> myDislikedDecades = Optional.ofNullable(currentUserDto.dislikedDecades()).map(HashSet::new)
+                .orElseGet(HashSet::new);
+        Set<Long> myDislikedActors = Optional.ofNullable(currentUserDto.dislikedActors()).map(HashSet::new)
+                .orElseGet(HashSet::new);
+        Set<Long> myDislikedDirectors = Optional.ofNullable(currentUserDto.dislikedDirectors()).map(HashSet::new)
+                .orElseGet(HashSet::new);
 
-        // penalties optimization
-        Set<Long> myDislikedMovies = Optional.ofNullable(currentUserDto.dislikedMovies()).map(HashSet::new).orElseGet(HashSet::new);
-        Set<String> myDislikedGenres = Optional.ofNullable(currentUserDto.dislikedGenres()).map(HashSet::new).orElseGet(HashSet::new);
-        Set<String> myDislikedDecades = Optional.ofNullable(currentUserDto.dislikedDecades()).map(HashSet::new).orElseGet(HashSet::new);
-        Set<Long> myDislikedActors = Optional.ofNullable(currentUserDto.dislikedActors()).map(HashSet::new).orElseGet(HashSet::new);
-        Set<Long> myDislikedDirectors = Optional.ofNullable(currentUserDto.dislikedDirectors()).map(HashSet::new).orElseGet(HashSet::new);
+        int finalMaxDistance = (maxDistanceOverride != null) ? maxDistanceOverride
+                : (currentUserDto.maxDistance() != null ? currentUserDto.maxDistance() : 50);
 
-        // 2. Iterate and Compute Scores
-        return candidates.stream()
-                // Ensure the candidate has preferences
+        List<ScoredMatch> scoredMatches = candidates.stream()
                 .filter(other -> other.getUserPreferences() != null)
                 .map(other -> {
                     UserPreferences candidatePrefs = other.getUserPreferences();
+                    UserProfile candidateProfile = other.getUserProfile();
+
+                    Double dist = null;
+                    if (currentUserDto.latitude() != null && currentUserDto.longitude() != null
+                            && candidateProfile != null && candidateProfile.getLatitude() != null
+                            && candidateProfile.getLongitude() != null) {
+                        dist = calculateDistance(
+                                currentUserDto.latitude(), currentUserDto.longitude(),
+                                candidateProfile.getLatitude(), candidateProfile.getLongitude());
+                    }
 
                     int score = computeScore(
-                            currentUserDto, // Pass DTO for my preferences
-                            candidatePrefs, // Pass entity preferences for the candidate
+                            currentUserDto,
+                            candidatePrefs,
+                            dist,
                             myMovies, myGenres, myDecades, myActors, myDirectors,
                             myDislikedMovies, myDislikedGenres, myDislikedDecades,
                             myDislikedActors, myDislikedDirectors);
 
-                    return new ScoredMatch(other, score);
+                    // 5001+ km is "Anywhere". If distance is unknown, we allow it.
+                    boolean distanceOk = (finalMaxDistance > 5000) || (dist == null) || (dist <= finalMaxDistance);
+
+                    return new ScoredMatch(other, score, distanceOk, dist);
                 })
-                .sorted((a, b) -> Integer.compare(b.score, a.score))
+                .filter(match -> match.getScore() > 0)
+                .filter(match -> match.isDistanceOk())
+                .sorted((a, b) -> Integer.compare(b.getScore(), a.getScore()))
+                .collect(Collectors.toList());
+
+        return scoredMatches.stream()
+                .skip(offset)
                 .limit(limit)
                 .collect(Collectors.toList());
     }
 
+    private double calculateDistance(double lat1, double lon1, double lat2, double lon2) {
+        final int R = 6371; // Radius of the earth in km
+        double latDistance = Math.toRadians(lat2 - lat1);
+        double lonDistance = Math.toRadians(lon2 - lon1);
+        double a = Math.sin(latDistance / 2) * Math.sin(latDistance / 2)
+                + Math.cos(Math.toRadians(lat1)) * Math.cos(Math.toRadians(lat2))
+                        * Math.sin(lonDistance / 2) * Math.sin(lonDistance / 2);
+        double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        return R * c;
+    }
 
     private int computeScore(
             MatchUserDto currentUserDto,
             UserPreferences candidatePrefs,
+            Double distance,
             Set<Long> myMovies, Set<String> myGenres, Set<String> myDecades, Set<Long> myActors, Set<Long> myDirectors,
             Set<Long> myDislikedMovies, Set<String> myDislikedGenres, Set<String> myDislikedDecades,
             Set<Long> myDislikedActors, Set<Long> myDislikedDirectors) {
@@ -113,16 +162,15 @@ public class MatchService {
         score -= calculatePenalty(myDislikedMovies, candidatePrefs.getFavoriteMovies(), 10);
         score -= calculatePenalty(myDislikedGenres, candidatePrefs.getFavoriteGenres(), 5);
 
+        // Distance Penalty: max 5 points. 1 point per 1000km.
+        if (distance != null) {
+            int distancePenalty = (int) Math.min(distance / 1000, 5);
+            score -= distancePenalty;
+        }
+
         return score;
     }
 
-
-    /**
-     * Records a 'like' interaction and checks for a mutual match.
-     * @param sourceUserId The ID of the user performing the like.
-     * @param targetUserId The ID of the user being liked.
-     * @return MatchResultDto containing match status and message.
-     */
     @Transactional
     public MatchResultDto processLike(Long sourceUserId, Long targetUserId) {
         User sourceUser = findUserById(sourceUserId);
@@ -130,15 +178,12 @@ public class MatchService {
 
         userInteractionRepository.findBySourceUserIdAndTargetUserId(sourceUserId, targetUserId)
                 .ifPresent(interaction -> {
-                    // Example rule: If user previously declined, change it to a like
                     if (interaction.getType() == InteractionType.DECLINE) {
                         interaction.setType(InteractionType.LIKE);
                         userInteractionRepository.save(interaction);
                     }
-                    // If they already liked, do nothing and proceed to check for mutual match
                 });
 
-        // 3. Save the new LIKE interaction if it wasn't updated/found
         if (!userInteractionRepository.findBySourceUserIdAndTargetUserId(sourceUserId, targetUserId).isPresent()) {
             UserInteraction likeInteraction = UserInteraction.builder()
                     .sourceUser(sourceUser)
@@ -158,95 +203,74 @@ public class MatchService {
                 .targetUserId(targetUserId);
 
         if (targetLikedBack) {
-            ConnectionStatus newMatch = connectionStatusService.createMutualMatch(sourceUser, targetUser);
+            Connection newMatch = connectionService.createMutualMatch(sourceUser, targetUser);
+
             return resultBuilder
-                    .isMutualMatch(true)
+                    .mutualMatch(true)
                     .message("It's a Match!")
                     .matchId(newMatch.getId())
+                    .chatId(String.valueOf(targetUserId))
                     .build();
         } else {
-            connectionStatusService.createOrUpdatePendingStatus(sourceUser, targetUser);
+            connectionService.createConnectionRequest(sourceUser, targetUser);
+
             return resultBuilder
-                    .isMutualMatch(false)
+                    .mutualMatch(false)
                     .message("Like recorded.")
                     .build();
         }
     }
 
-    /**
-     * Records a 'decline' interaction.
-     * @param sourceUserId The ID of the user performing the decline.
-     * @param targetUserId The ID of the user being declined.
-     */
     @Transactional
     public MatchResultDto processDecline(Long sourceUserId, Long targetUserId) {
-
         User sourceUser = findUserById(sourceUserId);
-        User targetUser = findUserById(targetUserId);
 
-        Optional<UserInteraction> existingInteraction =
-                userInteractionRepository.findBySourceUserIdAndTargetUserId(sourceUserId, targetUserId);
+        Optional<UserInteraction> existingInteraction = userInteractionRepository
+                .findBySourceUserIdAndTargetUserId(sourceUserId, targetUserId);
 
         if (existingInteraction.isPresent()) {
             UserInteraction interaction = existingInteraction.get();
             interaction.setType(InteractionType.DECLINE);
             userInteractionRepository.save(interaction);
         } else {
+            User sourceUserEntity = findUserById(sourceUserId);
+            User targetUserEntity = findUserById(targetUserId);
+
             UserInteraction declineInteraction = UserInteraction.builder()
-                    .sourceUser(sourceUser)
-                    .targetUser(targetUser)
+                    .sourceUser(sourceUserEntity)
+                    .targetUser(targetUserEntity)
                     .type(InteractionType.DECLINE)
                     .build();
             userInteractionRepository.save(declineInteraction);
         }
 
-        connectionStatusService.createOrUpdateDismissStatus(sourceUser, targetUser); // <--- ADDED CALL
-
         return MatchResultDto.builder()
-                .isMutualMatch(false)
+                .mutualMatch(false)
                 .targetUserId(targetUserId)
                 .message("Decline action recorded.")
                 .build();
     }
 
     private <T> int calculateIntersectionScore(Set<T> set1, List<T> list2, int pointsPerMatch) {
-        if (set1.isEmpty() || list2 == null || list2.isEmpty()) return 0;
-
+        if (set1.isEmpty() || list2 == null || list2.isEmpty())
+            return 0;
         int matches = 0;
         for (T item : list2) {
-            if (set1.contains(item)) {
+            if (set1.contains(item))
                 matches++;
-            }
         }
         return matches * pointsPerMatch;
     }
 
-    /** Calculates penalty if a favorite item matches a disliked item. */
     private <T> int calculatePenalty(Set<T> myDislikedSet, List<T> candidateFavoriteList, int penaltyPerMatch) {
-        if (myDislikedSet.isEmpty() || candidateFavoriteList == null || candidateFavoriteList.isEmpty()) return 0;
-
+        if (myDislikedSet.isEmpty() || candidateFavoriteList == null || candidateFavoriteList.isEmpty())
+            return 0;
         int penalties = 0;
         for (T item : candidateFavoriteList) {
-            if (myDislikedSet.contains(item)) {
+            if (myDislikedSet.contains(item))
                 penalties++;
-            }
         }
         return penalties * penaltyPerMatch;
-    }
-
-    private <T> int count(Set<T> mySet, List<T> theirList) {
-        if (mySet.isEmpty() || theirList == null) return 0;
-        int c = 0;
-        for (T t : theirList) if (mySet.contains(t)) c++;
-        return c;
-    }
-
-    // O(M) - check their dislikes against my pre-hashed favorites
-    private <T> int countReverse(List<T> theirDislikes, Set<T> myFavorites) {
-        if (theirDislikes == null || myFavorites.isEmpty()) return 0;
-        int c = 0;
-        for (T t : theirDislikes) if (myFavorites.contains(t)) c++;
-        return c;
     }
 
 }

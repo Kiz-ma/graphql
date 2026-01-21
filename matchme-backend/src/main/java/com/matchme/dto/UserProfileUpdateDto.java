@@ -23,6 +23,8 @@ public class UserProfileUpdateDto {
     private String password;
     private String bio;
     private String profilePictureUrl;
+    private Integer maxDistance;
+    private Boolean removePhoto;
 
     // movie-related preferences
     private List<String> favoriteGenres;

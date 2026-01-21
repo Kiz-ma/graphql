@@ -23,8 +23,18 @@ public class MovieService {
         return restTemplate.getForObject(url, Map.class);
     }
 
+    public Map<String, Object> searchActor(String query) {
+        String url = config.getApiUrl("search/person") + "&query=" + UriUtils.encode(query, StandardCharsets.UTF_8);
+        return restTemplate.getForObject(url, Map.class);
+    }
+
     public Map<String, Object> getMovieDetails(Long id) {
         String url = config.getApiUrl("movie/" + id);
+        return restTemplate.getForObject(url, Map.class);
+    }
+
+    public Map<String, Object> getActorDetails(Long id) {
+        String url = config.getApiUrl("person/" + id);
         return restTemplate.getForObject(url, Map.class);
     }
 }
