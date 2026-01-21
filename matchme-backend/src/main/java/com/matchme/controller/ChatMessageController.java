@@ -15,7 +15,6 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/chat")
-@CrossOrigin(origins = "http://localhost:3000") // TODO: Configure appropriately for prod
 @RequiredArgsConstructor
 @Slf4j
 public class ChatMessageController {
@@ -30,8 +29,6 @@ public class ChatMessageController {
     }
 
     // Get messages with pagination + security check
-    // chatId in this context is actually the partner's userId (as per service
-    // redesign)
     @GetMapping("/messages/{partnerId}")
     public ResponseEntity<List<ChatMessageDto>> getMessages(
             @PathVariable Long partnerId,
@@ -44,7 +41,7 @@ public class ChatMessageController {
         return ResponseEntity.ok(messages);
     }
 
-    // Save a message (REST fallback, though WebSockets preferred)
+    // Save a message
     @PostMapping("/messages")
     public ResponseEntity<ChatMessageDto> saveMessage(
             @RequestBody SendMessageRequest request,

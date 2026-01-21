@@ -21,7 +21,6 @@ public class ConnectionController {
     private final ConnectionService connectionService;
 
     // List ACCEPTED connections
-    @CrossOrigin(origins = "http://localhost:3000")
     @GetMapping
     public ResponseEntity<List<Long>> getConnectedUsers(
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
@@ -31,7 +30,6 @@ public class ConnectionController {
     }
 
     // List PENDING requests (incoming)
-    @CrossOrigin(origins = "http://localhost:3000")
     @GetMapping("/requests")
     public ResponseEntity<List<Long>> getPendingRequests(
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
@@ -41,7 +39,6 @@ public class ConnectionController {
     }
 
     // List PENDING OUTGOING requests (waiting for response)
-    @CrossOrigin(origins = "http://localhost:3000")
     @GetMapping("/outgoing")
     public ResponseEntity<List<Long>> getPendingOutgoingRequests(
             @AuthenticationPrincipal UserDetailsImpl userDetails) {
@@ -51,7 +48,6 @@ public class ConnectionController {
     }
 
     // Accept request
-    @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/accept/{requesterId}")
     public ResponseEntity<Void> acceptConnection(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
@@ -62,7 +58,6 @@ public class ConnectionController {
     }
 
     // Reject request
-    @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/reject/{requesterId}")
     public ResponseEntity<Void> rejectConnection(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
@@ -73,7 +68,6 @@ public class ConnectionController {
     }
 
     // Explicit Request (if not via Swipe)
-    @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/request")
     public ResponseEntity<Void> requestConnection(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
@@ -84,7 +78,6 @@ public class ConnectionController {
     }
 
     // Dismiss/Disconnect
-    @CrossOrigin(origins = "http://localhost:3000")
     @DeleteMapping("/{targetId}")
     public ResponseEntity<Void> dismissConnection(
             @AuthenticationPrincipal UserDetailsImpl userDetails,

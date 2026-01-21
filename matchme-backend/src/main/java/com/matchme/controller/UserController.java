@@ -37,7 +37,6 @@ public class UserController {
     private final ConnectionRepository connectionRepository;
     private final MatchService matchService;
 
-    @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/users/register")
     public ResponseEntity<?> registerUser(@Valid @RequestBody UserRegistrationDto dto) {
         userService.registerUser(dto);

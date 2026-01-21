@@ -1,6 +1,7 @@
 package com.matchme.config;
 
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.messaging.simp.config.MessageBrokerRegistry;
 import org.springframework.web.socket.config.annotation.EnableWebSocketMessageBroker;
@@ -22,10 +23,13 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Autowired
     private JwtHandshakeInterceptor jwtHandshakeInterceptor;
 
+    @Value("${app.cors.allowed-origins}")
+    private String allowedOrigins;
+
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
-                .setAllowedOriginPatterns("*") // Allow all origins (for dev)
+                .setAllowedOriginPatterns(allowedOrigins.split(",")) // Allow configured origins
                 .addInterceptors(jwtHandshakeInterceptor)
                 .setHandshakeHandler(new org.springframework.web.socket.server.support.DefaultHandshakeHandler() {
                     @Override

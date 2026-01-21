@@ -31,7 +31,6 @@ public class AuthController {
     @Autowired
     private TokenBlacklist tokenBlacklist;
 
-    @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequests request) {
         String lowerEmail = request.getEmail().toLowerCase();
@@ -44,7 +43,6 @@ public class AuthController {
 
         String token = jwtUtil.generateToken(user.getEmail().toLowerCase());
 
-        // Return an OBJECT, not just a STRING
         Map<String, Object> body = new HashMap<>();
         body.put("token", token);
         body.put("userId", user.getId());
@@ -52,7 +50,6 @@ public class AuthController {
         return ResponseEntity.ok(body);
     }
 
-    @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/logout")
     public ResponseEntity<String> logout(HttpServletRequest request) {
         String token = jwtAuthenticator.extractToken(request);

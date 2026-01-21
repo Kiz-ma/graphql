@@ -23,7 +23,6 @@ public class MatchController {
     private final UserService userService;
     private final MatchService matchService;
 
-    @CrossOrigin(origins = "http://localhost:3000")
     @GetMapping("/me")
     public ResponseEntity<List<Long>> getMatches(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
@@ -46,7 +45,6 @@ public class MatchController {
         return ResponseEntity.ok(response);
     }
 
-    @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/like/{targetUserId}")
     public ResponseEntity<MatchResultDto> likeUser(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
@@ -63,7 +61,6 @@ public class MatchController {
         }
     }
 
-    @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/decline/{targetUserId}")
     public ResponseEntity<MatchResultDto> declineUser(
             @AuthenticationPrincipal UserDetailsImpl userDetails,
