@@ -147,8 +147,8 @@ function Step3Actors({
                                             {actor.name}
                                         </p>
                                         <div className="flex gap-1 md:gap-2 mt-1 md:mt-2">
-                                            <button onClick={() => addToLiked(actor)} className="flex-1 bg-green-900/30 border border-green-500 hover:bg-green-500 hover:text-black transition-all text-xs md:text-base py-1">👍</button>
-                                            <button onClick={() => addToDisliked(actor)} className="flex-1 bg-red-900/30 border border-red-500 hover:bg-red-500 hover:text-black transition-all text-xs md:text-base py-1">👎</button>
+                                            <button onClick={() => addToLiked(actor)} className="flex-1 bg-green-900/30 border border-green-500 hover:bg-green-500 hover:text-black transition-all text-xs md:text-base py-1">LIKE</button>
+                                            <button onClick={() => addToDisliked(actor)} className="flex-1 bg-red-900/30 border border-red-500 hover:bg-red-500 hover:text-black transition-all text-xs md:text-base py-1">DISLIKE</button>
                                         </div>
                                     </div>
                                 </div>
@@ -167,7 +167,7 @@ function Step3Actors({
                             {profileData.favoriteActors.map((actor, i) => (
                                 <div key={actor.id} className="flex justify-between items-center border border-green-500 p-2 bg-green-900/20 text-green-300 text-sm md:text-base" style={{ fontFamily: "Sevastopol Interface" }}>
                                     <span className="truncate pr-2">{actor.name}</span>
-                                    <button onClick={() => removeFromLiked(i)} className="text-red-500 flex-shrink-0 text-lg md:text-xl">✕</button>
+                                    <button onClick={() => removeFromLiked(i)} className="text-red-500 flex-shrink-0 text-sm md:text-base">REMOVE</button>
                                 </div>
                             ))}
                         </div>
@@ -181,7 +181,7 @@ function Step3Actors({
                             {profileData.dislikedActors.map((actor, i) => (
                                 <div key={actor.id} className="flex justify-between items-center border border-orange-500 p-2 bg-orange-900/20 text-orange-300 text-sm md:text-base alien-glow-red" style={{ fontFamily: "Sevastopol Interface" }}>
                                     <span className="truncate pr-2">{actor.name}</span>
-                                    <button onClick={() => removeFromDisliked(i)} className="text-red-500 flex-shrink-0 text-lg md:text-xl">✕</button>
+                                    <button onClick={() => removeFromDisliked(i)} className="text-red-500 flex-shrink-0 text-sm md:text-base">REMOVE</button>
                                 </div>
                             ))}
                         </div>

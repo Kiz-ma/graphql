@@ -44,7 +44,6 @@ public class WebSocketChatController {
             }
             log.info("-----------------------------");
 
-            // Principal name is the email (username) due to Spring Security JWT setup
             String email = principal.getName();
             log.info("WebSocket Message Received from Principal: {}", email);
 
@@ -57,13 +56,11 @@ public class WebSocketChatController {
             log.info("Processing message from {} ({}) to {} ({})", sender.getEmail(), sender.getId(),
                     recipient.getEmail(), recipient.getId());
 
-            // Save message to DB
             log.info("Saving message: Sender={}, Recipient={}, Content='{}'", sender.getId(), recipient.getId(),
                     request.getContent());
             ChatMessageDto savedMsg = chatMessageService.saveMessage(request, sender.getId());
             log.info("Message saved to DB with ID: {}. isRead={}", savedMsg.getId(), savedMsg.getIsRead());
 
-            // Send to Recipient's User Queue
             String recipientEmail = recipient.getEmail().toLowerCase();
             log.info("Routing to Recipient: {} on /user/queue/messages", recipientEmail);
             messagingTemplate.convertAndSendToUser(
@@ -71,15 +68,12 @@ public class WebSocketChatController {
                     "/queue/messages",
                     savedMsg);
 
-            // Send back to Sender
             String senderEmail = email.toLowerCase();
             log.info("Routing back to Sender: {} on /user/queue/messages", senderEmail);
             messagingTemplate.convertAndSendToUser(
                     senderEmail,
                     "/queue/messages",
                     savedMsg);
-
-            // TODO: Also handling 'typing' events could be mapped here or separate endpoint
 
         } catch (Exception e) {
             log.error("Error processing websocket message", e);
@@ -97,7 +91,6 @@ public class WebSocketChatController {
             User reader = userService.findByEmail(email)
                     .orElseThrow(() -> new RuntimeException("User not found"));
 
-            // Mark messages as read in DB
             chatMessageService.markChatAsRead(reader.getId(), senderId);
 
             // Notify the SENDER that their messages were read

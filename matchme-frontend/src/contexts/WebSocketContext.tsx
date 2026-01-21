@@ -76,7 +76,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     const disconnectSocket = async () => {
         if (stompClientRef.current) {
-            console.log('🔌 Deactivating WebSocket...');
+            console.log('Deactivating WebSocket...');
             await stompClientRef.current.deactivate();
             stompClientRef.current = null;
         }
@@ -87,7 +87,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     const connectSocket = () => {
         const token = authService.getToken();
         if (!token) {
-            console.warn('⚠️ No token found, skipping WebSocket connection');
+            console.warn('No token found, skipping WebSocket connection');
             return;
         }
 
@@ -101,7 +101,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
             webSocketFactory: () => {
                 const currentToken = authService.getToken();
                 const url = `http://localhost:9090/ws?token=${encodeURIComponent(currentToken || '')}`;
-                console.log('🌐 Creating SockJS connection to:', url);
+                console.log('Creating SockJS connection to:', url);
                 return new SockJS(url);
             },
             connectHeaders: {
@@ -112,17 +112,15 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 // console.log('📡 STOMP Debug:', str);
             },
             onConnect: () => {
-                console.log('✅ Connected to WebSocket');
+                console.log('Connected to WebSocket');
                 setIsConnected(true);
 
-                // 1. Initial Unread Count
                 refreshUnreadCount();
 
-                // 2. Global Message Subscription
                 stompClient.subscribe('/user/queue/messages', (message) => {
                     try {
                         const newMessage: Message = JSON.parse(message.body);
-                        console.log("📨 Global WebSocket Msg Received:", newMessage);
+                        console.log("Global WebSocket Msg Received:", newMessage);
 
                         // Update global unread count: if I am NOT the sender, increment
                         const userJson = localStorage.getItem("user");
@@ -143,22 +141,20 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                     }
                 });
 
-                // 3. User Status Subscription
                 stompClient.subscribe('/topic/user-status', (status) => {
                     try {
                         const statusUpdate = JSON.parse(status.body);
-                        console.log("🟢 Status Update Received:", statusUpdate);
+                        console.log("Status Update Received:", statusUpdate);
                         statusListenersRef.current.forEach(listener => listener(statusUpdate));
                     } catch (err) {
                         console.error("Error processing status update in context:", err);
                     }
                 });
 
-                // 4. Typing Status Subscription
                 stompClient.subscribe('/user/queue/typing', (typing) => {
                     try {
                         const typingUpdate = JSON.parse(typing.body);
-                        console.log("⌨️ Typing Update Received:", typingUpdate);
+                        console.log("Typing Update Received:", typingUpdate);
                         typingListenersRef.current.forEach(listener => listener(typingUpdate));
                     } catch (err) {
                         console.error("Error processing typing update in context:", err);
@@ -166,14 +162,14 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 });
             },
             onStompError: () => {
-                console.error('❌ Broker reported error');
+                console.error('Broker reported error');
             },
             onWebSocketClose: () => {
-                console.warn('⚠️ WebSocket closed');
+                console.warn('WebSocket closed');
                 setIsConnected(false);
             },
             onDisconnect: () => {
-                console.log('🔌 Disconnected from WebSocket');
+                console.log('Disconnected from WebSocket');
                 setIsConnected(false);
             }
         });
@@ -190,7 +186,7 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         const safetyInterval = setInterval(() => {
             const token = authService.getToken();
             if (!token && stompClientRef.current?.active) {
-                console.warn('⚠️ Token missing but socket active, auto-disconnecting...');
+                console.warn('Token missing but socket active, auto-disconnecting...');
                 disconnectSocket();
             }
         }, 2000);
@@ -212,9 +208,9 @@ export const WebSocketProvider: React.FC<{ children: React.ReactNode }> = ({ chi
                 destination: '/app/chat.send',
                 body: JSON.stringify({ recipientId, content })
             });
-            console.log("✅ Message published to /app/chat.send");
+            console.log("Message published to /app/chat.send");
         } else {
-            console.error("⚠️ Cannot send message, socket not connected.");
+            console.error("Cannot send message, socket not connected.");
         }
     };
 

@@ -80,7 +80,7 @@ function Step2Genres({ profileData, setProfileData, onNext, onBack }: Step2Genre
 
                 {/* Dislikes */}
                 <div>
-                    <h3 className="text-xl md:text-2xl mb-4 text-orange-500 font-bold uppercase tracking-widest border-l-4 border-orange-500 pl-3" style={{ fontFamily: "Sevastopol Interface" }}>
+                    <h3 className="text-xl md:text-2xl mb-4 text-orange-500 alien-glow-red font-bold uppercase tracking-widest border-l-4 border-orange-500 pl-3" style={{ fontFamily: "Sevastopol Interface" }}>
                         DISLIKED GENRES
                     </h3>
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -92,7 +92,7 @@ function Step2Genres({ profileData, setProfileData, onNext, onBack }: Step2Genre
                                     onClick={() => toggleDisliked(genre)}
                                     className={`p-3 border-2 transition-all text-sm md:text-lg font-bold uppercase tracking-wider ${isDisliked
                                         ? "bg-orange-600 border-orange-400 text-black alien-glow-red"
-                                        : "bg-black/50 border-orange-950 text-orange-900 hover:border-orange-500 hover:text-orange-400"}`}
+                                        : "bg-black/50 border-orange-950 text-orange-900 alien-glow-red hover:border-orange-500 hover:text-orange-400"}`}
                                     style={{ fontFamily: "Sevastopol Interface" }}
                                 >
                                     {genre}

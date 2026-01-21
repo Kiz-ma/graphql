@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { chatService } from "../services/chatService";
+import { authService } from "../services/authService";
 import { useWebSocket } from "../contexts/WebSocketContext";
 import AlienBackground from "../components/alien-background";
 import "../styles/crt-effect.css";
@@ -33,12 +34,12 @@ function ChatPage() {
   // Safe user parsing
   const userJson = localStorage.getItem("user");
   let currentUserId = 0;
-  console.log("📂 LocalStorage 'user' raw:", userJson);
+  console.log("LocalStorage 'user' raw:", userJson);
   try {
     const parsed = userJson ? JSON.parse(userJson) : 0;
     // Handle case where "user" might be object or ID
     currentUserId = typeof parsed === 'object' ? parsed.id || 0 : parsed;
-    console.log("🆔 Resolved CurrentUserID:", currentUserId);
+    console.log("Resolved CurrentUserID:", currentUserId);
   } catch (e) {
     console.error("Failed to parse user from local storage", e);
   }
@@ -155,7 +156,6 @@ function ChatPage() {
     return () => removeTypingListener(handleTypingUpdate);
   }, [addTypingListener, removeTypingListener]);
 
-  // Reset typing indicator when switching chats
   useEffect(() => {
     setIsPartnerTyping(false);
   }, [chatId]);
@@ -419,16 +419,25 @@ function ChatPage() {
       <div className="min-h-screen flex relative z-10">
         <div
           className={`${isInChatView ? "hidden md:flex" : "flex"
-            } w-full md:w-96 h-screen border-r-4 border-green-500 flex-col bg-black/90`}
+            } w-full md:w-[450px] flex-col h-screen border-r-4 border-green-500 bg-black/95 z-30`}
         >
-          <div className="p-4 border-b-4 border-green-500 bg-black/80">
-            <div className="flex items-center gap-3">
+          <div className="p-4 border-b-4 border-green-500 bg-black/90 flex flex-col gap-4">
+            <div className="flex justify-between items-center gap-4">
               <button
                 onClick={() => navigate("/MainPage")}
-                className="text-green-400 hover:text-green-300 text-3xl font-bold alien-glow"
-                style={{ fontFamily: "Sevastopol Interface" }}
+                className="border-4 border-green-500 bg-green-900/50 hover:bg-green-700 px-4 py-2 text-green-300 hover:text-white text-lg font-bold alien-glow transition-all font-sevastopol"
               >
-                ← MAIN
+                BACK
+              </button>
+              <button
+                onClick={async () => {
+                  await (window as any).disconnectSocket?.();
+                  authService.logout();
+                  navigate("/login");
+                }}
+                className="border-4 border-red-500 bg-red-900/50 hover:bg-red-700 px-4 py-2 text-red-400 hover:text-white text-lg font-bold alien-glow-red transition-all font-sevastopol"
+              >
+                LOGOUT
               </button>
             </div>
           </div>
@@ -488,7 +497,7 @@ function ChatPage() {
                       className="md:hidden text-green-400 hover:text-green-300 text-3xl font-bold alien-glow"
                       style={{ fontFamily: "Sevastopol Interface" }}
                     >
-                      ← BACK
+                      BACK
                     </button>
                     <div
                       className="w-16 h-16 border-4 border-green-500 overflow-hidden cursor-pointer hover:opacity-80 hover:border-green-400 transition-all bg-black alien-glow"
@@ -706,8 +715,6 @@ function ChatListItem({
     </div>
   );
 }
-
-// MESSAGE BUBBLE COMPONENT
 interface MessageBubbleProps {
   message: Message;
   isOwn: boolean;
@@ -729,9 +736,9 @@ function MessageBubble({ message, isOwn }: MessageBubbleProps) {
           {isOwn && (
             <span className="text-xs font-bold" title={message.isRead ? "Read" : "Sent"}>
               {message.isRead ? (
-                <span className="text-blue-400">✓✓</span> // Blue ticks for read
+                <span className="text-blue-400">READ</span> // Text for read
               ) : (
-                <span className="text-gray-500">✓</span> // Grey tick for sent
+                <span className="text-gray-500">SENT</span> // Text for sent
               )}
             </span>
           )}

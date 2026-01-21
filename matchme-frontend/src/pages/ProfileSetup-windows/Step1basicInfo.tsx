@@ -28,7 +28,6 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1Props) {
     }
   };
 
-  // Determine the correct preview URL
   const getPreviewUrl = () => {
     if (imagePreview) return imagePreview;
     const pic = profileData.profilePicture;
@@ -37,7 +36,6 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1Props) {
     return `http://localhost:9090/user-photos/${pic}`;
   };
 
-  // 🌍 GEOLOCATION SEARCH LOGIC
   const handleLocationSearch = async () => {
     if (!profileData.location.trim()) return;
 
@@ -81,7 +79,6 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1Props) {
         IDENTITY CONFIGURATION
       </h2>
 
-      {/* Mobile: Stack vertically, Desktop: Side by side */}
       <div className="flex flex-col md:flex-row gap-4 md:gap-8">
         {/* Left Column: Photo Upload */}
         <div className="w-full md:w-1/3 flex flex-col items-center">
@@ -114,7 +111,6 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1Props) {
             />
           </label>
 
-          {/* Remove Photo Button */}
           {(profileData.profilePicture || imagePreview) && !profileData.removePhoto && (
             <button
               onClick={() => {
@@ -139,10 +135,8 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1Props) {
           )}
         </div>
 
-        {/* Right Column: Inputs */}
         <div className="flex-1 space-y-4 md:space-y-6">
 
-          {/* Name Input */}
           <div>
             <label
               className="block text-lg md:text-xl lg:text-2xl text-green-400 mb-2"
@@ -162,7 +156,6 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1Props) {
             />
           </div>
 
-          {/* 🌍 Location Search Input */}
           <div className="relative">
             <label
               className="block text-lg md:text-xl lg:text-2xl text-green-400 mb-2"
@@ -192,7 +185,6 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1Props) {
               </button>
             </div>
 
-            {/* Coordinates Display (Visual Confirmation) */}
             {profileData.latitude !== undefined &&
               profileData.longitude !== undefined && (
                 <p
@@ -221,7 +213,6 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1Props) {
             )}
           </div>
 
-          {/* Bio Input */}
           <div>
             <label
               className="block text-lg md:text-xl lg:text-2xl text-green-400 mb-2"

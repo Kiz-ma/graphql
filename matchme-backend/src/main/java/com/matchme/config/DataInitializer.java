@@ -52,6 +52,28 @@ public class DataInitializer implements CommandLineRunner {
                         299536L, 299534L, 389L, 19995L, 24428L, 99861L, 283995L, 354912L // Avengers, Avatar, Coco
         );
 
+        // REAL TMDB IDs for Actors
+        private static final List<Long> ACTOR_IDS = List.of(
+                        287L, 1158L, 3896L, 18911L, 31L, 103L, 2227L, 1283L, // Brad Pitt, Al Pacino, Liam Neeson, Julia
+                                                                             // Roberts, Tom Hanks, Mark Hamill,
+                                                                             // Harrison Ford, Helena Bonham Carter
+                        139L, 204L, 500L, 192L, 62L, 73421L, 11701L, 1373737L // Uma Thurman, Clint Eastwood, Tom
+                                                                              // Cruise, Morgan Freeman, Bruce Willis,
+                                                                              // Paul Walker, Angelina Jolie, Robert
+                                                                              // Downey Jr.
+        );
+
+        // REAL TMDB IDs for Directors
+        private static final List<Long> DIRECTOR_IDS = List.of(
+                        138L, 1032L, 5655L, 216L, 1L, 108L, 1223L, 488L, // Quentin Tarantino, Martin Scorsese, Wes
+                                                                         // Anderson, Michael Bay, George Lucas, Steven
+                                                                         // Spielberg, Tim Burton, Christopher Nolan
+                        2636L, 7467L, 578L, 510L, 12453L, 24L, 3331L, 1226L // Alfred Hitchcock, David Fincher, Ridley
+                                                                            // Scott, James Cameron, Stanley Kubrick,
+                                                                            // Robert Zemeckis, Sofia Coppola, Woody
+                                                                            // Allen
+        );
+
         // Random Bios to make the UI look populated
         private static final List<String> BIOS = List.of(
                         "Film student looking for a co-pilot.",
@@ -70,11 +92,11 @@ public class DataInitializer implements CommandLineRunner {
         public void run(String... args) {
                 // Prevent re-running if data exists
                 if (userService.existsByEmail("alicey@example.com")) {
-                        System.out.println("⚠️ Database already initialized. Skipping Data Generation.");
+                        System.out.println("Database already initialized. Skipping Data Generation.");
                         return;
                 }
 
-                System.out.println("🚀 Initializing Test Data...");
+                System.out.println("Initializing Test Data...");
 
                 // --- 1. Load 4 Essential Functional Test Users (IDs 1-4) ---
 
@@ -108,7 +130,7 @@ public class DataInitializer implements CommandLineRunner {
                 }
 
                 System.out.println(
-                                String.format("✅ Data Load Complete: %d functional and %d random users created.", 4,
+                                String.format("Data Load Complete: %d functional and %d random users created.", 4,
                                                 NUM_RANDOM_USERS));
         }
 
@@ -147,17 +169,17 @@ public class DataInitializer implements CommandLineRunner {
                 // 4. Create Preferences
                 UserPreferences prefs = UserPreferences.builder()
                                 .user(user)
-                                .location(location)
-                                .favoriteGenres(favGenres)
-                                .dislikedGenres(disGenres)
-                                .favoriteMovies(favMovies)
-                                .dislikedMovies(disMovies)
-                                .favoriteActors(new ArrayList<>())
-                                .dislikedActors(new ArrayList<>())
-                                .favoriteDirectors(new ArrayList<>())
-                                .dislikedDirectors(new ArrayList<>())
-                                .favoriteDecades(favDecades)
-                                .dislikedDecades(new ArrayList<>())
+                                .location(profile.getLocation())
+                                .favoriteGenres(favGenres != null ? favGenres : getRandomSubset(GENRES, 5))
+                                .dislikedGenres(disGenres != null ? disGenres : getRandomSubset(GENRES, 3))
+                                .favoriteMovies(favMovies != null ? favMovies : getRandomSubset(MOVIE_IDS, 5))
+                                .dislikedMovies(disMovies != null ? disMovies : getRandomSubset(MOVIE_IDS, 3))
+                                .favoriteDecades(favDecades != null ? favDecades : getRandomSubset(DECADES, 3))
+                                .dislikedDecades(getRandomSubset(DECADES, 2))
+                                .favoriteActors(getRandomSubset(ACTOR_IDS, 5))
+                                .dislikedActors(getRandomSubset(ACTOR_IDS, 3))
+                                .favoriteDirectors(getRandomSubset(DIRECTOR_IDS, 3))
+                                .dislikedDirectors(getRandomSubset(DIRECTOR_IDS, 2))
                                 .build();
 
                 // 5. Save Preferences
@@ -200,16 +222,16 @@ public class DataInitializer implements CommandLineRunner {
                 UserPreferences prefs = UserPreferences.builder()
                                 .user(user)
                                 .location(profile.getLocation())
-                                .favoriteGenres(getRandomSubset(GENRES, 2 + RANDOM.nextInt(3)))
-                                .dislikedGenres(getRandomSubset(GENRES, 1))
-                                .favoriteMovies(getRandomSubset(MOVIE_IDS, 3 + RANDOM.nextInt(4)))
-                                .dislikedMovies(getRandomSubset(MOVIE_IDS, 1))
-                                .favoriteDecades(getRandomSubset(DECADES, 1 + RANDOM.nextInt(2)))
-                                .dislikedDecades(Collections.emptyList())
-                                .favoriteActors(Collections.emptyList())
-                                .dislikedActors(Collections.emptyList())
-                                .favoriteDirectors(Collections.emptyList())
-                                .dislikedDirectors(Collections.emptyList())
+                                .favoriteGenres(getRandomSubset(GENRES, 5))
+                                .dislikedGenres(getRandomSubset(GENRES, 5))
+                                .favoriteMovies(getRandomSubset(MOVIE_IDS, 5))
+                                .dislikedMovies(getRandomSubset(MOVIE_IDS, 5))
+                                .favoriteDecades(getRandomSubset(DECADES, 3))
+                                .dislikedDecades(getRandomSubset(DECADES, 2))
+                                .favoriteActors(getRandomSubset(ACTOR_IDS, 5))
+                                .dislikedActors(getRandomSubset(ACTOR_IDS, 5))
+                                .favoriteDirectors(getRandomSubset(DIRECTOR_IDS, 5))
+                                .dislikedDirectors(getRandomSubset(DIRECTOR_IDS, 3))
                                 .build();
 
                 user.setUserPreferences(prefs);

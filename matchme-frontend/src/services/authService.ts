@@ -16,13 +16,13 @@ interface RegisterData {
 
 interface AuthResponse {
   token: string;
-  userId: number; // ← Make sure this is number, not object
+  userId: number;
 }
 
 const USER_API = "http://localhost:9090/api/users";
 const AUTH_API = "http://localhost:9090/api/auth";
 
-const USE_MOCK = false; // ← Set to false to use real backend
+const USE_MOCK = false;
 
 export const authService = {
   login: async (credentials: LoginCredentials): Promise<AuthResponse> => {
@@ -46,7 +46,7 @@ export const authService = {
 
   register: async (data: RegisterData): Promise<void> => {
     if (USE_MOCK) {
-      console.log("🔧 Using mock register:", data);
+      console.log("Using mock register:", data);
       await new Promise((resolve) => setTimeout(resolve, 500));
       return;
     }

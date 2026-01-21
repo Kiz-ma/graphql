@@ -59,18 +59,18 @@ public class JwtAuthenticator extends OncePerRequestFilter {
         }
 
         String username = jwtUtil.extractUsername(token);
-        System.out.println("🛡️ JwtAuthenticator: Validating token for user: " + username);
+        System.out.println("JwtAuthenticator: Validating token for user: " + username);
         UserDetails userDetails = userService.loadUserByUsername(username);
 
         if (jwtUtil.validateToken(token, userDetails)) {
-            System.out.println("✅ JwtAuthenticator: Token valid. Setting authentication context.");
+            System.out.println("JwtAuthenticator: Token valid. Setting authentication context.");
             UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
                     userDetails,
                     null,
                     userDetails.getAuthorities());
             SecurityContextHolder.getContext().setAuthentication(auth);
         } else {
-            System.err.println("❌ JwtAuthenticator: Token validation FAILED for user: " + username);
+            System.err.println("JwtAuthenticator: Token validation FAILED for user: " + username);
         }
         filterChain.doFilter(request, response);
 

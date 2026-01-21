@@ -17,7 +17,7 @@ import java.util.List;
 public class ChatSummaryDto {
     private String chatId;
     private List<Long> participants; // User IDs in the chat
-    private String lastMessage; // ✅ FIXED: String content, not entire message object
+    private String lastMessage;
     private LocalDateTime updatedAt; // Timestamp of last message
     private Long unreadCount; // Number of unread messages for current user
 }

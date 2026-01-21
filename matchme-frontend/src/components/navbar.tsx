@@ -16,15 +16,15 @@ function Navbar() {
     <nav className="bg-black border-b-4 border-white p-4">
       <div className="max-w-7xl mx-auto flex justify-between items-center">
         <Link
-          to="/dashboard"
+          to="/MainPage"
           className="text-white text-2xl font-bold"
         >
           MATCH-ME
         </Link>
 
         <div className="flex items-center gap-6">
-          <Link to="/dashboard" className="text-white hover:underline">
-            Dashboard
+          <Link to="/MainPage" className="text-white hover:underline">
+            Matching
           </Link>
           <button
             onClick={handleLogout}

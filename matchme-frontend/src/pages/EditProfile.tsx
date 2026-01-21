@@ -4,6 +4,7 @@ import Step1BasicInfo from "./ProfileSetup-windows/Step1basicInfo";
 import Step2Movies from "./ProfileSetup-windows/Step2Movies";
 import Step3Confirmation from "./ProfileSetup-windows/Step3Confirmation";
 import AlienBackground from "../components/alien-background";
+import { authService } from "../services/authService";
 import { userService } from "../api/userService.ts";
 import "../styles/crt-effect.css";
 import type { ProfileData, Movie, Actor } from "../types/types.ts";
@@ -36,7 +37,6 @@ function EditProfile() {
         setLoading(true);
         const data = await userService.getMyProfile();
 
-        // Helper to fetch movie details from your API
         const fetchMovieDetails = async (id: number): Promise<Movie> => {
           const resp = await fetch(`http://localhost:9090/api/movies/${id}`);
           if (!resp.ok) throw new Error("Movie not found");
@@ -60,7 +60,6 @@ function EditProfile() {
           };
         };
 
-        // Enrich the ID lists into Full Object lists
         const [likedObjects, dislikedObjects, favActorObjects, dislikedActorObjects] = await Promise.all([
           Promise.all((data.favoriteMovies || []).map(fetchMovieDetails)),
           Promise.all((data.dislikedMovies || []).map(fetchMovieDetails)),
@@ -68,7 +67,6 @@ function EditProfile() {
           Promise.all((data.dislikedActors || []).map(fetchActorDetails))
         ]);
 
-        // Populate the state
         setProfileData({
           name: `${data.firstName} ${data.lastName}`,
           location: data.location || "",
@@ -101,8 +99,6 @@ function EditProfile() {
 
     try {
       const formData = new FormData();
-
-      // 1. Prepare JSON Data
       const profileDto = {
         firstName: profileData.name.split(" ")[0],
         lastName: profileData.name.split(" ").slice(1).join(" "),
@@ -124,8 +120,6 @@ function EditProfile() {
         type: "application/json"
       }));
 
-      // 2. Handle Image
-      // Only append if profilePicture is a new File object (from picker)
       if (profileData.profilePicture instanceof File) {
         formData.append("image", profileData.profilePicture);
       }
@@ -151,26 +145,17 @@ function EditProfile() {
   };
 
   const handleNext = () => {
-    if (currentStep < 5) {
-      setCurrentStep(currentStep + 1);
-    }
+    if (currentStep < 5) setCurrentStep(currentStep + 1);
   };
 
   const handleBack = () => {
-    if (currentStep > 1) {
-      setCurrentStep(currentStep - 1);
-    }
+    if (currentStep > 1) setCurrentStep(currentStep - 1);
   };
 
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-black">
-        <p
-          className="text-4xl text-green-400 alien-glow animate-pulse font-sevastopol"
-          style={{ fontFamily: "Sevastopol Interface" }}
-        >
-          INITIALIZING NEURAL LINK...
-        </p>
+        <p className="text-4xl text-green-400 alien-glow animate-pulse font-sevastopol uppercase">INITIALIZING NEURAL LINK...</p>
       </div>
     );
   }
@@ -179,33 +164,20 @@ function EditProfile() {
     return (
       <>
         <AlienBackground />
-        <div className="min-h-screen flex flex-col items-center justify-center gap-6">
-          <p
-            className="text-4xl text-red-400 alien-glow-red text-center"
-            style={{ fontFamily: "Sevastopol Interface" }}
-          >
-            NO PROFILE FOUND
-          </p>
-          <p
-            className="text-2xl text-green-300 text-center"
-            style={{ fontFamily: "Sevastopol Interface" }}
-          >
-            Please create a profile first
-          </p>
-          <div className="flex gap-4">
+        <div className="min-h-screen flex flex-col items-center justify-center gap-6 p-4 text-center z-20 relative">
+          <p className="text-4xl text-red-400 alien-glow-red font-sevastopol uppercase">NO PROFILE FOUND</p>
+          <div className="flex flex-col sm:flex-row gap-4">
             <button
               onClick={() => navigate("/ProfileSetup")}
-              className="border-4 border-green-500 bg-green-600 hover:bg-green-700 px-8 py-3 text-black hover:text-white text-2xl font-bold alien-glow transition-all"
-              style={{ fontFamily: "Sevastopol Interface" }}
+              className="border-4 border-green-500 bg-green-600 hover:bg-green-700 px-8 py-3 text-black hover:text-white text-2xl font-bold alien-glow transition-all font-sevastopol"
             >
-              CREATE PROFILE
+              CREATE
             </button>
             <button
-              onClick={() => navigate("/dashboard")}
-              className="border-4 border-red-500 bg-red-900/50 hover:bg-red-700 px-8 py-3 text-red-300 hover:text-white text-2xl font-bold alien-glow-red transition-all"
-              style={{ fontFamily: "Sevastopol Interface" }}
+              onClick={() => navigate("/MainPage")}
+              className="border-4 border-green-500 bg-green-900/50 hover:bg-green-700 px-8 py-3 text-green-300 hover:text-white text-2xl font-bold alien-glow transition-all font-sevastopol"
             >
-              BACK TO DASHBOARD
+              BACK
             </button>
           </div>
         </div>
@@ -216,57 +188,43 @@ function EditProfile() {
   return (
     <>
       <AlienBackground />
-      <div
-        className={`min-h-screen p-8 relative z-10 ${submitting ? "opacity-50 pointer-events-none" : ""
-          }`}
-      >
-        <div className="max-w-7xl mx-auto">
-          {/* Header Removed */}
+      <div className="min-h-screen relative z-20 flex flex-col items-center justify-start p-4 md:p-8 overflow-y-auto w-full">
+        {/* Integrated Header */}
+        <div className="w-full max-w-4xl flex justify-between items-center mb-6 gap-4">
+          <button
+            onClick={() => navigate("/ViewProfile")}
+            className="border-4 border-green-500 bg-green-900/50 hover:bg-green-700 px-6 py-2 text-green-300 hover:text-white text-lg md:text-xl font-bold alien-glow transition-all font-sevastopol"
+          >
+            CANCEL
+          </button>
+          <div className="text-2xl font-bold text-green-400 alien-glow font-sevastopol uppercase hidden sm:block">
+            Modifying Profile
+          </div>
+          <button
+            onClick={async () => {
+              await (window as any).disconnectSocket?.();
+              authService.logout();
+              navigate("/login");
+            }}
+            className="border-4 border-red-500 bg-red-900/50 hover:bg-red-700 px-6 py-2 text-red-400 hover:text-white text-lg md:text-xl font-bold alien-glow-red transition-all font-sevastopol"
+          >
+            LOGOUT
+          </button>
+        </div>
 
-          {currentStep === 1 && (
-            <Step1BasicInfo
-              profileData={profileData}
-              setProfileData={setProfileData}
-              onNext={handleNext}
-            />
-          )}
-          {currentStep === 2 && (
-            <Step2Genres
-              profileData={profileData}
-              setProfileData={setProfileData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          )}
-          {currentStep === 3 && (
-            <Step2Movies
-              profileData={profileData}
-              setProfileData={setProfileData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          )}
-          {currentStep === 4 && (
-            <Step3Actors
-              profileData={profileData}
-              setProfileData={setProfileData}
-              onNext={handleNext}
-              onBack={handleBack}
-            />
-          )}
-          {currentStep === 5 && (
-            <Step3Confirmation
-              profileData={profileData}
-              onSubmit={handleSubmit}
-              onBack={handleBack}
-            />
-          )}
+        <div className={`w-full max-w-4xl border-4 border-green-500 bg-black/80 backdrop-blur-md p-4 md:p-8 animate-fade-in alien-glow ${submitting ? "opacity-50 pointer-events-none" : ""}`}>
+          <div className="flex justify-between items-center mb-8 border-b-4 border-green-900 pb-4 flex-wrap gap-4">
+            <h1 className="text-3xl md:text-4xl font-bold text-green-400 uppercase tracking-widest font-sevastopol">DATA RECONFIG</h1>
+            <div className="text-xl md:text-2xl text-green-600 font-bold font-sevastopol">PHASE: {currentStep} / 5</div>
+          </div>
 
-          {submitting && (
-            <p className="text-green-500 mt-4 text-center animate-pulse font-sevastopol">
-              UPLOADING TO SEVASTOPOL ARCHIVES...
-            </p>
-          )}
+          {currentStep === 1 && <Step1BasicInfo profileData={profileData} setProfileData={setProfileData} onNext={handleNext} />}
+          {currentStep === 2 && <Step2Genres profileData={profileData} setProfileData={setProfileData} onNext={handleNext} onBack={handleBack} />}
+          {currentStep === 3 && <Step2Movies profileData={profileData} setProfileData={setProfileData} onNext={handleNext} onBack={handleBack} />}
+          {currentStep === 4 && <Step3Actors profileData={profileData} setProfileData={setProfileData} onNext={handleNext} onBack={handleBack} />}
+          {currentStep === 5 && <Step3Confirmation profileData={profileData} onSubmit={handleSubmit} onBack={handleBack} />}
+
+          {submitting && <p className="text-green-500 mt-4 text-center animate-pulse font-sevastopol uppercase">UPLOADING TO SEVASTOPOL ARCHIVES...</p>}
         </div>
       </div>
     </>

@@ -7,8 +7,8 @@ interface Step3Props {
 }
 
 function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
-  const getPreviewUrl = (pic: File | string | null): string | undefined => {
-    if (!pic) return undefined;
+  const getPreviewUrl = (pic: File | string | null): string => {
+    if (!pic) return "/default-alien-avatar.png";
     if (pic instanceof File) {
       return URL.createObjectURL(pic);
     }
@@ -26,18 +26,16 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
       <div className="flex flex-col lg:flex-row gap-4 md:gap-8 mb-4 md:mb-8">
         <div className="w-full lg:w-[400px] flex-shrink-0 space-y-8">
           {/* Profile Picture */}
-          {profileData.profilePicture && (
-            <div>
-              <p className="font-bold text-xl md:text-2xl lg:text-3xl mb-2 md:mb-4 text-green-400 font-sevastopol">
-                Profile Picture:
-              </p>
-              <img
-                src={getPreviewUrl(profileData.profilePicture)}
-                alt="Profile"
-                className="w-48 h-48 md:w-64 md:h-64 mx-auto lg:mx-0 object-cover border-2 md:border-4 border-green-500 alien-glow"
-              />
-            </div>
-          )}
+          <div>
+            <p className="font-bold text-xl md:text-2xl lg:text-3xl mb-2 md:mb-4 text-green-400 font-sevastopol">
+              Profile Picture:
+            </p>
+            <img
+              src={getPreviewUrl(profileData.profilePicture)}
+              alt="Profile"
+              className="w-48 h-48 md:w-64 md:h-64 mx-auto lg:mx-0 object-cover border-2 md:border-4 border-green-500 alien-glow"
+            />
+          </div>
 
           {/* Genres Sections */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-6">
@@ -50,11 +48,11 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
               </div>
             </div>
             <div>
-              <p className="font-bold text-xl md:text-2xl lg:text-3xl mb-2 text-orange-500 font-sevastopol">Disliked Genres:</p>
+              <p className="font-bold text-xl md:text-2xl lg:text-3xl mb-2 text-orange-500 alien-glow-red font-sevastopol">Disliked Genres:</p>
               <div className="flex flex-wrap gap-2">
                 {profileData.dislikedGenres.length > 0 ? profileData.dislikedGenres.map(g => (
                   <span key={g} className="border border-orange-500 bg-orange-900/30 px-2 py-1 text-sm text-orange-400 font-sevastopol alien-glow-red">{g}</span>
-                )) : <span className="text-orange-900 text-sm italic font-sevastopol">NONE</span>}
+                )) : <span className="text-orange-900 alien-glow-red text-sm italic font-sevastopol">NONE</span>}
               </div>
             </div>
           </div>
@@ -71,12 +69,12 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
               </ul>
             </div>
             <div>
-              <p className="font-bold text-xl md:text-2xl lg:text-3xl mb-2 text-orange-500 font-sevastopol">Disliked Actors:</p>
+              <p className="font-bold text-xl md:text-2xl lg:text-3xl mb-2 text-orange-500 alien-glow-red font-sevastopol">Disliked Actors:</p>
               <ul className="list-disc list-inside space-y-1">
                 {profileData.dislikedActors.map((actor: Actor, index: number) => (
                   <li key={index} className="text-base text-orange-400 font-sevastopol alien-glow-red">{actor.name}</li>
                 ))}
-                {profileData.dislikedActors.length === 0 && <li className="text-orange-900 italic">None</li>}
+                {profileData.dislikedActors.length === 0 && <li className="text-orange-900 alien-glow-red italic">None</li>}
               </ul>
             </div>
           </div>
@@ -94,7 +92,7 @@ function Step3Confirmation({ profileData, onSubmit, onBack }: Step3Props) {
               </ul>
             </div>
             <div>
-              <p className="font-bold text-xl md:text-2xl lg:text-3xl mb-2 text-orange-500 font-sevastopol">Movies you dislike:</p>
+              <p className="font-bold text-xl md:text-2xl lg:text-3xl mb-2 text-orange-500 alien-glow-red font-sevastopol">Movies you dislike:</p>
               <ul className="list-disc list-inside space-y-1">
                 {profileData.dislikedMovies.map((movie: Movie, index: number) => (
                   <li key={index} className="text-lg text-orange-400 font-sevastopol alien-glow-red">{movie.title} ({movie.year})</li>

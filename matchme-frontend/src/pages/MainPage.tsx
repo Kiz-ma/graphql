@@ -263,7 +263,7 @@ function MainPage() {
   );
 
   return (
-    <div className="aesthetic-effect-crt overflow-hidden h-screen">
+    <div className="aesthetic-effect-crt overflow-y-auto min-h-screen pb-12">
       <AlienBackground />
 
       {/* MUTUAL MATCH OVERLAY */}
@@ -319,6 +319,7 @@ function MainPage() {
       <div className="min-h-screen flex flex-col md:flex-row relative z-10">
         {/* Sidebar */}
         <div className={`fixed md:static inset-0 md:inset-auto w-full md:w-64 bg-black/95 md:bg-black/90 border-r-4 border-green-500 p-6 flex flex-col gap-4 md:min-h-screen transition-transform duration-300 z-40 ${mobileMenuOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}`}>
+          <div className="h-16 md:hidden"></div> {/* Spacer for burger menu */}
           {["ViewProfile", "EditProfile", "dashboard", "chat"].map((route) => (
             <button
               key={route}
@@ -388,7 +389,7 @@ function MainPage() {
           <div className="md:hidden fixed inset-0 bg-black/50 z-30" onClick={() => setMobileMenuOpen(false)} />
         )}
 
-        <div className="flex-1 p-4 md:p-8 flex items-center justify-center">
+        <div className="flex-1 p-4 md:p-8 flex items-start md:items-center justify-center py-12 md:py-8">
           {!currentRec ? (
             <div className="text-center">
               {hasMore ? (
@@ -421,23 +422,30 @@ function MainPage() {
                   <h2 className="text-4xl md:text-5xl text-green-400 alien-glow vhs-distortion" style={{ fontFamily: "Sevastopol Interface" }}>PROFILE DETAILS</h2>
                 </div>
 
-                <div className="flex flex-col md:flex-row gap-6 mb-8">
-                  <div className="flex-shrink-0 mx-auto md:mx-0">
-                    <img src={getDisplayImage(currentRec.profilePicture)} className="w-64 h-64 object-cover border-4 border-green-500 alien-glow" alt="Profile" />
+                <div className="flex flex-col md:flex-row gap-6 mb-8 items-center md:items-start text-center md:text-left">
+                  <div className="flex-shrink-0">
+                    <img src={getDisplayImage(currentRec.profilePicture)} className="w-48 h-48 md:w-64 md:h-64 object-cover border-4 border-green-500 alien-glow mx-auto md:mx-0" alt="Profile" />
                   </div>
 
                   <div className="flex-1 space-y-4">
-                    {["NAME", "LOCATION", "DISTANCE", "BIO"].map((label) => (
-                      <div key={label}>
-                        <p className="text-sm text-green-800 font-bold mb-1" style={{ fontFamily: "Sevastopol Interface" }}>{label}:</p>
-                        <div className={`border-2 border-green-500 bg-black/50 p-3 text-green-300 ${label === 'BIO' ? 'h-32 overflow-y-auto text-lg' : 'text-3xl'}`} style={{ fontFamily: "Sevastopol Interface" }}>
-                          {label === 'NAME' ? currentRec.name :
-                            label === 'LOCATION' ? currentRec.location :
-                              label === 'DISTANCE' ? (currentRec.distance !== null && currentRec.distance !== undefined ? `${Math.round(currentRec.distance)} KM` : "UNKNOWN") :
-                                currentRec.bio}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2 md:gap-4 w-full">
+                      {["NAME", "LOCATION", "DISTANCE"].map((label) => (
+                        <div key={label} className="w-full">
+                          <p className="text-xs md:text-sm text-green-400 font-bold mb-1" style={{ fontFamily: "Sevastopol Interface" }}>{label}:</p>
+                          <div className="border-2 border-green-500 bg-black/50 p-2 text-green-300 text-sm md:text-xl font-sevastopol truncate">
+                            {label === 'NAME' ? currentRec.name :
+                              label === 'LOCATION' ? currentRec.location :
+                                (currentRec.distance !== null && currentRec.distance !== undefined ? `${Math.round(currentRec.distance)} KM` : "N/A")}
+                          </div>
+                        </div>
+                      ))}
+                      <div className="col-span-2 lg:col-span-1 w-full">
+                        <p className="text-xs md:text-sm text-green-400 font-bold mb-1" style={{ fontFamily: "Sevastopol Interface" }}>BIO:</p>
+                        <div className="border-2 border-green-500 bg-black/50 p-2 text-green-300 text-sm md:text-lg font-sevastopol h-16 md:h-24 overflow-y-auto whitespace-pre-wrap">
+                          {currentRec.bio}
                         </div>
                       </div>
-                    ))}
+                    </div>
                   </div>
                 </div>
 
@@ -447,7 +455,7 @@ function MainPage() {
                     <div className="space-y-4">
                       {currentRec.favoriteGenres.length > 0 && (
                         <div>
-                          <p className="text-xs text-green-600 uppercase font-bold mb-1">Genres:</p>
+                          <p className="text-xs text-green-400 uppercase font-bold mb-1">Genres:</p>
                           <div className="flex flex-wrap gap-1">
                             {currentRec.favoriteGenres.map(g => (
                               <span key={g} className="text-green-300 text-sm border border-green-500 px-1">{g}</span>
@@ -459,13 +467,11 @@ function MainPage() {
                         <ul className="space-y-1">
                           {currentRec.favoriteMovies.map((m, i) => (
                             <li key={`movie-${i}`} className="text-green-300 text-lg flex items-start gap-2">
-                              <span className="text-green-500 mt-1">▶</span>
                               <span>{m.title}</span>
                             </li>
                           ))}
                           {currentRec.favoriteActors.map((a, i) => (
                             <li key={`actor-${i}`} className="text-green-300 text-lg flex items-start gap-2">
-                              <span className="text-green-400 mt-1">★</span>
                               <span>{a.name}</span>
                             </li>
                           ))}
@@ -474,12 +480,12 @@ function MainPage() {
                     </div>
                   </div>
 
-                  <div className="border-2 border-orange-500 bg-black/50 p-4 h-64 overflow-y-auto">
-                    <p className="text-2xl text-orange-500 mb-3 text-center border-b border-orange-900 pb-2 font-sevastopol">NEGATIVE PARAMETERS</p>
+                  <div className="border-2 border-green-500 bg-black/50 p-4 h-48 md:h-64 overflow-y-auto">
+                    <p className="text-2xl text-orange-500 alien-glow-red mb-3 text-center border-b border-orange-900 pb-2 font-sevastopol">NEGATIVE PARAMETERS</p>
                     <div className="space-y-4">
                       {currentRec.dislikedGenres.length > 0 && (
                         <div>
-                          <p className="text-xs text-orange-700 uppercase font-bold mb-1">Genres:</p>
+                          <p className="text-xs text-orange-400 alien-glow-red uppercase font-bold mb-1">Genres:</p>
                           <div className="flex flex-wrap gap-1">
                             {currentRec.dislikedGenres.map(g => (
                               <span key={g} className="text-orange-400 text-sm border border-orange-500 px-1 alien-glow-red">{g}</span>
@@ -491,13 +497,11 @@ function MainPage() {
                         <ul className="space-y-1">
                           {currentRec.dislikedMovies.map((m, i) => (
                             <li key={`dmovie-${i}`} className="text-orange-400 text-lg flex items-start gap-2 alien-glow-red">
-                              <span className="text-orange-600 mt-1">✖</span>
                               <span>{m.title}</span>
                             </li>
                           ))}
                           {currentRec.dislikedActors.map((a, i) => (
                             <li key={`dactor-${i}`} className="text-orange-400 text-lg flex items-start gap-2 alien-glow-red">
-                              <span className="text-orange-700 mt-1">☣</span>
                               <span>{a.name}</span>
                             </li>
                           ))}
@@ -507,16 +511,16 @@ function MainPage() {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-6">
-                  <button onClick={handleLike} className="border-4 border-green-500 bg-green-600 py-6 text-white text-3xl font-bold alien-glow hover:bg-green-400 transition-all">LIKE</button>
-                  <button onClick={handleDismiss} className="border-4 border-red-500 bg-red-600 py-6 text-white text-3xl font-bold alien-glow-red hover:bg-red-400 transition-all">SKIP</button>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
+                  <button onClick={handleLike} className="border-4 border-green-500 bg-green-600 py-4 md:py-6 text-white text-2xl md:text-3xl font-bold alien-glow hover:bg-green-400 transition-all font-sevastopol uppercase">LIKE</button>
+                  <button onClick={handleDismiss} className="border-4 border-red-500 bg-red-600 py-4 md:py-6 text-white text-2xl md:text-3xl font-bold alien-glow-red hover:bg-red-400 transition-all font-sevastopol uppercase">SKIP</button>
                 </div>
               </div>
             </div>
           )}
         </div>
       </div>
-    </div>
+    </div >
   );
 }
 
