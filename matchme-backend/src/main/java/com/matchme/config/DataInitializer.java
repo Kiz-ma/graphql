@@ -4,7 +4,7 @@ import com.matchme.enums.Role;
 import com.matchme.entity.User;
 import com.matchme.entity.UserProfile;
 import com.matchme.entity.UserPreferences;
-import com.matchme.service.UserPreferencesService;
+import com.matchme.repository.UserPreferencesRepository;
 import com.matchme.service.UserService;
 import jakarta.transaction.Transactional;
 import org.springframework.boot.CommandLineRunner;
@@ -18,11 +18,11 @@ import java.util.concurrent.ThreadLocalRandom;
 public class DataInitializer implements CommandLineRunner {
 
         private final UserService userService;
-        private final UserPreferencesService userPreferencesService;
+        private final UserPreferencesRepository userPreferencesRepository;
 
-        public DataInitializer(UserService userService, UserPreferencesService userPreferencesService) {
+        public DataInitializer(UserService userService, UserPreferencesRepository userPreferencesRepository) {
                 this.userService = userService;
-                this.userPreferencesService = userPreferencesService;
+                this.userPreferencesRepository = userPreferencesRepository;
         }
 
         // --- Data Pools for Randomization ---
@@ -184,7 +184,7 @@ public class DataInitializer implements CommandLineRunner {
 
                 // 5. Save Preferences
                 user.setUserPreferences(prefs);
-                userPreferencesService.savePreferences(prefs);
+                this.userPreferencesRepository.save(prefs);
         }
 
         /**
@@ -235,7 +235,7 @@ public class DataInitializer implements CommandLineRunner {
                                 .build();
 
                 user.setUserPreferences(prefs);
-                userPreferencesService.savePreferences(prefs);
+                this.userPreferencesRepository.save(prefs);
         }
 
         // --- Utilities ---

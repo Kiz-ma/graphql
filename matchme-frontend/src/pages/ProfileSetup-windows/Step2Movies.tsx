@@ -142,14 +142,13 @@ function Step2Movies({
         </button>
       </div>
 
-      {/* Mobile: Stack vertically, Tablet+: Side by side */}
-      <div className="flex flex-col lg:flex-row gap-4 md:gap-6 mb-4 md:mb-6">
-        {/* Search Results */}
-        <div className="w-full lg:flex-1 border-2 md:border-4 border-green-500 bg-black/50 p-3 md:p-6 h-[400px] md:h-[500px] lg:h-[600px] overflow-y-auto custom-scrollbar">
-          {/* Mobile: 2 cols, Tablet: 3 cols, Desktop: 4 cols */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 md:gap-4">
+      {/* Vertical stacking for spacious results and lists */}
+      <div className="flex flex-col gap-8 mb-6">
+        {/* Search Results - Expanded to full width */}
+        <div className="w-full border-2 md:border-4 border-green-500 bg-black/50 p-3 md:p-6 h-[400px] md:h-[600px] overflow-y-auto custom-scrollbar">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 md:gap-4">
             {searchResults.length === 0 ? (
-              <div className="col-span-2 sm:col-span-3 lg:col-span-4 flex items-center justify-center h-[350px] md:h-[450px] lg:h-[500px]">
+              <div className="col-span-full flex items-center justify-center h-[350px] md:h-[500px]">
                 <p
                   style={{ fontFamily: "Sevastopol Interface" }}
                   className="text-2xl md:text-3xl lg:text-4xl text-green-200 animate-pulse text-center px-4"
@@ -178,15 +177,17 @@ function Step2Movies({
                     <div className="flex gap-1 md:gap-2 mt-1 md:mt-2">
                       <button
                         onClick={() => addToLiked(movie)}
-                        className="flex-1 bg-green-900/30 border border-green-500 hover:bg-green-500 hover:text-black transition-all text-xs md:text-base py-1"
+                        className="flex-1 bg-green-900/30 border border-green-500 hover:bg-green-500 hover:text-black transition-all text-lg md:text-xl py-1 flex items-center justify-center"
+                        title="Like"
                       >
-                        LIKE
+                        👍
                       </button>
                       <button
                         onClick={() => addToDisliked(movie)}
-                        className="flex-1 bg-red-900/30 border border-red-500 hover:bg-red-500 hover:text-black transition-all text-xs md:text-base py-1"
+                        className="flex-1 bg-red-900/30 border border-red-500 hover:bg-red-500 hover:text-black transition-all text-lg md:text-xl py-1 flex items-center justify-center"
+                        title="Dislike"
                       >
-                        DISLIKE
+                        👎
                       </button>
                     </div>
                   </div>
@@ -196,17 +197,18 @@ function Step2Movies({
           </div>
         </div>
 
-        {/* Selected Lists - Full width on mobile, sidebar on desktop */}
-        <div className="w-full lg:w-[400px] xl:w-[500px] flex flex-col gap-4 md:gap-6">
+        {/* Selected Lists - Side-by-side on tablet/desktop */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
           {/* Liked Movies */}
           <div className="bg-black/50 border-2 md:border-4 border-green-500 p-3 md:p-4">
             <h3
-              className="text-green-400 text-xl md:text-2xl lg:text-3xl mb-2 md:mb-3"
+              className="text-green-400 text-xl md:text-2xl lg:text-3xl mb-4 border-b-2 border-green-900 pb-2"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
               LIKED ({profileData.favoriteMovies.length}/5)
             </h3>
-            <div className="space-y-2 max-h-[200px] md:max-h-none overflow-y-auto">
+            <div className="space-y-2">
+              {profileData.favoriteMovies.length === 0 && <p className="text-green-900 italic">EMPTY...</p>}
               {profileData.favoriteMovies.map((movie, i) => {
                 return (
                   <div
@@ -219,9 +221,10 @@ function Step2Movies({
                     </span>
                     <button
                       onClick={() => removeFromLiked(i)}
-                      className="text-red-500 flex-shrink-0 text-lg md:text-xl"
+                      className="text-red-500 hover:text-red-400 font-bold transition-colors flex-shrink-0 text-xl"
+                      title="Remove"
                     >
-                      REMOVE
+                      ❌
                     </button>
                   </div>
                 );
@@ -232,12 +235,13 @@ function Step2Movies({
           {/* Disliked Movies */}
           <div className="bg-black/50 border-2 md:border-4 border-orange-500 p-3 md:p-4">
             <h3
-              className="text-orange-400 text-xl md:text-2xl lg:text-3xl mb-2 md:mb-3 alien-glow-red"
+              className="text-orange-400 text-xl md:text-2xl lg:text-3xl mb-4 border-b-2 border-orange-900 pb-2 alien-glow-red"
               style={{ fontFamily: "Sevastopol Interface" }}
             >
               DISLIKED ({profileData.dislikedMovies.length}/5)
             </h3>
-            <div className="space-y-2 max-h-[200px] md:max-h-none overflow-y-auto">
+            <div className="space-y-2">
+              {profileData.dislikedMovies.length === 0 && <p className="text-orange-950 italic alien-glow-red">EMPTY...</p>}
               {profileData.dislikedMovies.map((movie, i) => {
                 return (
                   <div
@@ -250,9 +254,10 @@ function Step2Movies({
                     </span>
                     <button
                       onClick={() => removeFromDisliked(i)}
-                      className="text-red-500 flex-shrink-0 text-lg md:text-xl"
+                      className="text-red-500 hover:text-red-400 font-bold transition-colors flex-shrink-0 text-xl"
+                      title="Remove"
                     >
-                      REMOVE
+                      ❌
                     </button>
                   </div>
                 );

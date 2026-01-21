@@ -53,52 +53,56 @@ function Step2Genres({ profileData, setProfileData, onNext, onBack }: Step2Genre
                 CONFIGURE GENRE PREFERENCES
             </h2>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-                {/* Favorites */}
-                <div>
-                    <h3 className="text-xl md:text-2xl mb-4 text-green-500 font-bold uppercase tracking-widest border-l-4 border-green-500 pl-3" style={{ fontFamily: "Sevastopol Interface" }}>
-                        LIKED GENRES
-                    </h3>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        {GENRES.map((genre) => {
-                            const isLiked = profileData.favoriteGenres.includes(genre);
-                            return (
-                                <button
-                                    key={`fav-${genre}`}
-                                    onClick={() => toggleFavorite(genre)}
-                                    className={`p-3 border-2 transition-all text-sm md:text-lg font-bold uppercase tracking-wider ${isLiked
-                                        ? "bg-green-600 border-green-400 text-black alien-glow"
-                                        : "bg-black/50 border-green-800 text-green-700 hover:border-green-500 hover:text-green-400"}`}
-                                    style={{ fontFamily: "Sevastopol Interface" }}
-                                >
-                                    {genre}
-                                </button>
-                            );
-                        })}
+            {/* Vertical stacking for better spacing */}
+            <div className="flex flex-col gap-8 md:gap-12">
+                {/* Favorites and Dislikes - Side-by-side on desktop */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
+                    {/* Favorites */}
+                    <div className="bg-black/30 border-2 border-green-900/50 p-4 md:p-6 rounded-lg">
+                        <h3 className="text-xl md:text-2xl lg:text-3xl mb-6 text-green-500 font-bold uppercase tracking-widest border-l-4 border-green-500 pl-4" style={{ fontFamily: "Sevastopol Interface" }}>
+                            LIKED GENRES
+                        </h3>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            {GENRES.map((genre) => {
+                                const isLiked = profileData.favoriteGenres.includes(genre);
+                                return (
+                                    <button
+                                        key={`fav-${genre}`}
+                                        onClick={() => toggleFavorite(genre)}
+                                        className={`p-2 sm:p-3 border-2 transition-all text-xs sm:text-sm md:text-base font-bold uppercase tracking-wider whitespace-normal break-words w-full h-auto min-h-[50px] md:min-h-[60px] flex items-center justify-center text-center leading-tight ${isLiked
+                                            ? "bg-green-600 border-green-400 text-black alien-glow"
+                                            : "bg-black/50 border-green-800 text-green-700 hover:border-green-500 hover:text-green-400"}`}
+                                        style={{ fontFamily: "Sevastopol Interface" }}
+                                    >
+                                        {genre}
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
-                </div>
 
-                {/* Dislikes */}
-                <div>
-                    <h3 className="text-xl md:text-2xl mb-4 text-orange-500 alien-glow-red font-bold uppercase tracking-widest border-l-4 border-orange-500 pl-3" style={{ fontFamily: "Sevastopol Interface" }}>
-                        DISLIKED GENRES
-                    </h3>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                        {GENRES.map((genre) => {
-                            const isDisliked = profileData.dislikedGenres.includes(genre);
-                            return (
-                                <button
-                                    key={`dis-${genre}`}
-                                    onClick={() => toggleDisliked(genre)}
-                                    className={`p-3 border-2 transition-all text-sm md:text-lg font-bold uppercase tracking-wider ${isDisliked
-                                        ? "bg-orange-600 border-orange-400 text-black alien-glow-red"
-                                        : "bg-black/50 border-orange-950 text-orange-900 alien-glow-red hover:border-orange-500 hover:text-orange-400"}`}
-                                    style={{ fontFamily: "Sevastopol Interface" }}
-                                >
-                                    {genre}
-                                </button>
-                            );
-                        })}
+                    {/* Dislikes */}
+                    <div className="bg-black/30 border-2 border-orange-900/50 p-4 md:p-6 rounded-lg">
+                        <h3 className="text-xl md:text-2xl lg:text-3xl mb-6 text-orange-500 alien-glow-red font-bold uppercase tracking-widest border-l-4 border-orange-500 pl-4" style={{ fontFamily: "Sevastopol Interface" }}>
+                            DISLIKED GENRES
+                        </h3>
+                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                            {GENRES.map((genre) => {
+                                const isDisliked = profileData.dislikedGenres.includes(genre);
+                                return (
+                                    <button
+                                        key={`dis-${genre}`}
+                                        onClick={() => toggleDisliked(genre)}
+                                        className={`p-2 sm:p-3 border-2 transition-all text-xs sm:text-sm md:text-base font-bold uppercase tracking-wider whitespace-normal break-words w-full h-auto min-h-[50px] md:min-h-[60px] flex items-center justify-center text-center leading-tight ${isDisliked
+                                            ? "bg-orange-600 border-orange-400 text-black alien-glow-red"
+                                            : "bg-black/50 border-orange-950 text-orange-900 alien-glow-red hover:border-orange-500 hover:text-orange-400"}`}
+                                        style={{ fontFamily: "Sevastopol Interface" }}
+                                    >
+                                        {genre}
+                                    </button>
+                                );
+                            })}
+                        </div>
                     </div>
                 </div>
             </div>
