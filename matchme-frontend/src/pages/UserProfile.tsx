@@ -7,7 +7,7 @@ import type { Movie } from "../types/types.ts";
 interface UserData {
   id: number;
   name: string;
-  profilePicture: string | null;
+  profilePictureUrl: string | null;
 }
 
 interface ProfileData {
@@ -42,6 +42,7 @@ function UserProfile() {
 
   const getDisplayImage = (pic: string | null) => {
     if (!pic) return "/default-alien-avatar.png";
+    if (pic.startsWith("http")) return pic;
     return `http://localhost:9090/user-photos/${pic}`;
   };
 
@@ -113,7 +114,7 @@ function UserProfile() {
         setProfileData({
           id: userData.id,
           name: userData.name,
-          profilePicture: userData.profilePicture,
+          profilePicture: userData.profilePictureUrl,
           location: profileData.location,
           bio: profileData.bio,
           favoriteMovies: likedMovies,

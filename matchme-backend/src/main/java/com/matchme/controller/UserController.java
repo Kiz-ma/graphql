@@ -1,6 +1,7 @@
 package com.matchme.controller;
 
 import com.matchme.dto.*;
+import com.matchme.enums.ConnectionStatus;
 import com.matchme.entity.Connection;
 import com.matchme.entity.User;
 import com.matchme.entity.UserProfile;
@@ -8,6 +9,7 @@ import com.matchme.entity.UserPreferences;
 import com.matchme.repository.ConnectionRepository;
 import com.matchme.security.UserDetailsImpl;
 import com.matchme.service.UserService;
+import com.matchme.service.MatchService;
 import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,7 @@ public class UserController {
 
     private final UserService userService;
     private final ConnectionRepository connectionRepository;
+    private final MatchService matchService;
 
     @CrossOrigin(origins = "http://localhost:3000")
     @PostMapping("/users/register")
@@ -147,8 +150,19 @@ public class UserController {
         User currentUser = userService.findById(currentUserId).orElseThrow();
         Optional<Connection> connection = connectionRepository.findConnectionBetweenUsers(currentUser, targetUser);
 
-        if (connection.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "ACCESS DENIED: No active connection found.");
+        if (connection.isPresent()) {
+            ConnectionStatus status = connection.get().getStatus();
+            if (status == ConnectionStatus.ACCEPTED || status == ConnectionStatus.PENDING) {
+                return targetUser;
+            }
+        }
+
+        // For a strict "recommended" proof, we check if they would show up in the feed.
+        boolean isRecommended = matchService.isRecommended(currentUser, targetUser);
+
+        if (!isRecommended) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                    "ACCESS DENIED: User is not in your recommendation feed or has been declined.");
         }
 
         return targetUser;
@@ -168,6 +182,7 @@ public class UserController {
                 .id(user.getId())
                 .name(name)
                 .profilePictureUrl(user.getUserProfile() != null ? user.getUserProfile().getProfilePictureUrl() : null)
+                .profileLink("/api/users/" + user.getId() + "/profile")
                 .build();
     }
 
@@ -177,6 +192,8 @@ public class UserController {
                 .id(user.getId())
                 .bio(p != null ? p.getBio() : "")
                 .location(p != null ? p.getLocation() : "")
+                .latitude(p != null ? p.getLatitude() : null)
+                .longitude(p != null ? p.getLongitude() : null)
                 .build();
     }
 

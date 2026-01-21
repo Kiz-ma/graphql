@@ -1,6 +1,7 @@
 package com.matchme.service;
 
 import com.matchme.dto.MatchUserDto;
+import com.matchme.enums.InteractionType;
 import com.matchme.enums.Role;
 import com.matchme.dto.UserProfileUpdateDto;
 import com.matchme.dto.UserRegistrationDto;
@@ -10,7 +11,6 @@ import com.matchme.entity.UserProfile;
 import com.matchme.exception.ConflictException;
 import com.matchme.exception.NotFoundException;
 import com.matchme.repository.UserInteractionRepository;
-import com.matchme.repository.UserPreferencesRepository;
 import com.matchme.repository.UserRepository;
 import com.matchme.security.UserDetailsImpl;
 import jakarta.transaction.Transactional;
@@ -22,8 +22,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.bind.annotation.RequestPart;
-import org.springframework.http.MediaType;
 
 import java.io.IOException;
 import java.nio.file.Files;
@@ -51,11 +49,14 @@ public class UserService implements UserDetailsService {
 
     public List<User> findMatchCandidates(Long currentUserId) {
 
-        List<Long> excludedFromInteraction = userInteractionRepository.findTargetIdsBySourceId(currentUserId);
+        List<Long> swipedByMe = userInteractionRepository.findTargetIdsBySourceId(currentUserId);
+        List<Long> declinedMe = userInteractionRepository.findSourceIdsByTargetIdAndType(currentUserId,
+                InteractionType.DECLINE);
 
-        Set<Long> excludedIdsSet = new HashSet<>(excludedFromInteraction);
-
+        Set<Long> excludedIdsSet = new HashSet<>(swipedByMe);
+        excludedIdsSet.addAll(declinedMe); // Exclude people who already declined me
         excludedIdsSet.add(currentUserId);
+
         List<Long> finalExcludedIds = excludedIdsSet.stream().toList();
 
         return userRepository.findCandidatesForMatching(currentUserId, finalExcludedIds);

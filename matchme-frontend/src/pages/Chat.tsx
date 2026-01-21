@@ -9,7 +9,7 @@ import type { Chat, Message, ChatUser } from "../types/chat.types";
 function ChatPage() {
   const { chatId } = useParams<{ chatId?: string }>();
   const navigate = useNavigate();
-  const { client, isConnected, sendMessage, markAsRead } = useWebSocket();
+  const { client, isConnected, sendMessage, markAsRead, addMessageListener, removeMessageListener } = useWebSocket();
 
   const [chats, setChats] = useState<Chat[]>([]);
   const [selectedChat, setSelectedChat] = useState<Chat | null>(null);
@@ -81,48 +81,37 @@ function ChatPage() {
   }, [messages]);
 
   useEffect(() => {
-    if (!client || !isConnected) return;
+    // 1. Register global message listener
+    addMessageListener(handleNewMessage);
 
-    // 1. Subscribe to Messages
-    console.log("📝 Attempting subscription to /user/queue/messages");
-    const msgSub = client.subscribe('/user/queue/messages', (message) => {
-      try {
-        const body = JSON.parse(message.body);
-        const newMessage: Message = body;
-        console.log("📨 WebSocket Msg Received:", newMessage);
-        handleNewMessage(newMessage);
-      } catch (err) {
-        console.error("Error processing incoming message:", err);
-      }
-    });
+    // 2. Subscribe to Read Receipts (Specific to this page, keep local)
+    let receiptSub: any;
+    if (client && isConnected) {
+      console.log("📝 Attempting subscription to /user/queue/read-receipt");
+      receiptSub = client.subscribe('/user/queue/read-receipt', (message) => {
+        try {
+          const body = JSON.parse(message.body);
+          const readerId = body.readerId;
 
-    // 2. Subscribe to Read Receipts
-    console.log("📝 Attempting subscription to /user/queue/read-receipt");
-    const receiptSub = client.subscribe('/user/queue/read-receipt', (message) => {
-      try {
-        const body = JSON.parse(message.body);
-        const readerId = body.readerId;
+          console.log("👀 Read Receipt from User:", readerId);
 
-        console.log("👀 Read Receipt from User:", readerId);
-
-        setMessages(prev => prev.map(m => {
-          if (m.recipientId === readerId && m.senderId === currentUserIdRef.current) {
-            return { ...m, isRead: true };
-          }
-          return m;
-        }));
-      } catch (err) {
-        console.error("Error processing read receipt", err);
-      }
-    });
-
-    console.log("✅ Subscriptions initialized");
+          setMessages(prev => prev.map(m => {
+            if (m.recipientId === readerId && m.senderId === currentUserIdRef.current) {
+              return { ...m, isRead: true };
+            }
+            return m;
+          }));
+        } catch (err) {
+          console.error("Error processing read receipt", err);
+        }
+      });
+    }
 
     return () => {
-      msgSub.unsubscribe();
-      receiptSub.unsubscribe();
+      removeMessageListener(handleNewMessage);
+      if (receiptSub) receiptSub.unsubscribe();
     };
-  }, [client, isConnected]);
+  }, [client, isConnected, addMessageListener, removeMessageListener]);
 
   const handleNewMessage = (message: Message) => {
     const currentUser = currentUserIdRef.current;
@@ -612,7 +601,9 @@ interface MessageBubbleProps {
 function MessageBubble({ message, isOwn }: MessageBubbleProps) {
   const formatTimestamp = (timestamp: string) => {
     const date = new Date(timestamp);
-    return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const dateStr = date.toLocaleDateString([], { month: 'short', day: 'numeric' });
+    const timeStr = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    return `${dateStr}, ${timeStr}`;
   };
   return (
     <div className={`flex ${isOwn ? "justify-end" : "justify-start"} mb-4`}>

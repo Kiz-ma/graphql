@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { authService } from "../services/authService";
+import { useWebSocket } from "../contexts/WebSocketContext";
 import AlienBackground from "../components/alien-background";
 import "../styles/crt-effect.css";
 import type { Movie } from "../types/types.ts";
@@ -71,34 +72,67 @@ function MainPage() {
       const recsResp = await fetch(`http://localhost:9090/api/match/me?offset=${currentOffset}&limit=10&maxDistance=${maxDistance}`, { headers });
       if (!recsResp.ok) throw new Error("Failed to fetch matches");
 
-      const candidateData: any[] = await recsResp.json();
+      const candidateData: number[] = await recsResp.json();
 
       if (candidateData.length === 0) {
         setHasMore(false);
         return;
       }
 
+      // 0. Fetch my own profile to get my coordinates for distance calculation
+      const myProfileResp = await fetch("http://localhost:9090/api/me/profile", { headers });
+      const myProfile = myProfileResp.ok ? await myProfileResp.json() : null;
+
       // Hydrate each candidate
       const enrichedRecs = await Promise.all(
-        candidateData.map(async (item) => {
+        candidateData.map(async (userId) => {
           try {
+            const [userResp, profileResp, bioResp] = await Promise.all([
+              fetch(`http://localhost:9090/api/users/${userId}`, { headers: { Authorization: `Bearer ${token}` } }),
+              fetch(`http://localhost:9090/api/users/${userId}/profile`, { headers: { Authorization: `Bearer ${token}` } }),
+              fetch(`http://localhost:9090/api/users/${userId}/bio`, { headers: { Authorization: `Bearer ${token}` } })
+            ]);
+
+            if (!userResp.ok || !profileResp.ok || !bioResp.ok) {
+              console.warn(`Failed to hydrate candidate ${userId}`);
+              return null;
+            }
+
+            const userData = await userResp.json();
+            const profileData = await profileResp.json();
+            const bioData = await bioResp.json();
+
             const likedMovies = await Promise.all(
-              (item.favoriteMovies || []).map((mId: number) => fetchMovieDetails(mId))
+              (bioData.favoriteMovies || []).map((mId: number) => fetchMovieDetails(mId))
             );
 
             const dislikedMovies = await Promise.all(
-              (item.dislikedMovies || []).map((mId: number) => fetchMovieDetails(mId))
+              (bioData.dislikedMovies || []).map((mId: number) => fetchMovieDetails(mId))
             );
 
+            // Client-side distance calculation
+            let distance = 0;
+            if (myProfile && profileData.latitude && profileData.longitude && myProfile.latitude && myProfile.longitude) {
+              const R = 6371; // km
+              const dLat = (profileData.latitude - myProfile.latitude) * Math.PI / 180;
+              const dLon = (profileData.longitude - myProfile.longitude) * Math.PI / 180;
+              const a =
+                Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(myProfile.latitude * Math.PI / 180) * Math.cos(profileData.latitude * Math.PI / 180) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+              const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+              distance = R * c;
+            }
+
             return {
-              id: item.userId,
-              name: item.name,
-              profilePicture: item.profilePictureUrl,
-              location: item.location || "Unknown Location",
-              bio: item.bio || "No bio available",
+              id: userId,
+              name: userData.name,
+              profilePicture: userData.profilePictureUrl,
+              location: profileData.location || "Unknown Location",
+              bio: profileData.bio || "No bio available",
               favoriteMovies: likedMovies,
               dislikedMovies: dislikedMovies,
-              distance: item.distance
+              distance: distance
             } as Recommendation;
           } catch (err) {
             console.error("Error processing candidate:", err);
@@ -192,27 +226,8 @@ function MainPage() {
     }, 500);
   };
 
-  // Unread Count State
-  const [unreadCount, setUnreadCount] = useState(0);
-
-  useEffect(() => {
-    const fetchUnread = async () => {
-      try {
-        const token = localStorage.getItem("authToken");
-        const response = await fetch("http://localhost:9090/api/chat/unread-count", {
-          headers: { Authorization: `Bearer ${token}` }
-        });
-        if (response.ok) {
-          const count = await response.json();
-          setUnreadCount(count);
-        }
-      } catch (e) { console.error(e); }
-    };
-    fetchUnread();
-    // Poll every 10s for now
-    const interval = setInterval(fetchUnread, 10000);
-    return () => clearInterval(interval);
-  }, []);
+  // Unread Count from WebSocketContext
+  const { unreadCount } = useWebSocket();
 
   const currentRec = recommendations[currentIndex];
 

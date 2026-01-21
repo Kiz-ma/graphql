@@ -29,6 +29,12 @@ public class MatchService {
                 .orElseThrow(() -> new NoSuchElementException("User not found with ID: " + userId));
     }
 
+    public boolean isRecommended(User currentUser, User targetUser) {
+        MatchUserDto currentUserDto = userService.findUserForMatching(currentUser.getId());
+        List<ScoredMatch> matches = findMatches(currentUserDto, List.of(targetUser), 1, 0, null);
+        return !matches.isEmpty();
+    }
+
     public static class ScoredMatch {
         private final User user;
         private final int score;

@@ -7,6 +7,7 @@ import AlienBackground from "../components/alien-background";
 import { userService } from "../api/userService.ts";
 import "../styles/crt-effect.css";
 import type { ProfileData, Movie } from "../types/types.ts";
+import Step2Genres from "./ProfileSetup-windows/Step2Genres";
 
 function EditProfile() {
   const navigate = useNavigate();
@@ -92,7 +93,8 @@ function EditProfile() {
         maxDistance: profileData.maxDistance,
         removePhoto: profileData.removePhoto,
         favoriteMovies: profileData.favoriteMovies.map(m => Number(m.id)),
-        dislikedMovies: profileData.dislikedMovies.map(m => Number(m.id))
+        dislikedMovies: profileData.dislikedMovies.map(m => Number(m.id)),
+        favoriteGenres: profileData.favoriteGenres
       };
 
       formData.append("data", new Blob([JSON.stringify(profileDto)], {
@@ -105,7 +107,7 @@ function EditProfile() {
         formData.append("image", profileData.profilePicture);
       }
 
-      const response = await fetch("http://localhost:9090/api/users/me", {
+      const response = await fetch("http://localhost:9090/api/me", {
         method: "PATCH",
         headers: {
           "Authorization": `Bearer ${token}`,
@@ -126,7 +128,7 @@ function EditProfile() {
   };
 
   const handleNext = () => {
-    if (currentStep < 3) {
+    if (currentStep < 4) {
       setCurrentStep(currentStep + 1);
     }
   };
@@ -206,7 +208,7 @@ function EditProfile() {
             />
           )}
           {currentStep === 2 && (
-            <Step2Movies
+            <Step2Genres
               profileData={profileData}
               setProfileData={setProfileData}
               onNext={handleNext}
@@ -214,6 +216,14 @@ function EditProfile() {
             />
           )}
           {currentStep === 3 && (
+            <Step2Movies
+              profileData={profileData}
+              setProfileData={setProfileData}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          )}
+          {currentStep === 4 && (
             <Step3Confirmation
               profileData={profileData}
               onSubmit={handleSubmit}
