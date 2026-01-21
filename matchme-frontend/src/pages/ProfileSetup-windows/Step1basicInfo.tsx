@@ -186,8 +186,8 @@ function Step1BasicInfo({ profileData, setProfileData, onNext }: Step1Props) {
               </button>
             </div>
 
-            {profileData.latitude !== undefined &&
-              profileData.longitude !== undefined && (
+            {profileData.latitude != null &&
+              profileData.longitude != null && (
                 <p
                   className="text-green-600 text-xs md:text-sm mt-1 font-mono"
                   style={{ fontFamily: "Sevastopol Interface" }}
