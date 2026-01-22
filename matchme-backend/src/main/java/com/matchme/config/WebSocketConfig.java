@@ -29,7 +29,7 @@ public class WebSocketConfig implements WebSocketMessageBrokerConfigurer {
     @Override
     public void registerStompEndpoints(StompEndpointRegistry registry) {
         registry.addEndpoint("/ws")
-                .setAllowedOriginPatterns(allowedOrigins.split(",")) // Allow configured origins
+                .setAllowedOriginPatterns("*") // Allow ALL origins for testing
                 .addInterceptors(jwtHandshakeInterceptor)
                 .setHandshakeHandler(new org.springframework.web.socket.server.support.DefaultHandshakeHandler() {
                     @Override
