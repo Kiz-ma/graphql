@@ -206,16 +206,16 @@ function UserProfile() {
     }
 
     return (
-      <div className="flex gap-4">
+      <div className="flex gap-2 min-w-0 flex-shrink">
         <button
           onClick={handleStartChat}
-          className="border-4 border-blue-500 bg-blue-600 hover:bg-blue-700 px-4 md:px-8 py-2 md:py-3 text-black hover:text-white text-lg md:text-2xl font-bold alien-glow transition-all font-sevastopol"
+          className="border-4 border-blue-500 bg-blue-600 hover:bg-blue-700 px-3 md:px-8 py-2 md:py-3 text-black hover:text-white text-sm md:text-2xl font-bold alien-glow transition-all font-sevastopol"
         >
           CHAT
         </button>
         <button
           onClick={handleDisconnect}
-          className="border-4 border-red-500 bg-red-900/50 hover:bg-red-700 px-4 md:px-6 py-2 md:py-3 text-red-300 hover:text-white text-lg md:text-xl font-bold alien-glow-red transition-all font-sevastopol"
+          className="border-4 border-red-500 bg-red-900/50 hover:bg-red-700 px-3 md:px-6 py-2 md:py-3 text-red-300 hover:text-white text-sm md:text-xl font-bold alien-glow-red transition-all font-sevastopol"
         >
           SEVER
         </button>
@@ -282,43 +282,43 @@ function UserProfile() {
           </div>
         </div>
 
-        <div className="w-full max-w-[1600px] mx-auto border-2 md:border-4 border-green-400 alien-glow p-4 md:p-8 bg-black/80 backdrop-blur-sm">
-          <h2 className="text-3xl md:text-5xl mb-4 md:mb-8 text-green-400 text-center alien-glow font-sevastopol uppercase">
+        <div className="w-full max-w-[1600px] mx-auto border-2 md:border-4 border-green-400 alien-glow p-3 md:p-8 bg-black/80 backdrop-blur-sm">
+          <h2 className="text-2xl md:text-5xl mb-4 md:mb-8 text-green-400 text-center alien-glow font-sevastopol uppercase">
             User Profile
           </h2>
 
           <div className="flex flex-col lg:flex-row gap-8 mb-8">
             <div className="flex-shrink-0 w-full lg:w-[400px]">
-              <div className="mb-8">
-                <p className="font-bold text-2xl md:text-3xl mb-4 text-green-400 font-sevastopol">Profile Picture:</p>
+              <div className="mb-6 md:mb-8 text-center lg:text-left">
+                <p className="font-bold text-xl md:text-3xl mb-2 md:mb-4 text-green-400 font-sevastopol">Profile Picture:</p>
                 <img
                   src={getDisplayImage(profileData.profilePicture)}
-                  className="w-48 h-48 md:w-64 md:h-64 object-cover border-4 border-green-500 alien-glow mx-auto lg:mx-0"
+                  className="w-32 h-32 md:w-64 md:h-64 object-cover border-4 border-green-500 alien-glow mx-auto lg:mx-0"
                   alt="User Profile"
                 />
               </div>
 
               <div className="space-y-8 mb-8">
                 <div>
-                  <p className="text-2xl md:text-3xl text-green-400 font-sevastopol mb-3 border-b-2 border-green-900 pb-1">LIKED MOVIES:</p>
+                  <p className="text-lg md:text-3xl text-green-400 font-sevastopol mb-2 md:mb-3 border-b-2 border-green-900 pb-1">LIKED MOVIES:</p>
                   {profileData.favoriteMovies.length > 0 ? (
-                    <ul className="list-disc list-inside space-y-2">
+                    <ul className="list-disc list-inside space-y-1 md:space-y-2">
                       {profileData.favoriteMovies.map((movie, index) => (
-                        <li key={index} className="text-lg md:text-xl text-green-300 font-sevastopol">{movie.title} ({movie.year})</li>
+                        <li key={index} className="text-sm md:text-xl text-green-300 font-sevastopol">{movie.title} ({movie.year})</li>
                       ))}
                     </ul>
                   ) : <p className="text-base md:text-lg text-green-300/50 font-sevastopol italic pl-4">No Liked Movies</p>}
                 </div>
 
                 <div>
-                  <p className="text-2xl md:text-3xl text-orange-500 alien-glow-red font-sevastopol mb-3 border-b-2 border-orange-900 pb-1">DISLIKED MOVIES:</p>
+                  <p className="text-lg md:text-3xl text-orange-500 alien-glow-red font-sevastopol mb-2 md:mb-3 border-b-2 border-orange-900 pb-1">DISLIKED MOVIES:</p>
                   {profileData.dislikedMovies.length > 0 ? (
-                    <ul className="list-disc list-inside space-y-2">
+                    <ul className="list-disc list-inside space-y-1 md:space-y-2">
                       {profileData.dislikedMovies.map((movie, index) => (
-                        <li key={index} className="text-lg md:text-xl text-orange-400 alien-glow-red font-sevastopol">{movie.title} ({movie.year})</li>
+                        <li key={index} className="text-sm md:text-xl text-orange-400 alien-glow-red font-sevastopol">{movie.title} ({movie.year})</li>
                       ))}
                     </ul>
-                  ) : <p className="text-base md:text-lg text-orange-300/50 alien-glow-red font-sevastopol italic pl-4">No Aversions recorded</p>}
+                  ) : <p className="text-xs md:text-lg text-orange-300/50 alien-glow-red font-sevastopol italic pl-4">No Aversions recorded</p>}
                 </div>
               </div>
 
@@ -391,8 +391,8 @@ function UserProfile() {
               </div>
 
               <div>
-                <p className="font-bold text-2xl md:text-3xl mb-3 text-green-400 font-sevastopol">Bio:</p>
-                <div className="border-2 md:border-4 border-green-500 p-4 md:p-6 bg-black/50 h-64 md:h-[350px] overflow-y-auto text-lg md:text-2xl text-green-300 font-sevastopol whitespace-pre-wrap leading-relaxed">
+                <p className="font-bold text-xl md:text-3xl mb-2 md:mb-3 text-green-400 font-sevastopol">Bio:</p>
+                <div className="border-2 md:border-4 border-green-500 p-3 md:p-6 bg-black/50 h-32 md:h-[350px] overflow-y-auto text-sm md:text-2xl text-green-300 font-sevastopol whitespace-pre-wrap leading-relaxed">
                   {profileData.bio || "ACCESSING NEURAL FILES... BIO DATA MISSING."}
                 </div>
               </div>
