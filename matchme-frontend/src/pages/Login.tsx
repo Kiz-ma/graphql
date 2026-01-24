@@ -101,7 +101,7 @@ function Login({ initialMode = true }: LoginProps) {
     <>
       <AlienBackground />
 
-      <div className="min-h-screen flex items-end justify-end p-8 relative z-10">
+      <div className="min-h-screen flex items-center justify-end p-8 relative z-10">
         <div className="w-full max-w-md max-h-[90vh] overflow-y-auto custom-scrollbar">
           <div className="bg-black/70 backdrop-blur-sm rounded-lg shadow-2xl p-8 border-2 border-green-500/30">
             <h2
