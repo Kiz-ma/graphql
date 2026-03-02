@@ -24,6 +24,7 @@ services:
       SPRING_PROFILES_ACTIVE: docker
     volumes:
       - ./user-photos:/app/user-photos
+    command: [ "-d" ]
 
   frontend:
     build: ./matchme-frontend

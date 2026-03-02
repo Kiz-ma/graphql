@@ -5,6 +5,7 @@ import com.matchme.dto.ChatSummaryDto;
 import com.matchme.dto.SendMessageRequest;
 import com.matchme.entity.ChatMessage;
 import com.matchme.entity.User;
+import com.matchme.controller.GraphQLController;
 import com.matchme.repository.ChatMessageRepository;
 import com.matchme.repository.UserRepository;
 import jakarta.persistence.EntityNotFoundException;
@@ -26,13 +27,16 @@ public class ChatMessageService {
         private final ChatMessageRepository chatMessageRepository;
         private final UserRepository userRepository;
         private final ConnectionService connectionService;
+        private final GraphQLController graphQLController;
 
         public ChatMessageService(ChatMessageRepository chatMessageRepository,
                         UserRepository userRepository,
-                        @org.springframework.context.annotation.Lazy ConnectionService connectionService) {
+                        @org.springframework.context.annotation.Lazy ConnectionService connectionService,
+                        @org.springframework.context.annotation.Lazy GraphQLController graphQLController) {
                 this.chatMessageRepository = chatMessageRepository;
                 this.userRepository = userRepository;
                 this.connectionService = connectionService;
+                this.graphQLController = graphQLController;
         }
 
         @Transactional
@@ -51,6 +55,12 @@ public class ChatMessageService {
                                 .build();
 
                 ChatMessage saved = chatMessageRepository.save(message);
+
+                // Notify GraphQL Subscriptions
+                if (graphQLController != null) {
+                        graphQLController.publishMessage(saved);
+                }
+
                 return toDto(saved);
         }
 
@@ -157,7 +167,7 @@ public class ChatMessageService {
                 return chatMessageRepository.countUnreadMessages(user);
         }
 
-        private ChatMessageDto toDto(ChatMessage message) {
+        public ChatMessageDto toDto(ChatMessage message) {
                 return ChatMessageDto.builder()
                                 .id(message.getId())
                                 .chatId(null) // Deprecated
